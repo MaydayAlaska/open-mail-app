@@ -390,7 +390,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div className="settings-account-card">
                       <div style={{ fontWeight: 600 }}>{selectedAccount.description}</div>
                       <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                        {selectedAccount.email} • Online
+                        {selectedAccount.email} • Demo, non connesso
                       </div>
                     </div>
                     <div className="settings-row">
@@ -430,13 +430,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="settings-group">
               <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 {activeTab === 'indesiderata' &&
-                  'Filtro posta indesiderata attivo. I messaggi contrassegnati vengono spostati in Indesiderata.'}
+                  'Il filtro automatico della posta indesiderata non è ancora disponibile. Puoi spostare i messaggi in Indesiderata a mano.'}
                 {activeTab === 'firme' &&
                   'Nessuna firma configurata per l’account iCloud (loris@icloud.com).'}
                 {activeTab === 'regole' &&
                   'Nessuna regola personalizzata attiva. Puoi creare regole per spostare o contrassegnare i messaggi.'}
                 {activeTab === 'privacy' &&
-                  'Protezione della privacy in Mail: nascondi indirizzo IP e blocca contenuti remoti.'}
+                  'Le protezioni della privacy (indirizzo IP nascosto, blocco dei contenuti remoti) non sono ancora disponibili.'}
               </div>
             </div>
           )}

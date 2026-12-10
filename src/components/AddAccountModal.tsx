@@ -80,7 +80,6 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
   const [provider, setProvider] = useState<MailAccount['provider']>('google');
   const [name, setName] = useState('Loris');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [accountType, setAccountType] = useState<'IMAP' | 'POP'>('IMAP');
   const [incomingServer, setIncomingServer] = useState('');
   const [outgoingServer, setOutgoingServer] = useState('');
@@ -161,6 +160,10 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
             <div className="assistant-heading">
               Configura account {selectedProvider.label}
             </div>
+            <div style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5 }}>
+              Versione dimostrativa: l’account non viene collegato ad alcun server e non serve la
+              password.
+            </div>
             <div className="assistant-form">
               <div className="settings-row">
                 <span className="settings-label">Nome:</span>
@@ -183,17 +186,6 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
                   placeholder="nome@esempio.com"
                 />
               </div>
-              <div className="settings-row">
-                <span className="settings-label">Password:</span>
-                <input
-                  className="mac-input"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                />
-              </div>
-
               {provider === 'other' && (
                 <>
                   <div className="settings-row">
@@ -236,7 +228,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
                   Annulla
                 </button>
                 <button type="submit" className="mac-btn primary">
-                  Accedi
+                  Aggiungi
                 </button>
               </div>
             </div>

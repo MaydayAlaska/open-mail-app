@@ -12,10 +12,52 @@ on:
         default: 'v0.0.1b'
 
 permissions:
-  contents: write
+  contents: read
 
+env:
+  # Passed to scripts through the environment, never interpolated into them.
+  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+# Third-party actions are pinned to a commit: update the SHA and the comment together.
 jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - name: Create draft release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.-]*$ ]]; then
+            echo "Invalid tag: $TAG" >&2
+            exit 1
+          fi
+          # Reuse the draft when the workflow is run again for the same tag.
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.draft and .tag_name == env.TAG) | .id' | head -n 1)
+          if [[ -z "$id" ]]; then
+            prerelease=false
+            [[ "$TAG" == *b* ]] && prerelease=true
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$TAG" \
+              -f target_commitish="$GITHUB_SHA" \
+              -f name="Open Mail App $TAG" \
+              -f body="Multi-architecture release for macOS, Windows, and Linux (x86_64 & ARM64)." \
+              -F draft=true \
+              -F prerelease="$prerelease" \
+              --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
   build-tauri:
+    needs: create-release
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -41,16 +83,19 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
       - name: Install Linux dependencies
@@ -63,38 +108,52 @@ jobs:
         run: npm ci
 
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name || inputs.tag }}
-          releaseName: 'Open Mail App ${{ github.ref_name || inputs.tag }}'
-          releaseBody: 'Multi-architecture release for macOS, Windows, and Linux (x86_64 & ARM64).'
-          releaseDraft: false
-          prerelease: ${{ contains(github.ref_name, 'b') || contains(github.ref_name, 'beta') }}
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           args: --target ${{ matrix.target }}
 
       - name: Package Linux tar.gz and Flatpak
         if: startsWith(matrix.os, 'ubuntu')
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
-          TAG="${GITHUB_REF_NAME:-${{ inputs.tag }}}"
-          BIN_PATH="src-tauri/target/${{ matrix.target }}/release/mail-linux"
+          BIN_PATH="src-tauri/target/$TARGET/release/mail-linux"
           mkdir -p dist-artifacts
-          tar -czf "dist-artifacts/open-mail-app-${TAG}-${{ matrix.platform }}.tar.gz" -C "$(dirname "$BIN_PATH")" mail-linux
+          tar -czf "dist-artifacts/open-mail-app-${TAG}-${PLATFORM}.tar.gz" -C "$(dirname "$BIN_PATH")" mail-linux
 
           flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.gnome.Platform//47 org.gnome.Sdk//47
           cp "$BIN_PATH" flatpak/mail-linux
-          cp src-tauri/icons/icon.png flatpak/com.loris.OpenMailApp.png
+          cp src-tauri/icons/128x128@2x.png flatpak/com.loris.OpenMailApp.png
           cd flatpak
           flatpak-builder --user --force-clean --repo=repo build-dir com.loris.OpenMailApp.yml
-          flatpak build-bundle repo "../dist-artifacts/open-mail-app-${TAG}-${{ matrix.platform }}.flatpak" com.loris.OpenMailApp
+          flatpak build-bundle repo "../dist-artifacts/open-mail-app-${TAG}-${PLATFORM}.flatpak" com.loris.OpenMailApp
 
       - name: Upload Linux tar.gz and Flatpak to Release
         if: startsWith(matrix.os, 'ubuntu')
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name || inputs.tag }}
-          files: dist-artifacts/*
-          prerelease: ${{ contains(github.ref_name, 'b') || contains(github.ref_name, 'beta') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" dist-artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  checksums:
+    needs: build-tauri
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # The release stays a draft: check the assets, then publish it by hand.
+      - name: Attach SHA256SUMS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release download "$TAG" --dir assets --repo "$GITHUB_REPOSITORY"
+          rm -f assets/SHA256SUMS
+          (cd assets && sha256sum -- *) > SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"

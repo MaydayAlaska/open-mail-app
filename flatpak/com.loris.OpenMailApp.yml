@@ -15,7 +15,7 @@ modules:
     build-commands:
       - install -Dm755 mail-linux /app/bin/mail-linux
       - install -Dm644 com.loris.OpenMailApp.desktop /app/share/applications/com.loris.OpenMailApp.desktop
-      - install -Dm644 com.loris.OpenMailApp.png /app/share/icons/hicolor/512x512/apps/com.loris.OpenMailApp.png
+      - install -Dm644 com.loris.OpenMailApp.png /app/share/icons/hicolor/256x256/apps/com.loris.OpenMailApp.png
     sources:
       - type: file
         path: mail-linux
