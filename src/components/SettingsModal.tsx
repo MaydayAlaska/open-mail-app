@@ -54,7 +54,7 @@ export interface MailSettings {
   signatureBeforeQuote: boolean;
 }
 
-export const APP_VERSION = '0.0.2b';
+export const APP_VERSION = '0.0.3b';
 const GITHUB_RELEASES_API =
   'https://api.github.com/repos/MaydayAlaska/open-mail-app/releases';
 

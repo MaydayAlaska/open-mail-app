@@ -1,8 +1,8 @@
 {
   ".github/workflows/release.yml": {
-    "mtime": 1796945919.8986106,
-    "seen": 1796945932.809573,
-    "ast_hash": "090676f761586b9377bfcd45f08129e1",
+    "mtime": 1796946117.264796,
+    "seen": 1796946142.4033992,
+    "ast_hash": "9f6a5d7980cd95163f0fe708598e3283",
     "semantic_hash": ""
   },
   "flatpak/com.loris.OpenMailApp.yml": {
@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1796944912.1003938,
-    "seen": 1796945828.5916712,
-    "ast_hash": "6c8957ecddc3d8779e5a7de838def5ef",
+    "mtime": 1796946120.3774023,
+    "seen": 1796946142.4034111,
+    "ast_hash": "af3441f262cadd68af5285f7c43026bb",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1796944912.196396,
-    "seen": 1796945828.591684,
-    "ast_hash": "b31b75a73e0bd2b1fbb71f77456539dc",
+    "mtime": 1796946120.3793662,
+    "seen": 1796946142.4034152,
+    "ast_hash": "db7445c58cd9d95b68c304dd2f0f39a7",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1796944912.265398,
-    "seen": 1796945828.5917027,
-    "ast_hash": "0b2b0800b52a58530d400f5312d4fefd",
+    "mtime": 1796946120.3776507,
+    "seen": 1796946142.403426,
+    "ast_hash": "ef4543e91ff5657bc538c2eb45ada825",
     "semantic_hash": ""
   },
   "src/App.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1796945601.802801,
-    "seen": 1796945828.5917199,
-    "ast_hash": "543f9a340f0577599f28479b1a4d5f93",
+    "mtime": 1796946120.38063,
+    "seen": 1796946142.4034357,
+    "ast_hash": "6132b59437735347ed189a0a8f26401c",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
