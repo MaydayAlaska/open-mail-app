@@ -8,6 +8,7 @@ import {
   Minus,
   PenLine,
   Plus,
+  RefreshCw,
   Settings,
   ShieldAlert,
   Type,
@@ -32,7 +33,12 @@ export interface MailSettings {
   linkPreviews: boolean;
   theme: 'dark' | 'light';
   windowControlsStyle: 'apple' | 'standard';
+  includeBetaUpdates: boolean;
 }
+
+export const APP_VERSION = '0.0.1b';
+const GITHUB_RELEASES_API =
+  'https://api.github.com/repos/MaydayAlaska/open-mail-app/releases';
 
 interface SettingsModalProps {
   settings: MailSettings;
@@ -52,7 +58,8 @@ type PrefTab =
   | 'composizione'
   | 'firme'
   | 'regole'
-  | 'privacy';
+  | 'privacy'
+  | 'aggiornamenti';
 
 const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
   { id: 'generali', label: 'Generali', icon: <Settings size={18} /> },
@@ -64,6 +71,7 @@ const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
   { id: 'firme', label: 'Firme', icon: <FileSignature size={18} /> },
   { id: 'regole', label: 'Regole', icon: <Filter size={18} /> },
   { id: 'privacy', label: 'Privacy', icon: <Lock size={18} /> },
+  { id: 'aggiornamenti', label: 'Aggiornamenti', icon: <RefreshCw size={18} /> },
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -76,6 +84,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>('generali');
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id ?? '');
+  const [otaStatus, setOtaStatus] = useState<{
+    state: 'idle' | 'checking' | 'up-to-date' | 'available' | 'error';
+    message: string;
+    url?: string;
+  }>({ state: 'idle', message: '' });
+
+  const checkForUpdates = async () => {
+    setOtaStatus({ state: 'checking', message: 'Controllo aggiornamenti su GitHub…' });
+    try {
+      const res = await fetch(GITHUB_RELEASES_API);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const releases: Array<{
+        tag_name: string;
+        prerelease: boolean;
+        html_url: string;
+      }> = await res.json();
+      const eligible = releases.filter((r) => {
+        const isBeta = r.prerelease || r.tag_name.toLowerCase().includes('b');
+        return settings.includeBetaUpdates ? true : !isBeta;
+      });
+      const latest = eligible[0];
+      if (!latest) {
+        setOtaStatus({
+          state: 'up-to-date',
+          message: 'Nessuna release compatibile trovata nel canale selezionato.',
+        });
+        return;
+      }
+      const normalized = latest.tag_name.replace(/^v/, '');
+      if (normalized === APP_VERSION) {
+        setOtaStatus({
+          state: 'up-to-date',
+          message: `Open Mail App è aggiornata (versione ${APP_VERSION}).`,
+        });
+      } else {
+        setOtaStatus({
+          state: 'available',
+          message: `Nuova versione disponibile: ${latest.tag_name}`,
+          url: latest.html_url,
+        });
+      }
+    } catch {
+      setOtaStatus({
+        state: 'error',
+        message: 'Impossibile contattare GitHub Releases. Verifica la connessione.',
+      });
+    }
+  };
   const currentTab = TABS.find((t) => t.id === activeTab)!;
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? accounts[0];
 
@@ -381,6 +437,63 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {activeTab === 'privacy' &&
                   'Protezione della privacy in Mail: nascondi indirizzo IP e blocca contenuti remoti.'}
               </div>
+            </div>
+          )}
+
+          {activeTab === 'aggiornamenti' && (
+            <div className="settings-group">
+              <div className="settings-account-card">
+                <div style={{ fontWeight: 600 }}>Open Mail App — Versione {APP_VERSION} (Beta)</div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 2 }}>
+                  Origine OTA: github.com/MaydayAlaska/open-mail-app
+                </div>
+              </div>
+
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={settings.includeBetaUpdates}
+                  onChange={(e) => update('includeBetaUpdates', e.target.checked)}
+                />
+                <span>Scarica e installa anche versioni Beta (es. 0.0.x b)</span>
+              </label>
+
+              <div className="settings-row">
+                <button
+                  type="button"
+                  className="mac-btn primary"
+                  onClick={checkForUpdates}
+                  disabled={otaStatus.state === 'checking'}
+                >
+                  {otaStatus.state === 'checking' ? 'Controllo…' : 'Controlla aggiornamenti'}
+                </button>
+                {otaStatus.url && (
+                  <a
+                    href={otaStatus.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: 'var(--accent)', fontSize: 12.5, fontWeight: 500 }}
+                  >
+                    Scarica release →
+                  </a>
+                )}
+              </div>
+
+              {otaStatus.message && (
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    color:
+                      otaStatus.state === 'error'
+                        ? '#ff453a'
+                        : otaStatus.state === 'available'
+                        ? 'var(--accent)'
+                        : 'var(--text-secondary)',
+                  }}
+                >
+                  {otaStatus.message}
+                </div>
+              )}
             </div>
           )}
         </div>

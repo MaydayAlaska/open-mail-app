@@ -87,6 +87,7 @@ export function App() {
     linkPreviews: true,
     theme: 'light',
     windowControlsStyle: 'apple',
+    includeBetaUpdates: true,
   });
   const theme = settings.theme;
   const [sidebarOpen, setSidebarOpen] = useState(true);

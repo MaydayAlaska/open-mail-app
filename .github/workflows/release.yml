@@ -1,0 +1,100 @@
+name: Release Open Mail App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.0.1b)'
+        required: true
+        default: 'v0.0.1b'
+
+permissions:
+  contents: write
+
+jobs:
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            platform: macos-arm64
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            platform: macos-x86_64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+          - os: windows-latest
+            target: aarch64-pc-windows-msvc
+            platform: windows-arm64
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            platform: linux-arm64
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux dependencies
+        if: startsWith(matrix.os, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf flatpak flatpak-builder
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name || inputs.tag }}
+          releaseName: 'Open Mail App ${{ github.ref_name || inputs.tag }}'
+          releaseBody: 'Multi-architecture release for macOS, Windows, and Linux (x86_64 & ARM64).'
+          releaseDraft: false
+          prerelease: ${{ contains(github.ref_name, 'b') || contains(github.ref_name, 'beta') }}
+          args: --target ${{ matrix.target }}
+
+      - name: Package Linux tar.gz and Flatpak
+        if: startsWith(matrix.os, 'ubuntu')
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME:-${{ inputs.tag }}}"
+          BIN_PATH="src-tauri/target/${{ matrix.target }}/release/mail-linux"
+          mkdir -p dist-artifacts
+          tar -czf "dist-artifacts/open-mail-app-${TAG}-${{ matrix.platform }}.tar.gz" -C "$(dirname "$BIN_PATH")" mail-linux
+
+          flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.gnome.Platform//47 org.gnome.Sdk//47
+          cp "$BIN_PATH" flatpak/mail-linux
+          cp src-tauri/icons/icon.png flatpak/com.loris.OpenMailApp.png
+          cd flatpak
+          flatpak-builder --user --force-clean --repo=repo build-dir com.loris.OpenMailApp.yml
+          flatpak build-bundle repo "../dist-artifacts/open-mail-app-${TAG}-${{ matrix.platform }}.flatpak" com.loris.OpenMailApp
+
+      - name: Upload Linux tar.gz and Flatpak to Release
+        if: startsWith(matrix.os, 'ubuntu')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name || inputs.tag }}
+          files: dist-artifacts/*
+          prerelease: ${{ contains(github.ref_name, 'b') || contains(github.ref_name, 'beta') }}

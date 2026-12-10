@@ -1,0 +1,25 @@
+app-id: com.loris.OpenMailApp
+runtime: org.gnome.Platform
+runtime-version: '47'
+sdk: org.gnome.Sdk
+command: mail-linux
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+modules:
+  - name: open-mail-app
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 mail-linux /app/bin/mail-linux
+      - install -Dm644 com.loris.OpenMailApp.desktop /app/share/applications/com.loris.OpenMailApp.desktop
+      - install -Dm644 com.loris.OpenMailApp.png /app/share/icons/hicolor/512x512/apps/com.loris.OpenMailApp.png
+    sources:
+      - type: file
+        path: mail-linux
+      - type: file
+        path: com.loris.OpenMailApp.desktop
+      - type: file
+        path: com.loris.OpenMailApp.png
