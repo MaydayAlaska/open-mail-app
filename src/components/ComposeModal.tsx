@@ -12,14 +12,16 @@ interface ComposeModalProps {
   initialTo?: string;
   initialSubject?: string;
   initialBody?: string;
+  from: string;
   onClose: () => void;
-  onSend: (to: string, subject: string, body: string) => void;
+  onSend: (to: string, cc: string, subject: string, body: string) => void;
 }
 
 export const ComposeModal: React.FC<ComposeModalProps> = ({
   initialTo = '',
   initialSubject = '',
   initialBody = '',
+  from,
   onClose,
   onSend,
 }) => {
@@ -31,7 +33,12 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
   const handleSend = () => {
     if (!to.trim() && !subject.trim()) return;
-    onSend(to.trim() || 'destinatario@icloud.com', subject.trim() || '(Nessun oggetto)', body);
+    onSend(
+      to.trim() || 'destinatario@icloud.com',
+      cc,
+      subject.trim() || '(Nessun oggetto)',
+      body
+    );
   };
 
   return (
@@ -124,7 +131,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
         </div>
         <div className="compose-field">
           <label>Da:</label>
-          <span style={{ color: 'var(--text-secondary)' }}>Loris &lt;loris@icloud.com&gt;</span>
+          <span style={{ color: 'var(--text-secondary)' }}>{from}</span>
         </div>
 
         <textarea

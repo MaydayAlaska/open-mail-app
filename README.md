@@ -11,20 +11,20 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **Finestra Composizione** con barra formattazione attivabile
 
 ## Requisiti su Linux
-- **Node.js** >= 18 e **npm**
+- **Node.js** >= 18 e **pnpm**
 - **Rust / Cargo**
 - Dipendenze di sistema Tauri (`webkit2gtk-4.1`, `libgtk-3-dev`, `pkg-config`)
 
 ## Avvio in sviluppo
 ```bash
-npm install
-npm start
+pnpm install
+pnpm start
 ```
 
 ## Build produzione
 ```bash
-npm run build
-npm run tauri build
+pnpm build
+pnpm tauri build
 ```
 
 ## Architettura SOLID
@@ -42,3 +42,24 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 - **L — Liskov Substitution Principle (LSP)**: varianti intercambiabili come `WindowControls` (`apple` / `standard`), `MacSelect<T>` generico e le diverse tipologie di `ContextMenuEntry` rispettano un contratto uniforme.
 - **I — Interface Segregation Principle (ISP)**: ogni componente riceve esclusivamente le props e le callback strettamente necessarie alla propria vista.
 - **D — Dependency Inversion Principle (DIP)**: i componenti UI dipendono da interfacce TypeScript (`EmailMessage`, `MailboxItem`, `MailAccount`, `MailSettings`) e callback iniettate, restando disaccoppiati dal runtime Tauri o da futuri backend IMAP/SMTP.
+
+## Regole per i Pacchetti Personalizzati (`.zip`)
+
+### Pacchetto Icone (`.zip`)
+- Formato richiesto: **`.zip`** (max **512 KB** per icona, formati supportati `.svg` e `.png`).
+- Può includere un `manifest.json` opzionale:
+  ```json
+  {
+    "name": "Mio Pacchetto Icone",
+    "version": "1.0.0",
+    "icons": {
+      "inbox": "icons/inbox.svg",
+      "sent": "icons/sent.svg"
+    }
+  }
+  ```
+- In assenza di `manifest.json`, i file devono chiamarsi come gli ID delle caselle: `inbox`, `vip`, `flagged`, `drafts`, `sent`, `archive`, `junk`, `trash`, `smart_today` (`.svg` o `.png`).
+
+### Pacchetto Font (`.zip` o file singolo)
+- Formato richiesto: **`.zip`** (oppure file singolo `.ttf`, `.otf`, `.woff`, `.woff2`, max **15 MB**).
+- Se `.zip`, può contenere un `manifest.json` (`{ "family": "Nome Font", "file": "font.woff2" }`) oppure il primo file font valido nell'archivio.

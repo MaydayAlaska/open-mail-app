@@ -141,11 +141,12 @@ body,
 }
 
 .sidebar-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 8px 0 13px;
   border-radius: 6px;
   cursor: pointer;
   color: var(--text-primary);
@@ -1624,10 +1625,10 @@ body,
 }
 
 .sidebar-disclosure-btn {
-  width: 14px;
+  position: absolute;
+  left: 1px;
+  width: 10px;
   height: 14px;
-  margin-left: -4px;
-  margin-right: -2px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -1671,4 +1672,24 @@ body,
 
 .sidebar-subitem {
   padding-left: 24px;
+}
+
+.sidebar-icon-vector {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.toolbar-dropdown-wrap {
+  position: relative;
+}
+
+.toolbar-dropdown-menu {
+  left: 0;
+  right: auto;
+  min-width: 175px;
 }

@@ -15,6 +15,10 @@ import {
 } from 'lucide-react';
 import { MacSelect } from './MacSelect';
 import { MailAccount } from './AddAccountModal';
+import { IconPack } from './SidebarIcon';
+import { MailboxId } from '../types';
+import { parseFontPackage, parseIconPackZip } from '../utils/packageLoader';
+import { findUpdate, GithubRelease } from '../utils/updates';
 
 export interface MailSettings {
   checkFrequency: string;
@@ -33,10 +37,13 @@ export interface MailSettings {
   linkPreviews: boolean;
   theme: 'system' | 'dark' | 'light';
   windowControlsStyle: 'apple' | 'standard';
+  iconPack: IconPack;
+  customIcons: Partial<Record<MailboxId, string>>;
+  customFontName?: string;
   includeBetaUpdates: boolean;
 }
 
-export const APP_VERSION = '0.0.1b';
+export const APP_VERSION = '0.0.2b';
 const GITHUB_RELEASES_API =
   'https://api.github.com/repos/MaydayAlaska/open-mail-app/releases';
 
@@ -84,6 +91,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>('generali');
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id ?? '');
+  const [packMessage, setPackMessage] = useState<string>('');
+  const [fontMessage, setFontMessage] = useState<string>('');
+  const iconInputRef = React.useRef<HTMLInputElement>(null);
+  const fontInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleCustomIconsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const { name, icons } = await parseIconPackZip(file);
+      onChange({ ...settings, iconPack: 'custom', customIcons: icons });
+      setPackMessage(`Pacchetto “${name}” caricato (${Object.keys(icons).length}/9 icone).`);
+    } catch (err) {
+      setPackMessage(err instanceof Error ? err.message : 'Errore nel caricamento del pacchetto .zip.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleCustomFontUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const { displayName, fontFamily, buffer } = await parseFontPackage(file);
+      const face = new FontFace(fontFamily, buffer);
+      await face.load();
+      document.fonts.add(face);
+      document.documentElement.style.setProperty(
+        '--font-sans',
+        `'${fontFamily}', 'SF Pro Text', 'Inter Variable', sans-serif`
+      );
+      onChange({ ...settings, customFontName: displayName, messageFont: displayName });
+      setFontMessage(`Font “${displayName}” applicato.`);
+    } catch (err) {
+      setFontMessage(err instanceof Error ? err.message : 'Errore nel caricamento del font.');
+    } finally {
+      e.target.value = '';
+    }
+  };
   const [otaStatus, setOtaStatus] = useState<{
     state: 'idle' | 'checking' | 'up-to-date' | 'available' | 'error';
     message: string;
@@ -94,37 +140,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setOtaStatus({ state: 'checking', message: 'Controllo aggiornamenti su GitHub…' });
     try {
       const res = await fetch(GITHUB_RELEASES_API);
+      if (res.status === 404) {
+        setOtaStatus({ state: 'error', message: 'Nessuna release pubblica disponibile.' });
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const releases: Array<{
-        tag_name: string;
-        prerelease: boolean;
-        html_url: string;
-      }> = await res.json();
-      const eligible = releases.filter((r) => {
-        const isBeta = r.prerelease || r.tag_name.toLowerCase().includes('b');
-        return settings.includeBetaUpdates ? true : !isBeta;
-      });
-      const latest = eligible[0];
+      const releases: GithubRelease[] = await res.json();
+      const latest = findUpdate(releases, APP_VERSION, settings.includeBetaUpdates);
       if (!latest) {
         setOtaStatus({
           state: 'up-to-date',
-          message: 'Nessuna release compatibile trovata nel canale selezionato.',
+          message: `Nessun aggiornamento disponibile (versione ${APP_VERSION}).`,
         });
         return;
       }
-      const normalized = latest.tag_name.replace(/^v/, '');
-      if (normalized === APP_VERSION) {
-        setOtaStatus({
-          state: 'up-to-date',
-          message: `Open Mail App è aggiornata (versione ${APP_VERSION}).`,
-        });
-      } else {
-        setOtaStatus({
-          state: 'available',
-          message: `Nuova versione disponibile: ${latest.tag_name}`,
-          url: latest.html_url,
-        });
-      }
+      setOtaStatus({
+        state: 'available',
+        message: `Nuova versione disponibile: ${latest.tag_name}`,
+        url: latest.html_url,
+      });
     } catch {
       setOtaStatus({
         state: 'error',
@@ -205,6 +239,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ]}
                 />
               </div>
+              <div className="settings-row">
+                <span className="settings-label">Set di icone:</span>
+                <MacSelect
+                  value={settings.iconPack}
+                  onChange={(v) => update('iconPack', v)}
+                  options={[
+                    ...(import.meta.env.VITE_ENABLE_SF_SYMBOLS === 'true'
+                      ? [{ value: 'sf' as const, label: 'SF Symbols' }]
+                      : []),
+                    { value: 'lucide', label: 'Lucide-react' },
+                    { value: 'tabler', label: 'Tabler Icons' },
+                    { value: 'custom', label: 'Pacchetto personalizzato…' },
+                  ]}
+                />
+              </div>
+              <div className="settings-row">
+                <span className="settings-label">
+                  Icone personalizzate ({Object.keys(settings.customIcons).length} caricate):
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    ref={iconInputRef}
+                    type="file"
+                    accept=".zip"
+                    style={{ display: 'none' }}
+                    onChange={handleCustomIconsUpload}
+                  />
+                  <button
+                    type="button"
+                    className="mac-btn"
+                    onClick={() => iconInputRef.current?.click()}
+                  >
+                    Carica pacchetto (.zip)…
+                  </button>
+                </div>
+              </div>
+              {packMessage && (
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{packMessage}</div>
+              )}
               <label className="settings-check">
                 <input
                   type="checkbox"
@@ -277,9 +350,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     { value: 'SF Pro / Inter', label: 'SF Pro Text / Inter (13 pt)' },
                     { value: 'Helvetica Neue', label: 'Helvetica Neue (13 pt)' },
                     { value: 'System', label: 'Sistema' },
+                    ...(settings.customFontName
+                      ? [{ value: settings.customFontName, label: settings.customFontName }]
+                      : []),
                   ]}
                 />
               </div>
+              <div className="settings-row">
+                <span className="settings-label">Pacchetto font (.zip / .ttf / .woff2):</span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    ref={fontInputRef}
+                    type="file"
+                    accept=".zip,.ttf,.otf,.woff,.woff2"
+                    style={{ display: 'none' }}
+                    onChange={handleCustomFontUpload}
+                  />
+                  <button
+                    type="button"
+                    className="mac-btn"
+                    onClick={() => fontInputRef.current?.click()}
+                  >
+                    Carica pacchetto (.zip)…
+                  </button>
+                  {settings.customFontName && (
+                    <button
+                      type="button"
+                      className="mac-btn"
+                      onClick={() => {
+                        document.documentElement.style.removeProperty('--font-sans');
+                        setFontMessage('');
+                        onChange({
+                          ...settings,
+                          customFontName: undefined,
+                          messageFont: 'SF Pro / Inter',
+                        });
+                      }}
+                    >
+                      Ripristina
+                    </button>
+                  )}
+                </div>
+              </div>
+              {fontMessage && (
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{fontMessage}</div>
+              )}
               <div className="settings-row">
                 <span className="settings-label">Font a spaziatura fissa:</span>
                 <MacSelect
@@ -456,7 +571,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   checked={settings.includeBetaUpdates}
                   onChange={(e) => update('includeBetaUpdates', e.target.checked)}
                 />
-                <span>Scarica e installa anche versioni Beta (es. 0.0.x b)</span>
+                <span>Includi anche le versioni Beta (es. 0.0.x b)</span>
               </label>
 
               <div className="settings-row">

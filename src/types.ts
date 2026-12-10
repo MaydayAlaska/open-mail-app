@@ -13,8 +13,6 @@ export interface MailboxItem {
   id: MailboxId;
   label: string;
   section: 'favorites' | 'icloud' | 'smart';
-  icon: string;
-  iconSelected: string;
 }
 
 export interface Attachment {

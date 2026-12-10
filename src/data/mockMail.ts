@@ -1,36 +1,17 @@
 import { EmailMessage, MailboxItem } from '../types';
 
-import inboxIcon from '../assets/icons/SidebarInbox_ic11.png';
-import inboxSelected from '../assets/icons/SidebarInbox-selected_ic11.png';
-import vipIcon from '../assets/icons/SidebarVIP_ic11.png';
-import vipSelected from '../assets/icons/SidebarVIP-selected_ic11.png';
-import flagIcon from '../assets/icons/SidebarFlag_ic11.png';
-import flagSelected from '../assets/icons/SidebarFlag-selected_ic11.png';
-import draftsIcon from '../assets/icons/SidebarDrafts_ic11.png';
-import draftsSelected from '../assets/icons/SidebarDrafts-selected_ic11.png';
-import sentIcon from '../assets/icons/SidebarSent_ic11.png';
-import sentSelected from '../assets/icons/SidebarSent-selected_ic11.png';
-import junkIcon from '../assets/icons/SidebarJunk_ic11.png';
-import junkSelected from '../assets/icons/SidebarJunk-selected_ic11.png';
-import trashIcon from '../assets/icons/SidebarTrash_ic11.png';
-import trashSelected from '../assets/icons/SidebarTrash-selected_ic11.png';
-import archiveIcon from '../assets/icons/SidebarArchive_ic11.png';
-import archiveSelected from '../assets/icons/SidebarArchive-selected_ic11.png';
-import smartIcon from '../assets/icons/SidebarSmartFolder_ic11.png';
-import smartSelected from '../assets/icons/SidebarSmartFolder-selected_ic11.png';
-
 export const MAILBOXES: MailboxItem[] = [
-  { id: 'inbox', label: 'Entrata', section: 'favorites', icon: inboxIcon, iconSelected: inboxSelected },
-  { id: 'vip', label: 'VIP', section: 'favorites', icon: vipIcon, iconSelected: vipSelected },
-  { id: 'flagged', label: 'Contrassegnati', section: 'favorites', icon: flagIcon, iconSelected: flagSelected },
-  { id: 'drafts', label: 'Bozze', section: 'favorites', icon: draftsIcon, iconSelected: draftsSelected },
-  { id: 'sent', label: 'Inviati', section: 'favorites', icon: sentIcon, iconSelected: sentSelected },
+  { id: 'inbox', label: 'Inbox', section: 'favorites' },
+  { id: 'vip', label: 'VIP', section: 'favorites' },
+  { id: 'flagged', label: 'Contrassegnati', section: 'favorites' },
+  { id: 'drafts', label: 'Bozze', section: 'favorites' },
+  { id: 'sent', label: 'Inviati', section: 'favorites' },
 
-  { id: 'archive', label: 'Archivio', section: 'icloud', icon: archiveIcon, iconSelected: archiveSelected },
-  { id: 'junk', label: 'Indesiderata', section: 'icloud', icon: junkIcon, iconSelected: junkSelected },
-  { id: 'trash', label: 'Cestino', section: 'icloud', icon: trashIcon, iconSelected: trashSelected },
+  { id: 'archive', label: 'Archivio', section: 'icloud' },
+  { id: 'junk', label: 'Indesiderata', section: 'icloud' },
+  { id: 'trash', label: 'Cestino', section: 'icloud' },
 
-  { id: 'smart_today', label: 'Oggi', section: 'smart', icon: smartIcon, iconSelected: smartSelected },
+  { id: 'smart_today', label: 'Oggi', section: 'smart' },
 ];
 
 export const INITIAL_MESSAGES: EmailMessage[] = [

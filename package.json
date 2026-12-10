@@ -1,6 +1,6 @@
 {
   "name": "mail-linux",
-  "version": "0.0.1-b",
+  "version": "0.0.2-b",
   "description": "macOS Mail.app v16.0 UI replica for Linux (Tauri + Rust + React)",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.0.0",
+    "@tabler/icons-react": "^3.57.0",
     "@tauri-apps/api": "^2.2.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^0.460.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

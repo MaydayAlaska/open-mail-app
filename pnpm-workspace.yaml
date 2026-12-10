@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@tabler/icons-react@3.57.0'
+  - '@tabler/icons@3.57.0'
+
+onlyBuiltDependencies:
+  - esbuild

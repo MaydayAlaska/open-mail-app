@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Archive,
+  Check,
   ChevronDown,
   Flag,
   FolderInput,
@@ -12,7 +13,9 @@ import {
   XOctagon,
 } from 'lucide-react';
 import { EmailMessage, MailboxId } from '../types';
+import { MAILBOXES } from '../data/mockMail';
 import { SearchBar, SearchToken } from './SearchBar';
+import { FLAG_COLORS } from './ContextMenu';
 
 interface MessageViewerProps {
   selectedMessage: EmailMessage | null;
@@ -29,6 +32,7 @@ interface MessageViewerProps {
   onForward: () => void;
   onMoveTo: (target: MailboxId) => void;
   onToggleFlag: () => void;
+  onSetFlagColor: (hex: string | null) => void;
 }
 
 export const MessageViewer: React.FC<MessageViewerProps> = ({
@@ -46,13 +50,36 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   onForward,
   onMoveTo,
   onToggleFlag,
+  onSetFlagColor,
 }) => {
+  const [openMenu, setOpenMenu] = useState<'flag' | 'move' | null>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onOutside = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
+    window.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openMenu]);
+
+  const moveTargets: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
   return (
     <main className="viewer-pane">
       <div className="pane-topbar viewer-topbar" data-tauri-drag-region>
         <div className="toolbar-spacer" />
 
-        <div className="toolbar-group">
+        <div className="toolbar-group" ref={toolbarRef}>
           <div className="glass-pill">
             <button
               className="pill-btn"
@@ -107,19 +134,38 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
             </button>
           </div>
 
-          <div className="glass-pill">
+          <div className="glass-pill toolbar-dropdown-wrap">
             <button
               className="pill-btn"
               disabled={!selectedMessage}
+              onClick={() => setOpenMenu((m) => (m === 'move' ? null : 'move'))}
               title="Sposta in..."
               style={{ gap: 2, padding: '0 8px' }}
             >
               <FolderInput size={15} />
               <ChevronDown size={11} />
             </button>
+            {openMenu === 'move' && selectedMessage && (
+              <div className="mac-select-menu toolbar-dropdown-menu">
+                {moveTargets.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="mac-select-option"
+                    onClick={() => {
+                      onMoveTo(id);
+                      setOpenMenu(null);
+                    }}
+                  >
+                    <span className="mac-select-check" />
+                    <span>{MAILBOXES.find((b) => b.id === id)?.label || id}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="glass-pill">
+          <div className="glass-pill toolbar-dropdown-wrap">
             <button
               className={`pill-btn ${selectedMessage?.flagged ? 'active' : ''}`}
               disabled={!selectedMessage}
@@ -131,12 +177,54 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
             <button
               className="pill-btn"
               disabled={!selectedMessage}
-              onClick={onToggleFlag}
-              title="Colore contrassegno"
+              onClick={() => setOpenMenu((m) => (m === 'flag' ? null : 'flag'))}
+              title="Scegli colore contrassegno"
               style={{ width: 22, padding: 0 }}
             >
               <ChevronDown size={11} />
             </button>
+            {openMenu === 'flag' && selectedMessage && (
+              <div className="mac-select-menu toolbar-dropdown-menu">
+                {FLAG_COLORS.map((c) => {
+                  const isCurrent =
+                    selectedMessage.flagged &&
+                    (selectedMessage.flagColor || '#ff9f0a') === c.hex;
+                  return (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      className="mac-select-option"
+                      onClick={() => {
+                        onSetFlagColor(c.hex);
+                        setOpenMenu(null);
+                      }}
+                    >
+                      <span className="mac-select-check">
+                        {isCurrent && <Check size={12} strokeWidth={2.5} />}
+                      </span>
+                      <Flag size={13} fill={c.hex} color={c.hex} />
+                      <span>{c.name}</span>
+                    </button>
+                  );
+                })}
+                {selectedMessage.flagged && (
+                  <>
+                    <div className="ctx-divider" />
+                    <button
+                      type="button"
+                      className="mac-select-option"
+                      onClick={() => {
+                        onSetFlagColor(null);
+                        setOpenMenu(null);
+                      }}
+                    >
+                      <span className="mac-select-check" />
+                      <span>Rimuovi contrassegno</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

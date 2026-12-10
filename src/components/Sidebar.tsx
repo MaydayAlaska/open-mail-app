@@ -5,6 +5,7 @@ import { EmailMessage, MailboxId } from '../types';
 import { MailAccount } from './AddAccountModal';
 import { WindowControls } from './WindowControls';
 import { ActivityState } from '../hooks/useActivity';
+import { IconPack, SidebarIcon } from './SidebarIcon';
 
 interface SidebarProps {
   accounts: MailAccount[];
@@ -13,6 +14,8 @@ interface SidebarProps {
   activeMailbox: MailboxId;
   activeAccountId: string | null;
   windowControlsStyle: 'apple' | 'standard';
+  iconPack: IconPack;
+  customIcons?: Partial<Record<MailboxId, string>>;
   activity: ActivityState | null;
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   onCollapseSidebar: () => void;
@@ -28,6 +31,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeMailbox,
   activeAccountId,
   windowControlsStyle,
+  iconPack,
+  customIcons,
   activity,
   onWindowControl,
   onCollapseSidebar,
@@ -117,13 +122,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {inboxExpanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                     </button>
                   )}
-                  <span
-                    className="sidebar-icon-mask"
-                    style={{
-                      WebkitMaskImage: `url(${isActive ? box.iconSelected : box.icon})`,
-                      maskImage: `url(${isActive ? box.iconSelected : box.icon})`,
-                    }}
-                    aria-hidden="true"
+                  <SidebarIcon
+                    box={box}
+                    isActive={isActive}
+                    pack={iconPack}
+                    customIcons={customIcons}
                   />
                   <span className="sidebar-item-label">{box.label}</span>
                   <button
@@ -154,13 +157,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => onSelectMailbox('inbox', acc.id)}
                         onContextMenu={(e) => onMailboxContextMenu(e, 'inbox')}
                       >
-                        <span
-                          className="sidebar-icon-mask"
-                          style={{
-                            WebkitMaskImage: `url(${subActive ? box.iconSelected : box.icon})`,
-                            maskImage: `url(${subActive ? box.iconSelected : box.icon})`,
-                          }}
-                          aria-hidden="true"
+                        <SidebarIcon
+                          box={box}
+                          isActive={subActive}
+                          pack={iconPack}
+                          customIcons={customIcons}
                         />
                         <span className="sidebar-item-label">{acc.description}</span>
                         {subCount > 0 && <span className="sidebar-badge">{subCount}</span>}

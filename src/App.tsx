@@ -70,6 +70,8 @@ export function App() {
     linkPreviews: true,
     theme: 'system',
     windowControlsStyle: 'apple',
+    iconPack: 'lucide',
+    customIcons: {},
     includeBetaUpdates: true,
   });
 
@@ -177,8 +179,10 @@ export function App() {
     [visibleMessages, selectedId]
   );
 
-  const activeMailboxItem = MAILBOXES.find((b) => b.id === activeMailbox)!;
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
+  const sender = activeAccount ?? accounts[0];
+
+  const activeMailboxItem = MAILBOXES.find((b) => b.id === activeMailbox)!;
   const activeMailboxTitle = activeAccount
     ? `${activeMailboxItem.label} – ${activeAccount.description}`
     : activeMailboxItem.label;
@@ -234,15 +238,19 @@ export function App() {
     });
   };
 
-  const handleSend = (to: string, subject: string, body: string) => {
+  const splitAddresses = (list: string) =>
+    list.split(',').map((a) => a.trim()).filter(Boolean);
+
+  const handleSend = (to: string, cc: string, subject: string, body: string) => {
     runActivity('Invio…', 3);
     const newMsg: EmailMessage = {
       id: `msg-${Date.now()}`,
-      accountId: activeAccountId ?? accounts[0]?.id,
+      accountId: sender.id,
       mailbox: 'sent',
-      fromName: 'Loris',
-      fromEmail: activeAccount?.email ?? 'loris@icloud.com',
-      to: [to],
+      fromName: sender.name,
+      fromEmail: sender.email,
+      to: splitAddresses(to),
+      cc: splitAddresses(cc),
       subject,
       preview: body.slice(0, 90),
       body,
@@ -330,6 +338,8 @@ export function App() {
           activeMailbox={activeMailbox}
           activeAccountId={activeAccountId}
           windowControlsStyle={settings.windowControlsStyle}
+          iconPack={settings.iconPack}
+          customIcons={settings.customIcons}
           activity={activity}
           onWindowControl={handleWindowControl}
           onCollapseSidebar={() => setSidebarOpen(false)}
@@ -380,6 +390,16 @@ export function App() {
             onForward={handleForward}
             onMoveTo={moveSelectedTo}
             onToggleFlag={toggleFlagSelected}
+            onSetFlagColor={(hex) => {
+              if (!selectedMessage) return;
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === selectedMessage.id
+                    ? { ...m, flagged: hex !== null, flagColor: hex ?? undefined }
+                    : m
+                )
+              );
+            }}
           />
         </div>
       </div>
@@ -389,6 +409,7 @@ export function App() {
           initialTo={composeState.to}
           initialSubject={composeState.subject}
           initialBody={composeState.body}
+          from={`${sender.name} <${sender.email}>`}
           onClose={() => setComposeState({ open: false })}
           onSend={handleSend}
         />
