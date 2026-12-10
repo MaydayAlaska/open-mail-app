@@ -573,9 +573,13 @@ body,
 }
 
 .compose-window {
-  width: 680px;
+  width: 836px;
   max-width: 92vw;
-  height: 520px;
+  height: 700px;
+  max-height: 90vh;
+  min-width: 480px;
+  min-height: 360px;
+  resize: both;
   background: var(--bg-window);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
@@ -583,6 +587,11 @@ body,
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.compose-window.maximized {
+  width: 94vw !important;
+  height: 92vh !important;
 }
 
 .compose-toolbar {
@@ -1692,4 +1701,233 @@ body,
   left: 0;
   right: auto;
   min-width: 175px;
+}
+
+/* Mail2.app Compose Window Enhancements */
+.compose-title-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-left: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+.compose-send-pill {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.35);
+}
+
+.compose-send-pill:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.compose-send-pill:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.compose-format-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 14px;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.compose-emoji-pop {
+  right: 0;
+  width: 196px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  padding: 6px;
+}
+
+.compose-emoji-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compose-emoji-btn:hover {
+  background: var(--bg-control-hover);
+}
+
+.compose-attachments-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.compose-editor {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  user-select: text;
+}
+
+.compose-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.compose-toolbar .toolbar-dropdown-menu {
+  left: auto;
+  right: 0;
+  min-width: 210px;
+}
+
+.compose-overlay-passthrough {
+  background: transparent;
+  pointer-events: none;
+}
+
+.compose-overlay-passthrough .compose-window {
+  pointer-events: auto;
+}
+
+/* Markdown Compose & Preview */
+.compose-md-input {
+  font-family: 'SF Mono', 'Menlo', 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+
+.compose-md-preview h1 { font-size: 20px; margin-bottom: 8px; }
+.compose-md-preview h2 { font-size: 17px; margin-bottom: 6px; }
+.compose-md-preview h3 { font-size: 15px; margin-bottom: 4px; }
+.compose-md-preview p { margin-bottom: 6px; }
+.compose-md-preview ul { padding-left: 20px; margin-bottom: 8px; }
+.compose-md-preview blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+  color: var(--text-secondary);
+  margin: 6px 0;
+}
+.compose-md-preview code {
+  background: var(--bg-control);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: 12px;
+}
+.compose-md-preview a {
+  color: var(--accent);
+}
+
+/* Mail2.app Signatures 3-Column Manager & Compose Signature */
+.signatures-3col {
+  display: flex;
+  gap: 12px;
+  height: 205px;
+}
+
+.sig-editor-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sig-textarea {
+  flex: 1;
+  resize: none;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-list);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  outline: none;
+}
+
+.sig-textarea:focus {
+  border-color: var(--accent);
+}
+
+.compose-signature-preview {
+  padding: 10px 16px 14px;
+  border-top: 1px dashed var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+/* Mail2.app Compose Inspector Bar & Add Contact */
+.compose-format-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 14px;
+}
+
+.compose-format-bar .mac-select-btn {
+  min-width: auto;
+  height: 22px;
+  font-size: 12px;
+  gap: 6px;
+}
+
+.compose-color-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+
+.compose-color-pop {
+  left: 0;
+  right: auto;
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  padding: 6px;
+}
+
+.compose-add-contact-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg-control-hover);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.compose-add-contact-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
 }

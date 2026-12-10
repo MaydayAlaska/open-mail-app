@@ -20,6 +20,13 @@ import { MailboxId } from '../types';
 import { parseFontPackage, parseIconPackZip } from '../utils/packageLoader';
 import { findUpdate, GithubRelease } from '../utils/updates';
 
+export interface MailSignature {
+  id: string;
+  accountId: string | 'all';
+  name: string;
+  content: string;
+}
+
 export interface MailSettings {
   checkFrequency: string;
   followUpSuggestions: boolean;
@@ -41,6 +48,10 @@ export interface MailSettings {
   customIcons: Partial<Record<MailboxId, string>>;
   customFontName?: string;
   includeBetaUpdates: boolean;
+  signatures: MailSignature[];
+  defaultSignatureMode: string;
+  signatureUseDefaultFont: boolean;
+  signatureBeforeQuote: boolean;
 }
 
 export const APP_VERSION = '0.0.2b';
@@ -49,6 +60,7 @@ const GITHUB_RELEASES_API =
 
 interface SettingsModalProps {
   settings: MailSettings;
+  initialTab?: PrefTab;
   onChange: (next: MailSettings) => void;
   accounts: MailAccount[];
   onOpenAddAccount: () => void;
@@ -56,7 +68,7 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-type PrefTab =
+export type PrefTab =
   | 'generali'
   | 'account'
   | 'indesiderata'
@@ -83,14 +95,19 @@ const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
+  initialTab = 'generali',
   onChange,
   accounts,
   onOpenAddAccount,
   onRemoveAccount,
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<PrefTab>('generali');
+  const [activeTab, setActiveTab] = useState<PrefTab>(initialTab);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id ?? '');
+  const [sigAccountFilter, setSigAccountFilter] = useState<string>('all');
+  const [selectedSigId, setSelectedSigId] = useState<string>(
+    settings.signatures[0]?.id ?? ''
+  );
   const [packMessage, setPackMessage] = useState<string>('');
   const [fontMessage, setFontMessage] = useState<string>('');
   const iconInputRef = React.useRef<HTMLInputElement>(null);
@@ -538,16 +555,175 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           )}
 
+          {activeTab === 'firme' && (() => {
+            const visibleSigs = settings.signatures.filter(
+              (s) => sigAccountFilter === 'all' || s.accountId === sigAccountFilter
+            );
+            const activeSig =
+              visibleSigs.find((s) => s.id === selectedSigId) ?? visibleSigs[0] ?? null;
+
+            const addSignature = () => {
+              const newSig: MailSignature = {
+                id: `sig-${Date.now()}`,
+                accountId: sigAccountFilter,
+                name: `Firma ${settings.signatures.length + 1}`,
+                content: 'Cordiali saluti,\nLoris',
+              };
+              update('signatures', [...settings.signatures, newSig]);
+              setSelectedSigId(newSig.id);
+            };
+
+            const removeSignature = () => {
+              if (!activeSig) return;
+              const next = settings.signatures.filter((s) => s.id !== activeSig.id);
+              update('signatures', next);
+              setSelectedSigId(next[0]?.id ?? '');
+            };
+
+            const updateSig = (patch: Partial<MailSignature>) => {
+              if (!activeSig) return;
+              update(
+                'signatures',
+                settings.signatures.map((s) =>
+                  s.id === activeSig.id ? { ...s, ...patch } : s
+                )
+              );
+            };
+
+            return (
+              <div className="settings-group">
+                <div className="signatures-3col">
+                  <div className="accounts-list-col" style={{ width: 155 }}>
+                    <div className="accounts-list-scroll">
+                      <div
+                        className={`accounts-list-item ${
+                          sigAccountFilter === 'all' ? 'active' : ''
+                        }`}
+                        onClick={() => setSigAccountFilter('all')}
+                      >
+                        Tutti gli account
+                      </div>
+                      {accounts.map((acc) => (
+                        <div
+                          key={acc.id}
+                          className={`accounts-list-item ${
+                            sigAccountFilter === acc.id ? 'active' : ''
+                          }`}
+                          onClick={() => setSigAccountFilter(acc.id)}
+                        >
+                          {acc.description}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="accounts-list-col" style={{ width: 175 }}>
+                    <div className="accounts-list-scroll">
+                      {visibleSigs.map((sig) => (
+                        <div
+                          key={sig.id}
+                          className={`accounts-list-item ${
+                            activeSig?.id === sig.id ? 'active' : ''
+                          }`}
+                          onClick={() => setSelectedSigId(sig.id)}
+                        >
+                          {sig.name}
+                        </div>
+                      ))}
+                      {visibleSigs.length === 0 && (
+                        <div style={{ padding: 8, fontSize: 11.5, opacity: 0.6 }}>
+                          Nessuna firma
+                        </div>
+                      )}
+                    </div>
+                    <div className="accounts-list-footer">
+                      <button
+                        type="button"
+                        className="accounts-pm-btn"
+                        onClick={addSignature}
+                        title="Nuova firma"
+                      >
+                        <Plus size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="accounts-pm-btn"
+                        disabled={!activeSig}
+                        onClick={removeSignature}
+                        title="Elimina firma"
+                      >
+                        <Minus size={13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="sig-editor-col">
+                    {activeSig ? (
+                      <>
+                        <input
+                          className="mac-input"
+                          style={{ width: '100%' }}
+                          value={activeSig.name}
+                          onChange={(e) => updateSig({ name: e.target.value })}
+                          placeholder="Nome firma"
+                        />
+                        <textarea
+                          className="sig-textarea"
+                          value={activeSig.content}
+                          onChange={(e) => updateSig({ content: e.target.value })}
+                          placeholder="Contenuto della firma…"
+                        />
+                      </>
+                    ) : (
+                      <div style={{ color: 'var(--text-muted)', fontSize: 12.5, padding: 12 }}>
+                        Seleziona o crea una firma con il tasto +.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="settings-row">
+                  <span className="settings-label">Scegli firma:</span>
+                  <MacSelect
+                    value={settings.defaultSignatureMode}
+                    onChange={(v) => update('defaultSignatureMode', v)}
+                    options={[
+                      { value: 'none', label: 'Nessuna' },
+                      ...settings.signatures.map((s) => ({ value: s.id, label: s.name })),
+                      { value: 'random', label: 'In ordine casuale' },
+                      { value: 'sequential', label: 'In ordine sequenziale' },
+                    ]}
+                  />
+                </div>
+
+                <label className="settings-check">
+                  <input
+                    type="checkbox"
+                    checked={settings.signatureUseDefaultFont}
+                    onChange={(e) => update('signatureUseDefaultFont', e.target.checked)}
+                  />
+                  <span>Usa sempre il mio font di default</span>
+                </label>
+
+                <label className="settings-check">
+                  <input
+                    type="checkbox"
+                    checked={settings.signatureBeforeQuote}
+                    onChange={(e) => update('signatureBeforeQuote', e.target.checked)}
+                  />
+                  <span>Firma prima del testo citato</span>
+                </label>
+              </div>
+            );
+          })()}
+
           {(activeTab === 'indesiderata' ||
-            activeTab === 'firme' ||
             activeTab === 'regole' ||
             activeTab === 'privacy') && (
             <div className="settings-group">
               <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 {activeTab === 'indesiderata' &&
                   'Il filtro automatico della posta indesiderata non è ancora disponibile. Puoi spostare i messaggi in Indesiderata a mano.'}
-                {activeTab === 'firme' &&
-                  'Nessuna firma configurata per l’account iCloud (loris@icloud.com).'}
                 {activeTab === 'regole' &&
                   'Nessuna regola personalizzata attiva. Puoi creare regole per spostare o contrassegnare i messaggi.'}
                 {activeTab === 'privacy' &&

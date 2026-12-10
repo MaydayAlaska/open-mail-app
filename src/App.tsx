@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { INITIAL_MESSAGES, MAILBOXES } from './data/mockMail';
 import { EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
-import { SettingsModal, MailSettings } from './components/SettingsModal';
+import { SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
 import { ContextMenu, ContextMenuEntry } from './components/ContextMenu';
 import { SearchToken } from './components/SearchBar';
 import { AddAccountModal, MailAccount } from './components/AddAccountModal';
@@ -29,6 +29,7 @@ const handleWindowControl = (action: 'close' | 'minimize' | 'maximize') => {
 
 export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<PrefTab>('generali');
   const [addAccountOpen, setAddAccountOpen] = useState(false);
   const [accounts, setAccounts] = useState<MailAccount[]>([
     {
@@ -73,6 +74,17 @@ export function App() {
     iconPack: 'lucide',
     customIcons: {},
     includeBetaUpdates: true,
+    signatures: [
+      {
+        id: 'sig-1',
+        accountId: 'all',
+        name: 'Personale',
+        content: 'Un saluto,\nLoris',
+      },
+    ],
+    defaultSignatureMode: 'sig-1',
+    signatureUseDefaultFont: false,
+    signatureBeforeQuote: true,
   });
 
   const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
@@ -241,23 +253,33 @@ export function App() {
   const splitAddresses = (list: string) =>
     list.split(',').map((a) => a.trim()).filter(Boolean);
 
-  const handleSend = (to: string, cc: string, subject: string, body: string) => {
-    runActivity('Invio…', 3);
+  const handleSend = (payload: {
+    fromAccount: MailAccount;
+    to: string;
+    cc: string;
+    bcc: string;
+    subject: string;
+    body: string;
+    attachments: { name: string; size: string; type: 'pdf' | 'image' | 'zip' | 'doc' }[];
+    scheduledLabel?: string;
+  }) => {
+    runActivity(payload.scheduledLabel ? 'Programmo invio…' : 'Invio…', 3);
     const newMsg: EmailMessage = {
       id: `msg-${Date.now()}`,
-      accountId: sender.id,
+      accountId: payload.fromAccount.id,
       mailbox: 'sent',
-      fromName: sender.name,
-      fromEmail: sender.email,
-      to: splitAddresses(to),
-      cc: splitAddresses(cc),
-      subject,
-      preview: body.slice(0, 90),
-      body,
-      dateLabel: 'Adesso',
-      fullDate: '10 dicembre 2026',
+      fromName: payload.fromAccount.name,
+      fromEmail: payload.fromAccount.email,
+      to: splitAddresses(payload.to),
+      cc: splitAddresses(payload.cc),
+      subject: payload.subject,
+      preview: payload.body.slice(0, 90),
+      body: payload.body,
+      dateLabel: payload.scheduledLabel ? 'Programmata' : 'Adesso',
+      fullDate: payload.scheduledLabel || '11 dicembre 2026',
       unread: false,
       flagged: false,
+      attachments: payload.attachments.length > 0 ? payload.attachments : undefined,
     };
     setMessages((prev) => [newMsg, ...prev]);
     setComposeState({ open: false });
@@ -406,10 +428,22 @@ export function App() {
 
       {composeState.open && (
         <ComposeModal
+          accounts={accounts}
+          signatures={settings.signatures}
+          defaultSignatureId={
+            settings.defaultSignatureMode === 'random' && settings.signatures.length > 0
+              ? settings.signatures[0].id
+              : settings.defaultSignatureMode
+          }
+          defaultAccountId={activeAccountId}
+          windowControlsStyle={settings.windowControlsStyle}
           initialTo={composeState.to}
           initialSubject={composeState.subject}
           initialBody={composeState.body}
-          from={`${sender.name} <${sender.email}>`}
+          onOpenSignaturesSettings={() => {
+            setSettingsTab('firme');
+            setSettingsOpen(true);
+          }}
           onClose={() => setComposeState({ open: false })}
           onSend={handleSend}
         />
@@ -418,13 +452,17 @@ export function App() {
       {settingsOpen && (
         <SettingsModal
           settings={settings}
+          initialTab={settingsTab}
           onChange={setSettings}
           accounts={accounts}
           onOpenAddAccount={() => setAddAccountOpen(true)}
           onRemoveAccount={(id) =>
             setAccounts((prev) => (prev.length > 1 ? prev.filter((a) => a.id !== id) : prev))
           }
-          onClose={() => setSettingsOpen(false)}
+          onClose={() => {
+            setSettingsOpen(false);
+            setSettingsTab('generali');
+          }}
         />
       )}
 
