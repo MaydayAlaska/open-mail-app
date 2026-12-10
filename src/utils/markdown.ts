@@ -2,27 +2,41 @@ function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
  * Lightweight, XSS-safe Markdown-to-HTML converter for email composition preview.
  */
 export function renderMarkdownToHtml(src: string): string {
-  const escaped = escapeHtml(src);
+  // Il carattere NUL è riservato ai segnaposto dei link.
+  const escaped = escapeHtml(src.replace(/\0/g, ''));
   const lines = escaped.split('\n');
   const out: string[] = [];
   let inList = false;
 
-  const formatInline = (line: string) =>
-    line
+  const formatText = (text: string) =>
+    text
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-      .replace(
-        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-        '<a href="$2" target="_blank" rel="noreferrer">$1</a>'
-      );
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+  // I link vengono messi da parte, così la formattazione non altera l'URL.
+  const formatInline = (line: string) => {
+    const links: string[] = [];
+    const marked = line.replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      (_match, label: string, url: string) => {
+        links.push(
+          `<a href="${url}" target="_blank" rel="noreferrer">${formatText(label)}</a>`
+        );
+        return `\0${links.length - 1}\0`;
+      }
+    );
+    return formatText(marked).replace(/\0(\d+)\0/g, (_match, i) => links[Number(i)]);
+  };
 
   for (const raw of lines) {
     const line = raw.trimEnd();

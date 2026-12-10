@@ -29,6 +29,9 @@ export interface EmailMessage {
   fromEmail: string;
   to: string[];
   cc?: string[];
+  bcc?: string[];
+  replyTo?: string;
+  priority?: 'high' | 'low';
   subject: string;
   preview: string;
   body: string;

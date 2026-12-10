@@ -15,6 +15,9 @@ export const VALID_MAILBOX_IDS: MailboxId[] = [
 
 const MAX_ICON_BYTES = 512 * 1024;
 const MAX_FONT_BYTES = 15 * 1024 * 1024;
+const MAX_ICON_ZIP_BYTES = 5 * 1024 * 1024;
+const MAX_FONT_ZIP_BYTES = 20 * 1024 * 1024;
+const MAX_MANIFEST_BYTES = 64 * 1024;
 
 export interface IconPackManifest {
   name?: string;
@@ -36,6 +39,49 @@ function uint8ToDataUrl(bytes: Uint8Array, mime: string): string {
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
+/** Decomprime una voce fermandosi appena supera il limite. */
+function readEntry(entry: JSZip.JSZipObject, maxBytes: number): Promise<Uint8Array> {
+  // internalStream è API pubblica di JSZip, ma manca nei suoi tipi.
+  const stream = (
+    entry as unknown as {
+      internalStream(type: 'uint8array'): JSZip.JSZipStreamHelper<Uint8Array>;
+    }
+  ).internalStream('uint8array');
+
+  return new Promise((resolve, reject) => {
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    let failed = false;
+    stream
+      .on('data', (chunk) => {
+        if (failed) return;
+        size += chunk.byteLength;
+        if (size > maxBytes) {
+          failed = true;
+          stream.pause();
+          reject(new Error(`Il file ${entry.name} nel pacchetto è troppo grande.`));
+          return;
+        }
+        chunks.push(chunk);
+      })
+      .on('error', reject)
+      .on('end', () => {
+        const out = new Uint8Array(size);
+        let offset = 0;
+        for (const chunk of chunks) {
+          out.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        resolve(out);
+      })
+      .resume();
+  });
+}
+
+async function readManifest<T>(entry: JSZip.JSZipObject): Promise<T> {
+  return JSON.parse(new TextDecoder().decode(await readEntry(entry, MAX_MANIFEST_BYTES))) as T;
+}
+
 /**
  * Parses and validates a .zip icon pack.
  * Rules:
@@ -50,6 +96,9 @@ export async function parseIconPackZip(file: File): Promise<{
   if (!file.name.toLowerCase().endsWith('.zip')) {
     throw new Error('Il pacchetto icone deve essere un file .zip.');
   }
+  if (file.size > MAX_ICON_ZIP_BYTES) {
+    throw new Error('Il pacchetto icone supera il limite di 5 MB.');
+  }
 
   const zip = await JSZip.loadAsync(file);
   const icons: Partial<Record<MailboxId, string>> = {};
@@ -59,8 +108,7 @@ export async function parseIconPackZip(file: File): Promise<{
   let manifestMap: Partial<Record<MailboxId, string>> = {};
 
   if (manifestEntry) {
-    const raw = await manifestEntry.async('string');
-    const parsed = JSON.parse(raw) as IconPackManifest;
+    const parsed = await readManifest<IconPackManifest>(manifestEntry);
     if (parsed.name) packName = parsed.name;
     if (parsed.icons) manifestMap = parsed.icons;
   }
@@ -73,10 +121,7 @@ export async function parseIconPackZip(file: File): Promise<{
       ? 'image/png'
       : null;
     if (!mime) return;
-    const bytes = await entry.async('uint8array');
-    if (bytes.byteLength > MAX_ICON_BYTES) {
-      throw new Error(`L’icona ${entry.name} supera il limite di 512 KB.`);
-    }
+    const bytes = await readEntry(entry, MAX_ICON_BYTES);
     icons[id] = uint8ToDataUrl(bytes, mime);
   };
 
@@ -135,13 +180,17 @@ export async function parseFontPackage(file: File): Promise<{
     throw new Error('Seleziona un pacchetto .zip o un file .ttf/.otf/.woff/.woff2.');
   }
 
+  if (file.size > MAX_FONT_ZIP_BYTES) {
+    throw new Error('Il pacchetto font supera il limite di 20 MB.');
+  }
+
   const zip = await JSZip.loadAsync(file);
   let targetEntry: JSZip.JSZipObject | null = null;
   let displayName = file.name.replace(/\.zip$/i, '');
 
   const manifestEntry = zip.file('manifest.json');
   if (manifestEntry) {
-    const parsed = JSON.parse(await manifestEntry.async('string')) as FontPackManifest;
+    const parsed = await readManifest<FontPackManifest>(manifestEntry);
     if (parsed.family) displayName = parsed.family;
     const rel = (parsed.file || parsed.regular)?.replace(/^\.?\//, '');
     if (rel) {
@@ -160,10 +209,7 @@ export async function parseFontPackage(file: File): Promise<{
     );
   }
 
-  const buffer = await targetEntry.async('arraybuffer');
-  if (buffer.byteLength > MAX_FONT_BYTES) {
-    throw new Error('Il font nel pacchetto supera il limite di 15 MB.');
-  }
+  const buffer = (await readEntry(targetEntry, MAX_FONT_BYTES)).buffer as ArrayBuffer;
 
   return {
     displayName,

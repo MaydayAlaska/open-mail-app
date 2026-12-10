@@ -258,25 +258,32 @@ export function App() {
     to: string;
     cc: string;
     bcc: string;
+    replyTo: string;
+    priority: 'normal' | 'high' | 'low';
     subject: string;
     body: string;
     attachments: { name: string; size: string; type: 'pdf' | 'image' | 'zip' | 'doc' }[];
     scheduledLabel?: string;
   }) => {
-    runActivity(payload.scheduledLabel ? 'Programmo invio…' : 'Invio…', 3);
+    runActivity(payload.scheduledLabel ? 'Salvo in Bozze…' : 'Invio…', 3);
     const newMsg: EmailMessage = {
       id: `msg-${Date.now()}`,
       accountId: payload.fromAccount.id,
-      mailbox: 'sent',
+      mailbox: payload.scheduledLabel ? 'drafts' : 'sent',
       fromName: payload.fromAccount.name,
       fromEmail: payload.fromAccount.email,
       to: splitAddresses(payload.to),
       cc: splitAddresses(payload.cc),
+      bcc: splitAddresses(payload.bcc),
+      replyTo: payload.replyTo || undefined,
+      priority: payload.priority === 'normal' ? undefined : payload.priority,
       subject: payload.subject,
       preview: payload.body.slice(0, 90),
       body: payload.body,
-      dateLabel: payload.scheduledLabel ? 'Programmata' : 'Adesso',
-      fullDate: payload.scheduledLabel || '11 dicembre 2026',
+      dateLabel: payload.scheduledLabel ? 'Non inviata' : 'Adesso',
+      fullDate: payload.scheduledLabel
+        ? `Non inviata · prevista: ${payload.scheduledLabel}`
+        : '11 dicembre 2026',
       unread: false,
       flagged: false,
       attachments: payload.attachments.length > 0 ? payload.attachments : undefined,

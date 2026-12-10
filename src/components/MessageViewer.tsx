@@ -265,6 +265,11 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                   {selectedMessage.cc && selectedMessage.cc.length > 0
                     ? ` • Cc: ${selectedMessage.cc.join(', ')}`
                     : ''}
+                  {selectedMessage.bcc?.length ? ` • Ccn: ${selectedMessage.bcc.join(', ')}` : ''}
+                  {selectedMessage.replyTo ? ` • Rispondi a: ${selectedMessage.replyTo}` : ''}
+                  {selectedMessage.priority
+                    ? ` • Priorità ${selectedMessage.priority === 'high' ? 'alta' : 'bassa'}`
+                    : ''}
                 </div>
               </div>
             </div>

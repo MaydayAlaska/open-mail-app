@@ -45,6 +45,8 @@ interface ComposeModalProps {
     to: string;
     cc: string;
     bcc: string;
+    replyTo: string;
+    priority: 'normal' | 'high' | 'low';
     subject: string;
     body: string;
     attachments: Attachment[];
@@ -181,6 +183,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       to: cleanTo,
       cc: cc.trim(),
       bcc: bcc.trim(),
+      replyTo: replyTo.trim(),
+      priority,
       subject: subject.trim() || '(Nessun oggetto)',
       body: bodyText(),
       attachments,
@@ -431,7 +435,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 onClick={() =>
                   setOpenPopover((p) => (p === 'sendLater' ? null : 'sendLater'))
                 }
-                title="Programma l’invio del messaggio"
+                title="Salva in Bozze con un orario (l’invio automatico non è disponibile)"
                 style={{ gap: 2, padding: '0 8px' }}
               >
                 <Clock size={14} />
@@ -440,9 +444,9 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               {openPopover === 'sendLater' && (
                 <div className="mac-select-menu" style={{ right: 0 }}>
                   {[
-                    'Invia stasera (21:00)',
-                    'Invia domani mattina (08:00)',
-                    'Invia lunedì mattina (08:00)',
+                    'Stasera (21:00)',
+                    'Domani mattina (08:00)',
+                    'Lunedì mattina (08:00)',
                   ].map((opt) => (
                     <button
                       key={opt}
@@ -783,6 +787,9 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
         {attachments.length > 0 && (
           <div className="compose-attachments-bar">
+            <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+              Demo: i file non vengono caricati
+            </span>
             {attachments.map((att, idx) => (
               <span key={`${att.name}-${idx}`} className="attachment-chip">
                 <Paperclip size={12} />

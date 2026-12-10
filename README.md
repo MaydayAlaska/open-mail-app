@@ -46,7 +46,7 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 ## Regole per i Pacchetti Personalizzati (`.zip`)
 
 ### Pacchetto Icone (`.zip`)
-- Formato richiesto: **`.zip`** (max **512 KB** per icona, formati supportati `.svg` e `.png`).
+- Formato richiesto: **`.zip`** (max **5 MB** per il pacchetto e **512 KB** per icona, formati supportati `.svg` e `.png`).
 - Può includere un `manifest.json` opzionale:
   ```json
   {
@@ -61,5 +61,5 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 - In assenza di `manifest.json`, i file devono chiamarsi come gli ID delle caselle: `inbox`, `vip`, `flagged`, `drafts`, `sent`, `archive`, `junk`, `trash`, `smart_today` (`.svg` o `.png`).
 
 ### Pacchetto Font (`.zip` o file singolo)
-- Formato richiesto: **`.zip`** (oppure file singolo `.ttf`, `.otf`, `.woff`, `.woff2`, max **15 MB**).
+- Formato richiesto: **`.zip`** (max **20 MB**; oppure file singolo `.ttf`, `.otf`, `.woff`, `.woff2`; ogni font max **15 MB**).
 - Se `.zip`, può contenere un `manifest.json` (`{ "family": "Nome Font", "file": "font.woff2" }`) oppure il primo file font valido nell'archivio.
