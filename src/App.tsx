@@ -11,6 +11,9 @@ import { Sidebar } from './components/Sidebar';
 import { MessageList } from './components/MessageList';
 import { MessageViewer } from './components/MessageViewer';
 import { useActivity } from './hooks/useActivity';
+import { useTheme } from './hooks/useTheme';
+import { useMailFilter } from './hooks/useMailFilter';
+import { useMailActions } from './hooks/useMailActions';
 import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
@@ -75,32 +78,25 @@ export function App() {
     customIcons: {},
     includeBetaUpdates: true,
     signatures: [
-      {
-        id: 'sig-1',
-        accountId: 'all',
-        name: 'Personale',
-        content: 'Un saluto,\nLoris',
-      },
+      { id: 'sig-1', accountId: 'all', name: 'Personale', content: 'Un saluto,\nLoris' },
     ],
     defaultSignatureMode: 'sig-1',
     signatureUseDefaultFont: false,
     signatureBeforeQuote: true,
+    mcpServers: [
+      {
+        id: 'mcp-local',
+        name: 'Assistente IA Locale',
+        transport: 'http',
+        endpoint: 'http://localhost:3100/mcp',
+        command: 'npx',
+        args: '',
+        enabled: false,
+      },
+    ],
   });
 
-  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
-
-  React.useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  const theme: 'dark' | 'light' =
-    settings.theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : settings.theme;
-
+  const theme = useTheme(settings.theme);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -108,10 +104,6 @@ export function App() {
     items: ContextMenuEntry[];
   } | null>(null);
   const { activity, runActivity } = useActivity();
-
-  React.useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
 
   React.useEffect(() => {
     const preventDefaultContext = (e: MouseEvent) => e.preventDefault();
@@ -133,98 +125,37 @@ export function App() {
     body?: string;
   }>({ open: false });
 
-  const unreadCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const m of messages) {
-      if (m.unread) {
-        counts[m.mailbox] = (counts[m.mailbox] || 0) + 1;
-        if (m.isVip) counts.vip = (counts.vip || 0) + 1;
-        if (m.flagged) counts.flagged = (counts.flagged || 0) + 1;
-      }
-    }
-    return counts;
-  }, [messages]);
+  const { unreadCounts, visibleMessages } = useMailFilter({
+    messages,
+    activeMailbox,
+    activeAccountId,
+    filterUnread,
+    searchQuery,
+    searchTokens,
+    searchScope,
+  });
 
-  const isSearching = searchQuery.trim().length > 0 || searchTokens.length > 0;
-
-  const visibleMessages = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return messages.filter((m) => {
-      if (!(isSearching && searchScope === 'all')) {
-        if (activeAccountId && m.accountId !== activeAccountId) return false;
-        if (activeMailbox === 'vip' && !m.isVip) return false;
-        else if (activeMailbox === 'flagged' && !m.flagged) return false;
-        else if (activeMailbox === 'smart_today' && !m.dateLabel.includes(':')) return false;
-        else if (
-          activeMailbox !== 'vip' &&
-          activeMailbox !== 'flagged' &&
-          activeMailbox !== 'smart_today' &&
-          m.mailbox !== activeMailbox
-        ) {
-          return false;
-        }
-      }
-
-      if (filterUnread && !m.unread) return false;
-
-      for (const tok of searchTokens) {
-        if (tok.kind === 'from' && m.fromEmail !== tok.value) return false;
-        if (tok.kind === 'subject' && !m.subject.toLowerCase().includes(tok.value.toLowerCase()))
-          return false;
-        if (tok.kind === 'attachment' && (!m.attachments || m.attachments.length === 0))
-          return false;
-        if (tok.kind === 'unread' && !m.unread) return false;
-        if (tok.kind === 'flagged' && !m.flagged) return false;
-      }
-
-      if (q) {
-        const attNames = m.attachments?.map((a) => a.name).join(' ') ?? '';
-        const hay = `${m.fromName} ${m.fromEmail} ${m.to.join(' ')} ${m.subject} ${m.preview} ${m.body} ${attNames}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [messages, activeMailbox, activeAccountId, filterUnread, searchQuery, searchTokens, searchScope, isSearching]);
+  const {
+    selectMessage,
+    moveMessage,
+    copyMessage,
+    toggleUnread,
+    toggleMuted,
+    toggleFlag,
+    setFlagColor,
+    sendMessage,
+  } = useMailActions({ setMessages, setSelectedId, runActivity });
 
   const selectedMessage = useMemo(
     () => visibleMessages.find((m) => m.id === selectedId) ?? visibleMessages[0] ?? null,
     [visibleMessages, selectedId]
   );
 
-  const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
-  const sender = activeAccount ?? accounts[0];
-
   const activeMailboxItem = MAILBOXES.find((b) => b.id === activeMailbox)!;
+  const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
   const activeMailboxTitle = activeAccount
     ? `${activeMailboxItem.label} – ${activeAccount.description}`
     : activeMailboxItem.label;
-
-  const selectMessage = (msg: EmailMessage) => {
-    setSelectedId(msg.id);
-    if (msg.unread) {
-      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, unread: false } : m)));
-    }
-  };
-
-  const moveSelectedTo = (target: MailboxId) => {
-    if (!selectedMessage) return;
-    const labelMap: Record<string, string> = {
-      archive: 'Archivio messaggi',
-      trash: 'Elimino messaggi',
-      junk: 'Sposto in Indesiderati',
-    };
-    runActivity(labelMap[target] || 'Spostamento messaggi', 2);
-    setMessages((prev) =>
-      prev.map((m) => (m.id === selectedMessage.id ? { ...m, mailbox: target } : m))
-    );
-  };
-
-  const toggleFlagSelected = () => {
-    if (!selectedMessage) return;
-    setMessages((prev) =>
-      prev.map((m) => (m.id === selectedMessage.id ? { ...m, flagged: !m.flagged } : m))
-    );
-  };
 
   const handleReply = (all: boolean) => {
     if (!selectedMessage) return;
@@ -250,48 +181,6 @@ export function App() {
     });
   };
 
-  const splitAddresses = (list: string) =>
-    list.split(',').map((a) => a.trim()).filter(Boolean);
-
-  const handleSend = (payload: {
-    fromAccount: MailAccount;
-    to: string;
-    cc: string;
-    bcc: string;
-    replyTo: string;
-    priority: 'normal' | 'high' | 'low';
-    subject: string;
-    body: string;
-    attachments: { name: string; size: string; type: 'pdf' | 'image' | 'zip' | 'doc' }[];
-    scheduledLabel?: string;
-  }) => {
-    runActivity(payload.scheduledLabel ? 'Salvo in Bozze…' : 'Invio…', 3);
-    const newMsg: EmailMessage = {
-      id: `msg-${Date.now()}`,
-      accountId: payload.fromAccount.id,
-      mailbox: payload.scheduledLabel ? 'drafts' : 'sent',
-      fromName: payload.fromAccount.name,
-      fromEmail: payload.fromAccount.email,
-      to: splitAddresses(payload.to),
-      cc: splitAddresses(payload.cc),
-      bcc: splitAddresses(payload.bcc),
-      replyTo: payload.replyTo || undefined,
-      priority: payload.priority === 'normal' ? undefined : payload.priority,
-      subject: payload.subject,
-      preview: payload.body.slice(0, 90),
-      body: payload.body,
-      dateLabel: payload.scheduledLabel ? 'Non inviata' : 'Adesso',
-      fullDate: payload.scheduledLabel
-        ? `Non inviata · prevista: ${payload.scheduledLabel}`
-        : '11 dicembre 2026',
-      unread: false,
-      flagged: false,
-      attachments: payload.attachments.length > 0 ? payload.attachments : undefined,
-    };
-    setMessages((prev) => [newMsg, ...prev]);
-    setComposeState({ open: false });
-  };
-
   const openMessageContextMenu = (e: React.MouseEvent, msg: EmailMessage) => {
     e.preventDefault();
     setSelectedId(msg.id);
@@ -302,30 +191,11 @@ export function App() {
         onOpen: selectMessage,
         onReply: handleReply,
         onForward: handleForward,
-        onToggleUnread: (m) =>
-          setMessages((prev) =>
-            prev.map((x) => (x.id === m.id ? { ...x, unread: !x.unread } : x))
-          ),
-        onToggleMuted: (m) =>
-          setMessages((prev) =>
-            prev.map((x) => (x.id === m.id ? { ...x, muted: !x.muted } : x))
-          ),
-        onSetFlag: (m, hex) =>
-          setMessages((prev) =>
-            prev.map((x) =>
-              x.id === m.id ? { ...x, flagged: hex !== null, flagColor: hex ?? undefined } : x
-            )
-          ),
-        onMove: (m, target, label) => {
-          runActivity(label, 2);
-          setMessages((prev) =>
-            prev.map((x) => (x.id === m.id ? { ...x, mailbox: target } : x))
-          );
-        },
-        onCopy: (m, target) => {
-          runActivity('Copio messaggi', 2);
-          setMessages((prev) => [{ ...m, id: `msg-${Date.now()}`, mailbox: target }, ...prev]);
-        },
+        onToggleUnread: toggleUnread,
+        onToggleMuted: toggleMuted,
+        onSetFlag: setFlagColor,
+        onMove: moveMessage,
+        onCopy: copyMessage,
         onApplyRules: () => runActivity('Applico regole…', 3),
       }),
     });
@@ -417,18 +287,9 @@ export function App() {
             }}
             onReply={handleReply}
             onForward={handleForward}
-            onMoveTo={moveSelectedTo}
-            onToggleFlag={toggleFlagSelected}
-            onSetFlagColor={(hex) => {
-              if (!selectedMessage) return;
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === selectedMessage.id
-                    ? { ...m, flagged: hex !== null, flagColor: hex ?? undefined }
-                    : m
-                )
-              );
-            }}
+            onMoveTo={(target) => selectedMessage && moveMessage(selectedMessage, target)}
+            onToggleFlag={() => selectedMessage && toggleFlag(selectedMessage)}
+            onSetFlagColor={(hex) => selectedMessage && setFlagColor(selectedMessage, hex)}
           />
         </div>
       </div>
@@ -452,7 +313,10 @@ export function App() {
             setSettingsOpen(true);
           }}
           onClose={() => setComposeState({ open: false })}
-          onSend={handleSend}
+          onSend={(payload) => {
+            sendMessage(payload);
+            setComposeState({ open: false });
+          }}
         />
       )}
 

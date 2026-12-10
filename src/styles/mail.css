@@ -652,8 +652,8 @@ body,
 
 /* Settings Modal (PreferencesWindow) */
 .settings-window {
-  width: 720px;
-  max-width: 94vw;
+  width: 780px;
+  max-width: 95vw;
   background: var(--bg-window);
   border: 1px solid var(--border-strong);
   border-radius: 12px;

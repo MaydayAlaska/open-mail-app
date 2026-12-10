@@ -1,0 +1,130 @@
+import React, { useRef, useState } from 'react';
+import { MacSelect } from '../MacSelect';
+import { MailSettings } from '../SettingsModal';
+import { parseIconPackZip } from '../../utils/packageLoader';
+
+interface GeneralTabProps {
+  settings: MailSettings;
+  onChange: (next: MailSettings) => void;
+}
+
+export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange }) => {
+  const [packMessage, setPackMessage] = useState('');
+  const iconInputRef = useRef<HTMLInputElement>(null);
+
+  const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) =>
+    onChange({ ...settings, [key]: val });
+
+  const handleCustomIconsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const { name, icons } = await parseIconPackZip(file);
+      onChange({ ...settings, iconPack: 'custom', customIcons: icons });
+      setPackMessage(`Pacchetto “${name}” caricato (${Object.keys(icons).length}/9 icone).`);
+    } catch (err) {
+      setPackMessage(
+        err instanceof Error ? err.message : 'Errore nel caricamento del pacchetto .zip.'
+      );
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  return (
+    <div className="settings-group">
+      <div className="settings-row">
+        <span className="settings-label">Verifica la presenza di nuovi messaggi:</span>
+        <MacSelect
+          value={settings.checkFrequency}
+          onChange={(v) => update('checkFrequency', v)}
+          options={[
+            { value: 'auto', label: 'Automaticamente' },
+            { value: '1m', label: 'Ogni minuto' },
+            { value: '5m', label: 'Ogni 5 minuti' },
+            { value: '30m', label: 'Ogni 30 minuti' },
+            { value: '1h', label: 'Ogni ora' },
+          ]}
+        />
+      </div>
+      <div className="settings-row">
+        <span className="settings-label">Aspetto interfaccia:</span>
+        <MacSelect
+          value={settings.theme}
+          onChange={(v) => update('theme', v)}
+          options={[
+            { value: 'system', label: 'Sistema' },
+            { value: 'light', label: 'Chiaro' },
+            { value: 'dark', label: 'Scuro' },
+          ]}
+        />
+      </div>
+      <div className="settings-row">
+        <span className="settings-label">Stile pulsanti finestra:</span>
+        <MacSelect
+          value={settings.windowControlsStyle}
+          onChange={(v) => update('windowControlsStyle', v as 'apple' | 'standard')}
+          options={[
+            { value: 'apple', label: 'Stile Apple (cerchi colorati)' },
+            { value: 'standard', label: 'Icone standard (X, quadretti, linea)' },
+          ]}
+        />
+      </div>
+      <div className="settings-row">
+        <span className="settings-label">Set di icone:</span>
+        <MacSelect
+          value={settings.iconPack}
+          onChange={(v) => update('iconPack', v)}
+          options={[
+            ...(import.meta.env.VITE_ENABLE_SF_SYMBOLS === 'true'
+              ? [{ value: 'sf' as const, label: 'SF Symbols' }]
+              : []),
+            { value: 'lucide', label: 'Lucide-react' },
+            { value: 'tabler', label: 'Tabler Icons' },
+            { value: 'custom', label: 'Pacchetto personalizzato…' },
+          ]}
+        />
+      </div>
+      <div className="settings-row">
+        <span className="settings-label">
+          Icone personalizzate ({Object.keys(settings.customIcons).length} caricate):
+        </span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <input
+            ref={iconInputRef}
+            type="file"
+            accept=".zip"
+            style={{ display: 'none' }}
+            onChange={handleCustomIconsUpload}
+          />
+          <button
+            type="button"
+            className="mac-btn"
+            onClick={() => iconInputRef.current?.click()}
+          >
+            Carica pacchetto (.zip)…
+          </button>
+        </div>
+      </div>
+      {packMessage && (
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{packMessage}</div>
+      )}
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={settings.followUpSuggestions}
+          onChange={(e) => update('followUpSuggestions', e.target.checked)}
+        />
+        <span>Suggerisci di ricontattare</span>
+      </label>
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={settings.mailDrop}
+          onChange={(e) => update('mailDrop', e.target.checked)}
+        />
+        <span>Invia allegati grandi usando Mail Drop</span>
+      </label>
+    </div>
+  );
+};

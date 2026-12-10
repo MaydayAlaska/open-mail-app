@@ -1,28 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
   ArrowUp,
-  Bold,
   Check,
   ChevronDown,
   Clock,
   Eye,
   FileCode2,
-  Italic,
   LayoutList,
-  List,
   Paperclip,
   Plus,
-  RemoveFormatting,
   Reply,
   Smile,
-  Strikethrough,
-  Underline,
   X,
 } from 'lucide-react';
 import { Attachment } from '../types';
+import { ComposeFormatBar } from './compose/ComposeFormatBar';
 import { MailAccount } from './AddAccountModal';
 import { MacSelect } from './MacSelect';
 import { WindowControls } from './WindowControls';
@@ -598,191 +590,56 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
         {/* Mail2.app Format Inspector Bar (below Da:) */}
         {showFormatBar && (
-          <div className="compose-format-bar">
-            <MacSelect
-              value={textStyle}
-              onChange={(v) => {
-                setTextStyle(v);
-                if (!markdownMode) {
-                  editorRef.current?.focus();
-                  document.execCommand('formatBlock', false, v);
-                }
-              }}
-              options={[
-                { value: 'p', label: 'Body' },
-                { value: 'h1', label: 'Titolo' },
-                { value: 'h2', label: 'Sottotitolo' },
-                { value: 'pre', label: 'Codice' },
-              ]}
-            />
-            <MacSelect
-              value={fontFamily}
-              onChange={(v) => {
-                setFontFamily(v);
-                if (!markdownMode) {
-                  editorRef.current?.focus();
-                  document.execCommand('fontName', false, v);
-                }
-              }}
-              options={[
-                { value: 'Helvetica', label: 'Helvetica' },
-                { value: 'SF Pro Text', label: 'SF Pro' },
-                { value: 'Inter Variable', label: 'Inter' },
-                { value: 'Menlo', label: 'Menlo' },
-              ]}
-            />
-            <MacSelect
-              value={fontWeight}
-              onChange={(v) => {
-                setFontWeight(v);
-                if (!markdownMode && v === 'Bold') applyFormat('bold');
-              }}
-              options={[
-                { value: 'Regular', label: 'Regular' },
-                { value: 'Medium', label: 'Medium' },
-                { value: 'Bold', label: 'Bold' },
-              ]}
-            />
-            <MacSelect
-              value={fontSize}
-              onChange={(v) => setFontSize(v)}
-              options={[
-                { value: '10', label: '10' },
-                { value: '12', label: '12' },
-                { value: '14', label: '14' },
-                { value: '16', label: '16' },
-                { value: '18', label: '18' },
-                { value: '24', label: '24' },
-              ]}
-            />
-
-            <div className="toolbar-dropdown-wrap">
-              <button
-                type="button"
-                className="compose-color-swatch"
-                style={{ backgroundColor: textColor }}
-                onClick={() =>
-                  setOpenPopover((p) => (p === 'color' ? null : 'color'))
-                }
-                title="Colore testo"
-              />
-              {openPopover === 'color' && (
-                <div className="mac-select-menu compose-color-pop">
-                  {['#000000', '#1d1d1f', '#0a84ff', '#ff453a', '#30d158', '#ff9f0a'].map(
-                    (hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        className="compose-color-swatch"
-                        style={{ backgroundColor: hex }}
-                        onClick={() => {
-                          setTextColor(hex);
-                          if (!markdownMode) {
-                            editorRef.current?.focus();
-                            document.execCommand('foreColor', false, hex);
-                          }
-                          setOpenPopover(null);
-                        }}
-                      />
-                    )
-                  )}
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="tb-btn"
-              onClick={() => applyFormat('removeFormat')}
-              title="Cancella formattazione"
-            >
-              <RemoveFormatting size={13} />
-            </button>
-
-            <div className="tb-segmented">
-              <button
-                type="button"
-                className="tb-btn"
-                onClick={() => applyFormat('bold')}
-                title="Grassetto"
-              >
-                <Bold size={12} />
-              </button>
-              <button
-                type="button"
-                className="tb-btn"
-                onClick={() => applyFormat('italic')}
-                title="Corsivo"
-              >
-                <Italic size={12} />
-              </button>
-              <button
-                type="button"
-                className="tb-btn"
-                onClick={() => applyFormat('underline')}
-                title="Sottolineato"
-              >
-                <Underline size={12} />
-              </button>
-              <button
-                type="button"
-                className="tb-btn"
-                onClick={() => applyFormat('strikeThrough')}
-                title="Barrato"
-              >
-                <Strikethrough size={12} />
-              </button>
-            </div>
-
-            <div className="tb-segmented">
-              <button
-                type="button"
-                className={`tb-btn ${alignment === 'left' ? 'active' : ''}`}
-                onClick={() => {
-                  setAlignment('left');
-                  applyFormat('justifyLeft');
-                }}
-                title="Allinea a sinistra"
-              >
-                <AlignLeft size={12} />
-              </button>
-              <button
-                type="button"
-                className={`tb-btn ${alignment === 'center' ? 'active' : ''}`}
-                onClick={() => {
-                  setAlignment('center');
-                  applyFormat('justifyCenter');
-                }}
-                title="Centra"
-              >
-                <AlignCenter size={12} />
-              </button>
-              <button
-                type="button"
-                className={`tb-btn ${alignment === 'right' ? 'active' : ''}`}
-                onClick={() => {
-                  setAlignment('right');
-                  applyFormat('justifyRight');
-                }}
-                title="Allinea a destra"
-              >
-                <AlignRight size={12} />
-              </button>
-            </div>
-
-            <div className="tb-segmented toolbar-dropdown-wrap">
-              <button
-                type="button"
-                className="tb-btn"
-                onClick={() => applyFormat('insertUnorderedList')}
-                title="Elenco puntato"
-                style={{ gap: 2 }}
-              >
-                <List size={12} />
-                <ChevronDown size={10} />
-              </button>
-            </div>
-          </div>
+          <ComposeFormatBar
+            textStyle={textStyle}
+            fontFamily={fontFamily}
+            fontWeight={fontWeight}
+            fontSize={fontSize}
+            textColor={textColor}
+            alignment={alignment}
+            colorOpen={openPopover === 'color'}
+            onToggleColorOpen={() =>
+              setOpenPopover((p) => (p === 'color' ? null : 'color'))
+            }
+            onChangeTextStyle={(v) => {
+              setTextStyle(v);
+              if (!markdownMode) {
+                editorRef.current?.focus();
+                document.execCommand('formatBlock', false, v);
+              }
+            }}
+            onChangeFontFamily={(v) => {
+              setFontFamily(v);
+              if (!markdownMode) {
+                editorRef.current?.focus();
+                document.execCommand('fontName', false, v);
+              }
+            }}
+            onChangeFontWeight={(v) => {
+              setFontWeight(v);
+              if (!markdownMode && v === 'Bold') applyFormat('bold');
+            }}
+            onChangeFontSize={setFontSize}
+            onSelectColor={(hex) => {
+              setTextColor(hex);
+              if (!markdownMode) {
+                editorRef.current?.focus();
+                document.execCommand('foreColor', false, hex);
+              }
+              setOpenPopover(null);
+            }}
+            onChangeAlignment={(align) => {
+              setAlignment(align);
+              applyFormat(
+                align === 'left'
+                  ? 'justifyLeft'
+                  : align === 'center'
+                  ? 'justifyCenter'
+                  : 'justifyRight'
+              );
+            }}
+            onApplyFormat={applyFormat}
+          />
         )}
 
         {attachments.length > 0 && (

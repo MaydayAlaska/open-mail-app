@@ -63,3 +63,13 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 ### Pacchetto Font (`.zip` o file singolo)
 - Formato richiesto: **`.zip`** (max **20 MB**; oppure file singolo `.ttf`, `.otf`, `.woff`, `.woff2`; ogni font max **15 MB**).
 - Se `.zip`, può contenere un `manifest.json` (`{ "family": "Nome Font", "file": "font.woff2" }`) oppure il primo file font valido nell'archivio.
+
+## Pattern GoF & Struttura Modulare
+
+- **Strategy**: `SidebarIcon.tsx` (`sf` / `lucide` / `tabler` / `custom`), `WindowControls.tsx` (`apple` / `standard`), `mcpClient.ts` (`http` / `stdio`).
+- **Command**: `src/hooks/useMailActions.ts` centralizza tutte le mutazioni sulle email (`moveMessage`, `copyMessage`, `toggleFlag`, `setFlagColor`, `sendMessage`) condivise tra Toolbar, Menu contestuale e Composizione.
+- **Adapter**: `src/utils/mcpClient.ts` (adatta HTTP JSON-RPC e Tauri stdio) e `src/utils/packageLoader.ts` (adatta `.zip` e file singoli).
+- **Composite**: `Sidebar.tsx` (sezioni → caselle → sotto-caselle) e `ContextMenu.tsx` (voci → sottomenu).
+- **Factory**: `src/utils/contextMenuBuilders.ts`.
+- **Hooks SRP**: `useTheme.ts`, `useMailFilter.ts`, `useMailActions.ts`, `useActivity.ts`.
+- **Componenti modulari**: tab Impostazioni separate in `src/components/settings/` (`GeneralTab`, `AccountsTab`, `SignaturesTab`, `McpTab`, `UpdatesTab`, `AppearanceAndComposeTabs`) e barra formattazione in `src/components/compose/ComposeFormatBar.tsx`.

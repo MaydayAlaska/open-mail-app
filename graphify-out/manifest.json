@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1796940294.7116287,
-    "seen": 1796945828.591699,
-    "ast_hash": "49b9de44717c3ee934de323942c289e2",
+    "mtime": 1796946306.2071452,
+    "seen": 1796946319.598822,
+    "ast_hash": "e00342ca7dedfbd2c3f9971b0072ff86",
     "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1796945919.995529,
-    "seen": 1796945932.8096044,
-    "ast_hash": "37ff0496b007d9a2660778d71d1273ec",
+    "mtime": 1796946526.6298518,
+    "seen": 1796946553.9608018,
+    "ast_hash": "5d3292860918df95eb206b0151731dad",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "src/components/ComposeModal.tsx": {
-    "mtime": 1796945919.9952044,
-    "seen": 1796945932.8096073,
-    "ast_hash": "91bbb901c7569b3a54854439094369c6",
+    "mtime": 1796946540.6431503,
+    "seen": 1796946553.9608052,
+    "ast_hash": "2e6943c53d7ca884bf44a9d429dd7868",
     "semantic_hash": ""
   },
   "src/components/ContextMenu.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1796946120.38063,
-    "seen": 1796946142.4034357,
-    "ast_hash": "6132b59437735347ed189a0a8f26401c",
+    "mtime": 1796946497.5262318,
+    "seen": 1796946553.960813,
+    "ast_hash": "050b41c74d98d453bb893169f6c31539",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796945919.9946501,
-    "seen": 1796945932.8096297,
-    "ast_hash": "54a9896e926c061d499fa4dc9a026f07",
+    "mtime": 1796946526.730854,
+    "seen": 1796946553.9608479,
+    "ast_hash": "ddd68cafa7b70929c5c1716b0262443a",
     "semantic_hash": ""
   },
   "index.html": {
@@ -1635,6 +1635,72 @@
     "mtime": 1796940294.7196288,
     "seen": 1796945828.592145,
     "ast_hash": "a58854440c359e56232bf185e3a39beb",
+    "semantic_hash": ""
+  },
+  "src/utils/mcpClient.ts": {
+    "mtime": 1796946306.2921472,
+    "seen": 1796946319.5988853,
+    "ast_hash": "e07b2eeaa3ddaec563150e27830cceab",
+    "semantic_hash": ""
+  },
+  "src/components/compose/ComposeFormatBar.tsx": {
+    "mtime": 1796946526.2458436,
+    "seen": 1796946553.960819,
+    "ast_hash": "ef91cdea23d1fcd546ce4cd870949b8b",
+    "semantic_hash": ""
+  },
+  "src/components/settings/AccountsTab.tsx": {
+    "mtime": 1796946497.0512216,
+    "seen": 1796946553.9608202,
+    "ast_hash": "8bee513c3a1456d682a4ef1f4c0e6ef3",
+    "semantic_hash": ""
+  },
+  "src/components/settings/AppearanceAndComposeTabs.tsx": {
+    "mtime": 1796946497.4312296,
+    "seen": 1796946553.9608212,
+    "ast_hash": "189bc8715247bf8d60fb2900e682da79",
+    "semantic_hash": ""
+  },
+  "src/components/settings/GeneralTab.tsx": {
+    "mtime": 1796946496.9622197,
+    "seen": 1796946553.9608226,
+    "ast_hash": "a538329e299333150d1ef76b4d902974",
+    "semantic_hash": ""
+  },
+  "src/components/settings/McpTab.tsx": {
+    "mtime": 1796946497.2322254,
+    "seen": 1796946553.9608235,
+    "ast_hash": "e6e20e928808111f635d4512fb0e1ca8",
+    "semantic_hash": ""
+  },
+  "src/components/settings/SignaturesTab.tsx": {
+    "mtime": 1796946497.1442237,
+    "seen": 1796946553.9608243,
+    "ast_hash": "73c6e500c2f3ff237559216b13cf2fdc",
+    "semantic_hash": ""
+  },
+  "src/components/settings/UpdatesTab.tsx": {
+    "mtime": 1796946548.4583166,
+    "seen": 1796946553.9608257,
+    "ast_hash": "88abbd34e8229e63665b9b61ce47a32f",
+    "semantic_hash": ""
+  },
+  "src/hooks/useMailActions.ts": {
+    "mtime": 1796946462.2064786,
+    "seen": 1796946553.9608328,
+    "ast_hash": "b37889a96484ff5ef542aff3f5496d11",
+    "semantic_hash": ""
+  },
+  "src/hooks/useMailFilter.ts": {
+    "mtime": 1796946462.120477,
+    "seen": 1796946553.9608338,
+    "ast_hash": "226b3a27e854f82d4e7c711a25d37987",
+    "semantic_hash": ""
+  },
+  "src/hooks/useTheme.ts": {
+    "mtime": 1796946462.029475,
+    "seen": 1796946553.960835,
+    "ast_hash": "0d17b7d641b53402f14089d168b92544",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
