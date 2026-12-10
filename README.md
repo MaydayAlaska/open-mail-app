@@ -26,3 +26,19 @@ npm start
 npm run build
 npm run tauri build
 ```
+
+## Architettura SOLID
+
+La codebase è organizzata secondo i 5 principi **SOLID**:
+
+- **S — Single Responsibility Principle (SRP)**: ogni modulo ha una sola responsabilità:
+  - `src/components/Sidebar.tsx`: navigazione caselle, sezioni collassabili e barra attività.
+  - `src/components/MessageList.tsx`: elenco messaggi e controlli filtro/composizione.
+  - `src/components/MessageViewer.tsx`: lettura email, azioni toolbar e ricerca.
+  - `src/components/SearchBar.tsx`, `SettingsModal.tsx`, `AddAccountModal.tsx`, `ComposeModal.tsx`, `ContextMenu.tsx`, `WindowControls.tsx`, `MacSelect.tsx`: ciascuno incapsula un solo widget/flusso.
+  - `src/hooks/useActivity.ts`: gestione isolata dello stato e dei timer di avanzamento.
+  - `src/utils/contextMenuBuilders.ts`: costruzione pura delle voci dei menu contestuali.
+- **O — Open/Closed Principle (OCP)**: tab delle impostazioni (`TABS`), provider account (`PROVIDERS`), voci menu (`ContextMenuEntry`) e opzioni `MacSelect` sono guidati da strutture dati estensibili senza modificare la logica di rendering.
+- **L — Liskov Substitution Principle (LSP)**: varianti intercambiabili come `WindowControls` (`apple` / `standard`), `MacSelect<T>` generico e le diverse tipologie di `ContextMenuEntry` rispettano un contratto uniforme.
+- **I — Interface Segregation Principle (ISP)**: ogni componente riceve esclusivamente le props e le callback strettamente necessarie alla propria vista.
+- **D — Dependency Inversion Principle (DIP)**: i componenti UI dipendono da interfacce TypeScript (`EmailMessage`, `MailboxItem`, `MailAccount`, `MailSettings`) e callback iniettate, restando disaccoppiati dal runtime Tauri o da futuri backend IMAP/SMTP.

@@ -31,7 +31,7 @@ export interface MailSettings {
   composeFormat: 'rtf' | 'plain';
   undoSendDelay: string;
   linkPreviews: boolean;
-  theme: 'dark' | 'light';
+  theme: 'system' | 'dark' | 'light';
   windowControlsStyle: 'apple' | 'standard';
   includeBetaUpdates: boolean;
 }
@@ -188,8 +188,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={settings.theme}
                   onChange={(v) => update('theme', v)}
                   options={[
-                    { value: 'dark', label: 'Scuro' },
+                    { value: 'system', label: 'Sistema' },
                     { value: 'light', label: 'Chiaro' },
+                    { value: 'dark', label: 'Scuro' },
                   ]}
                 />
               </div>

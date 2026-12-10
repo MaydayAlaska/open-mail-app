@@ -1,0 +1,139 @@
+import React from 'react';
+import { Flag, ListFilter, MoreHorizontal, PanelLeft, Paperclip, SquarePen } from 'lucide-react';
+import { EmailMessage } from '../types';
+import { WindowControls } from './WindowControls';
+
+interface MessageListProps {
+  title: string;
+  messages: EmailMessage[];
+  selectedId: string | null;
+  sidebarOpen: boolean;
+  windowControlsStyle: 'apple' | 'standard';
+  filterUnread: boolean;
+  boldUnread: boolean;
+  previewLines: 0 | 1 | 2 | 3;
+  onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
+  onExpandSidebar: () => void;
+  onToggleFilter: () => void;
+  onOpenSettings: () => void;
+  onOpenCompose: () => void;
+  onSelectMessage: (msg: EmailMessage) => void;
+  onMessageContextMenu: (e: React.MouseEvent, msg: EmailMessage) => void;
+}
+
+export const MessageList: React.FC<MessageListProps> = ({
+  title,
+  messages,
+  selectedId,
+  sidebarOpen,
+  windowControlsStyle,
+  filterUnread,
+  boldUnread,
+  previewLines,
+  onWindowControl,
+  onExpandSidebar,
+  onToggleFilter,
+  onOpenSettings,
+  onOpenCompose,
+  onSelectMessage,
+  onMessageContextMenu,
+}) => {
+  return (
+    <section className="message-list-pane">
+      <div className="pane-topbar" data-tauri-drag-region>
+        {!sidebarOpen && (
+          <div className="toolbar-group" style={{ marginRight: 8 }}>
+            <div style={{ marginRight: 6 }}>
+              <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />
+            </div>
+            <button
+              className="glass-circle-btn"
+              onClick={onExpandSidebar}
+              title="Mostra barra laterale"
+            >
+              <PanelLeft size={15} />
+            </button>
+          </div>
+        )}
+
+        <div className="list-title-block">
+          <div className="list-title">{title}</div>
+          <div className="list-subtitle">
+            {messages.length} {messages.length === 1 ? 'messaggio' : 'messaggi'}
+          </div>
+        </div>
+
+        <div className="toolbar-group">
+          <div className="glass-pill">
+            <button
+              className={`pill-btn ${filterUnread ? 'active' : ''}`}
+              onClick={onToggleFilter}
+              title="Filtra non letti"
+            >
+              <ListFilter size={15} />
+            </button>
+            <button className="pill-btn" onClick={onOpenSettings} title="Opzioni vista">
+              <MoreHorizontal size={15} />
+            </button>
+          </div>
+          <button
+            className="glass-circle-btn"
+            onClick={onOpenCompose}
+            title="Nuovo messaggio"
+          >
+            <SquarePen size={15} />
+          </button>
+        </div>
+      </div>
+
+      <div className="list-scroll">
+        {messages.map((msg) => {
+          const isSelected = selectedId === msg.id;
+          return (
+            <div
+              key={msg.id}
+              className={`msg-row ${isSelected ? 'selected' : ''}`}
+              onClick={() => onSelectMessage(msg)}
+              onContextMenu={(e) => onMessageContextMenu(e, msg)}
+            >
+              {msg.unread && <span className="unread-dot" />}
+              <div className="msg-top">
+                <span
+                  className="msg-sender"
+                  style={{ fontWeight: msg.unread && boldUnread ? 700 : 500 }}
+                >
+                  {msg.fromName}
+                </span>
+                <span className="msg-meta">
+                  {msg.attachments && msg.attachments.length > 0 && <Paperclip size={11} />}
+                  {msg.flagged && (
+                    <Flag
+                      size={11}
+                      fill={isSelected ? '#ffffff' : msg.flagColor || 'var(--flag-orange)'}
+                      color={isSelected ? '#ffffff' : msg.flagColor || 'var(--flag-orange)'}
+                    />
+                  )}
+                  {msg.threadCount && msg.threadCount > 1 && (
+                    <span className="thread-pill">{msg.threadCount}</span>
+                  )}
+                  <span className="msg-date">{msg.dateLabel}</span>
+                </span>
+              </div>
+              <div className="msg-subject">{msg.subject}</div>
+              {previewLines > 0 && (
+                <div className="msg-preview" style={{ WebkitLineClamp: previewLines }}>
+                  {msg.preview}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {messages.length === 0 && (
+          <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
+            Nessun messaggio
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
