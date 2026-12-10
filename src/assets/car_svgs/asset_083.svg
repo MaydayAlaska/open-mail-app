@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="52pt" height="60pt" viewBox="0 0 52 60">
+<defs>
+<filter id="filter-remove-color" x="0%" y="0%" width="100%" height="100%">
+<feColorMatrix color-interpolation-filters="sRGB" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
+</filter>
+<mask id="mask-0">
+<g filter="url(#filter-remove-color)">
+<rect x="-5.2" y="-6" width="62.4" height="72" fill="rgb(0%, 0%, 0%)" fill-opacity="0.7"/>
+</g>
+</mask>
+<clipPath id="clip-0">
+<rect x="0" y="0" width="16" height="16"/>
+</clipPath>
+<g id="source-6" clip-path="url(#clip-0)">
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 16 8 C 16 3.582031 12.417969 0 8 0 C 3.582031 0 0 3.582031 0 8 C 0 12.417969 3.582031 16 8 16 C 12.417969 16 16 12.417969 16 8 "/>
+</g>
+</defs>
+<g mask="url(#mask-0)">
+<use xlink:href="#source-6" transform="matrix(1, 0, 0, 1, 36, 12)"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 30.949219 32.636719 L 36.730469 26.855469 C 35.042969 25.0625 34 22.65625 34 20 C 34 18.578125 34.300781 17.226562 34.835938 16 L 8 16 C 6.96875 16 6.035156 16.351562 5.328125 16.914062 L 21.050781 32.636719 C 23.78125 35.363281 28.21875 35.363281 30.949219 32.636719 "/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 44 30 C 41.855469 30 39.871094 29.320312 38.246094 28.167969 L 32.363281 34.050781 C 30.609375 35.804688 28.304688 36.683594 26 36.683594 C 23.695312 36.683594 21.390625 35.804688 19.636719 34.050781 L 4.160156 18.574219 C 4.066406 18.871094 4 19.175781 4 19.5 L 4 40.5 C 4 42.433594 5.789062 44 8 44 L 44 44 C 46.210938 44 48 42.433594 48 40.5 L 48 29.160156 C 46.773438 29.699219 45.421875 30 44 30 "/>
+</svg>

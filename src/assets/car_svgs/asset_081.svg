@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="21pt" height="14pt" viewBox="0 0 21 14">
+<defs>
+<filter id="filter-remove-color" x="0%" y="0%" width="100%" height="100%">
+<feColorMatrix color-interpolation-filters="sRGB" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" />
+</filter>
+<mask id="mask-0">
+<g filter="url(#filter-remove-color)">
+<rect x="-2.1" y="-1.4" width="25.2" height="16.8" fill="rgb(0%, 0%, 0%)" fill-opacity="0.8"/>
+</g>
+</mask>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 5 0 L 21 0 L 21 12.703125 L 5 12.703125 Z M 5 0 "/>
+</clipPath>
+<clipPath id="clip-1">
+<path clip-rule="nonzero" d="M 0.265625 0 L 9 0 L 9 12 L 0.265625 12 Z M 0.265625 0 "/>
+</clipPath>
+<clipPath id="clip-2">
+<rect x="0" y="0" width="21" height="13"/>
+</clipPath>
+<g id="source-5" clip-path="url(#clip-2)">
+<g clip-path="url(#clip-0)">
+<path fill-rule="evenodd" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 12.988281 3.699219 L 12.988281 0 L 5.234375 5.992188 L 12.988281 12 L 12.988281 7.90625 C 16.675781 7.917969 18.734375 8.882812 20.085938 12.375 C 20.238281 12.765625 20.613281 12.699219 20.613281 12.699219 C 20.613281 12.699219 21.007812 12.625 21.007812 12.285156 C 21.007812 7.070312 18.136719 3.71875 12.988281 3.699219 "/>
+</g>
+<g clip-path="url(#clip-1)">
+<path fill-rule="evenodd" fill="rgb(0%, 0%, 0%)" fill-opacity="1" d="M 3.265625 5.992188 L 8.019531 2.316406 L 8.019531 0 L 0.265625 5.992188 L 8.019531 12 L 8.019531 9.675781 Z M 3.265625 5.992188 "/>
+</g>
+</g>
+</defs>
+<g mask="url(#mask-0)">
+<use xlink:href="#source-5"/>
+</g>
+</svg>
