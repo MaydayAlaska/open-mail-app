@@ -1,9 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { ChevronRight, Flag } from 'lucide-react';
+
+export const FLAG_COLORS: { name: string; hex: string }[] = [
+  { name: 'Arancione', hex: '#ff9f0a' },
+  { name: 'Rosso', hex: '#ff453a' },
+  { name: 'Viola', hex: '#bf5af2' },
+  { name: 'Blu', hex: '#0a84ff' },
+  { name: 'Giallo', hex: '#ffd60a' },
+  { name: 'Verde', hex: '#30d158' },
+  { name: 'Grigio', hex: '#8e8e93' },
+];
 
 export interface ContextMenuEntry {
   label?: string;
   divider?: boolean;
   danger?: boolean;
+  type?: 'flags';
+  activeFlagColor?: string;
+  onSelectFlag?: (hex: string | null) => void;
+  submenu?: ContextMenuEntry[];
   onClick?: () => void;
 }
 
@@ -15,6 +30,8 @@ interface ContextMenuProps {
 }
 
 export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }) => {
+  const [openSubIdx, setOpenSubIdx] = useState<number | null>(null);
+
   useEffect(() => {
     const close = () => onClose();
     const onKey = (e: KeyboardEvent) => {
@@ -28,8 +45,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
     };
   }, [onClose]);
 
-  const clampedX = Math.min(x, window.innerWidth - 230);
-  const clampedY = Math.min(y, window.innerHeight - items.length * 28 - 16);
+  const estimatedHeight = items.length * 29 + 30;
+  const clampedX = Math.min(x, window.innerWidth - 250);
+  const clampedY = Math.max(8, Math.min(y, window.innerHeight - estimatedHeight));
 
   return (
     <div
@@ -37,22 +55,95 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
       style={{ left: clampedX, top: clampedY }}
       onClick={(e) => e.stopPropagation()}
     >
-      {items.map((item, idx) =>
-        item.divider ? (
-          <div key={idx} className="ctx-divider" />
-        ) : (
-          <button
+      {items.map((item, idx) => {
+        if (item.divider) {
+          return <div key={idx} className="ctx-divider" />;
+        }
+
+        if (item.type === 'flags') {
+          return (
+            <div key={idx} className="ctx-flags-block">
+              <div className="ctx-flags-label">{item.label || 'Contrassegno:'}</div>
+              <div className="ctx-flags-row">
+                <button
+                  type="button"
+                  className="ctx-flag-btn"
+                  title="Rimuovi contrassegno"
+                  onClick={() => {
+                    item.onSelectFlag?.(null);
+                    onClose();
+                  }}
+                >
+                  <span className="ctx-flag-clear">
+                    <Flag size={13} />
+                  </span>
+                </button>
+                {FLAG_COLORS.map((c) => (
+                  <button
+                    key={c.hex}
+                    type="button"
+                    className={`ctx-flag-btn ${item.activeFlagColor === c.hex ? 'selected' : ''}`}
+                    title={c.name}
+                    onClick={() => {
+                      item.onSelectFlag?.(c.hex);
+                      onClose();
+                    }}
+                  >
+                    <Flag size={13} fill={c.hex} color={c.hex} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        const hasSub = Boolean(item.submenu && item.submenu.length > 0);
+        return (
+          <div
             key={idx}
-            className={`ctx-item ${item.danger ? 'danger' : ''}`}
-            onClick={() => {
-              item.onClick?.();
-              onClose();
+            className="ctx-item-wrap"
+            onMouseEnter={() => setOpenSubIdx(hasSub ? idx : null)}
+            onMouseLeave={() => {
+              if (!hasSub) setOpenSubIdx(null);
             }}
           >
-            {item.label}
-          </button>
-        )
-      )}
+            <button
+              type="button"
+              className={`ctx-item ${item.danger ? 'danger' : ''}`}
+              onClick={() => {
+                if (hasSub) return;
+                item.onClick?.();
+                onClose();
+              }}
+            >
+              <span>{item.label}</span>
+              {hasSub && <ChevronRight size={13} className="ctx-chevron" />}
+            </button>
+
+            {hasSub && openSubIdx === idx && item.submenu && (
+              <div className="ctx-menu ctx-submenu">
+                {item.submenu.map((sub, sIdx) =>
+                  sub.divider ? (
+                    <div key={sIdx} className="ctx-divider" />
+                  ) : (
+                    <button
+                      key={sIdx}
+                      type="button"
+                      className={`ctx-item ${sub.danger ? 'danger' : ''}`}
+                      onClick={() => {
+                        sub.onClick?.();
+                        onClose();
+                      }}
+                    >
+                      <span>{sub.label}</span>
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 };

@@ -1,0 +1,57 @@
+import React from 'react';
+import { Minus, Square, X } from 'lucide-react';
+
+interface WindowControlsProps {
+  variant: 'apple' | 'standard';
+  onAction: (action: 'close' | 'minimize' | 'maximize') => void;
+}
+
+export const WindowControls: React.FC<WindowControlsProps> = ({ variant, onAction }) => {
+  if (variant === 'standard') {
+    return (
+      <div className="win-controls-std">
+        <button
+          className="win-std-btn"
+          onClick={() => onAction('minimize')}
+          title="Riduci a icona"
+        >
+          <Minus size={13} />
+        </button>
+        <button
+          className="win-std-btn"
+          onClick={() => onAction('maximize')}
+          title="Ridimensiona"
+        >
+          <Square size={11} />
+        </button>
+        <button
+          className="win-std-btn win-std-close"
+          onClick={() => onAction('close')}
+          title="Chiudi"
+        >
+          <X size={13} />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="traffic-lights">
+      <button
+        className="traffic-btn traffic-close"
+        onClick={() => onAction('close')}
+        title="Chiudi"
+      />
+      <button
+        className="traffic-btn traffic-min"
+        onClick={() => onAction('minimize')}
+        title="Riduci a icona"
+      />
+      <button
+        className="traffic-btn traffic-max"
+        onClick={() => onAction('maximize')}
+        title="Ridimensiona"
+      />
+    </div>
+  );
+};

@@ -25,6 +25,7 @@ export interface Attachment {
 
 export interface EmailMessage {
   id: string;
+  accountId?: string;
   mailbox: MailboxId;
   fromName: string;
   fromEmail: string;
@@ -37,6 +38,7 @@ export interface EmailMessage {
   fullDate: string;
   unread: boolean;
   flagged: boolean;
+  flagColor?: string;
   isVip?: boolean;
   muted?: boolean;
   threadCount?: number;

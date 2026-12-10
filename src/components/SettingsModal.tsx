@@ -5,11 +5,15 @@ import {
   FileSignature,
   Filter,
   Lock,
+  Minus,
   PenLine,
+  Plus,
   Settings,
   ShieldAlert,
   Type,
 } from 'lucide-react';
+import { MacSelect } from './MacSelect';
+import { MailAccount } from './AddAccountModal';
 
 export interface MailSettings {
   checkFrequency: string;
@@ -27,11 +31,15 @@ export interface MailSettings {
   undoSendDelay: string;
   linkPreviews: boolean;
   theme: 'dark' | 'light';
+  windowControlsStyle: 'apple' | 'standard';
 }
 
 interface SettingsModalProps {
   settings: MailSettings;
   onChange: (next: MailSettings) => void;
+  accounts: MailAccount[];
+  onOpenAddAccount: () => void;
+  onRemoveAccount: (id: string) => void;
   onClose: () => void;
 }
 
@@ -61,10 +69,15 @@ const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onChange,
+  accounts,
+  onOpenAddAccount,
+  onRemoveAccount,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>('generali');
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id ?? '');
   const currentTab = TABS.find((t) => t.id === activeTab)!;
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? accounts[0];
 
   const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) => {
     onChange({ ...settings, [key]: val });
@@ -101,28 +114,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="settings-group">
               <div className="settings-row">
                 <span className="settings-label">Verifica la presenza di nuovi messaggi:</span>
-                <select
-                  className="settings-select"
+                <MacSelect
                   value={settings.checkFrequency}
-                  onChange={(e) => update('checkFrequency', e.target.value)}
-                >
-                  <option value="auto">Automaticamente</option>
-                  <option value="1m">Ogni minuto</option>
-                  <option value="5m">Ogni 5 minuti</option>
-                  <option value="30m">Ogni 30 minuti</option>
-                  <option value="1h">Ogni ora</option>
-                </select>
+                  onChange={(v) => update('checkFrequency', v)}
+                  options={[
+                    { value: 'auto', label: 'Automaticamente' },
+                    { value: '1m', label: 'Ogni minuto' },
+                    { value: '5m', label: 'Ogni 5 minuti' },
+                    { value: '30m', label: 'Ogni 30 minuti' },
+                    { value: '1h', label: 'Ogni ora' },
+                  ]}
+                />
               </div>
               <div className="settings-row">
                 <span className="settings-label">Aspetto interfaccia:</span>
-                <select
-                  className="settings-select"
+                <MacSelect
                   value={settings.theme}
-                  onChange={(e) => update('theme', e.target.value as 'dark' | 'light')}
-                >
-                  <option value="dark">Scuro</option>
-                  <option value="light">Chiaro</option>
-                </select>
+                  onChange={(v) => update('theme', v)}
+                  options={[
+                    { value: 'dark', label: 'Scuro' },
+                    { value: 'light', label: 'Chiaro' },
+                  ]}
+                />
+              </div>
+              <div className="settings-row">
+                <span className="settings-label">Stile pulsanti finestra:</span>
+                <MacSelect
+                  value={settings.windowControlsStyle}
+                  onChange={(v) => update('windowControlsStyle', v)}
+                  options={[
+                    { value: 'apple', label: 'Stile Apple (cerchi colorati)' },
+                    { value: 'standard', label: 'Icone standard (X, quadretti, linea)' },
+                  ]}
+                />
               </div>
               <label className="settings-check">
                 <input
@@ -163,16 +187,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </label>
               <div className="settings-row">
                 <span className="settings-label">Anteprima elenco:</span>
-                <select
-                  className="settings-select"
+                <MacSelect
                   value={settings.previewLines}
-                  onChange={(e) => update('previewLines', Number(e.target.value) as 0 | 1 | 2 | 3)}
-                >
-                  <option value={0}>Nessuna</option>
-                  <option value={1}>1 linea</option>
-                  <option value={2}>2 linee</option>
-                  <option value={3}>3 linee</option>
-                </select>
+                  onChange={(v) => update('previewLines', v)}
+                  options={[
+                    { value: 0, label: 'Nessuna' },
+                    { value: 1, label: '1 linea' },
+                    { value: 2, label: '2 linee' },
+                    { value: 3, label: '3 linee' },
+                  ]}
+                />
               </div>
               <label className="settings-check">
                 <input
@@ -189,26 +213,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="settings-group">
               <div className="settings-row">
                 <span className="settings-label">Font messaggio:</span>
-                <select
-                  className="settings-select"
+                <MacSelect
                   value={settings.messageFont}
-                  onChange={(e) => update('messageFont', e.target.value)}
-                >
-                  <option value="SF Pro / Inter">SF Pro Text / Inter (13 pt)</option>
-                  <option value="Helvetica Neue">Helvetica Neue (13 pt)</option>
-                  <option value="System">Sistema</option>
-                </select>
+                  onChange={(v) => update('messageFont', v)}
+                  options={[
+                    { value: 'SF Pro / Inter', label: 'SF Pro Text / Inter (13 pt)' },
+                    { value: 'Helvetica Neue', label: 'Helvetica Neue (13 pt)' },
+                    { value: 'System', label: 'Sistema' },
+                  ]}
+                />
               </div>
               <div className="settings-row">
                 <span className="settings-label">Font a spaziatura fissa:</span>
-                <select
-                  className="settings-select"
+                <MacSelect
                   value={settings.monoFont}
-                  onChange={(e) => update('monoFont', e.target.value)}
-                >
-                  <option value="SF Mono / Menlo">SF Mono / Menlo (12 pt)</option>
-                  <option value="Monaco">Monaco (12 pt)</option>
-                </select>
+                  onChange={(v) => update('monoFont', v)}
+                  options={[
+                    { value: 'SF Mono / Menlo', label: 'SF Mono / Menlo (12 pt)' },
+                    { value: 'Monaco', label: 'Monaco (12 pt)' },
+                  ]}
+                />
               </div>
               <label className="settings-check">
                 <input
@@ -233,26 +257,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="settings-group">
               <div className="settings-row">
                 <span className="settings-label">Formato messaggio:</span>
-                <select
-                  className="settings-select"
+                <MacSelect
                   value={settings.composeFormat}
-                  onChange={(e) => update('composeFormat', e.target.value as 'rtf' | 'plain')}
-                >
-                  <option value="rtf">Testo RTF</option>
-                  <option value="plain">Solo testo</option>
-                </select>
+                  onChange={(v) => update('composeFormat', v)}
+                  options={[
+                    { value: 'rtf', label: 'Testo RTF' },
+                    { value: 'plain', label: 'Solo testo' },
+                  ]}
+                />
               </div>
               <div className="settings-row">
                 <span className="settings-label">Ritardo annullamento invio:</span>
-                <select
-                  className="settings-select"
+                <MacSelect
                   value={settings.undoSendDelay}
-                  onChange={(e) => update('undoSendDelay', e.target.value)}
-                >
-                  <option value="off">Non attivo</option>
-                  <option value="10s">10 secondi</option>
-                  <option value="30s">30 secondi</option>
-                </select>
+                  onChange={(v) => update('undoSendDelay', v)}
+                  options={[
+                    { value: 'off', label: 'Non attivo' },
+                    { value: '10s', label: '10 secondi' },
+                    { value: '30s', label: '30 secondi' },
+                  ]}
+                />
               </div>
               <label className="settings-check">
                 <input
@@ -266,20 +290,78 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
 
           {activeTab === 'account' && (
-            <div className="settings-group">
-              <div className="settings-account-card">
-                <div style={{ fontWeight: 600 }}>iCloud</div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                  loris@icloud.com • Online
+            <div className="accounts-split">
+              <div className="accounts-list-col">
+                <div className="accounts-list-scroll">
+                  {accounts.map((acc) => (
+                    <div
+                      key={acc.id}
+                      className={`accounts-list-item ${
+                        selectedAccount?.id === acc.id ? 'active' : ''
+                      }`}
+                      onClick={() => setSelectedAccountId(acc.id)}
+                    >
+                      <div style={{ fontWeight: 600, fontSize: 12.5 }}>{acc.description}</div>
+                      <div style={{ fontSize: 11, opacity: 0.75 }}>{acc.accountType}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="accounts-list-footer">
+                  <button
+                    type="button"
+                    className="accounts-pm-btn"
+                    onClick={onOpenAddAccount}
+                    title="Aggiungi account…"
+                  >
+                    <Plus size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="accounts-pm-btn"
+                    disabled={!selectedAccount || accounts.length <= 1}
+                    onClick={() => selectedAccount && onRemoveAccount(selectedAccount.id)}
+                    title="Rimuovi account"
+                  >
+                    <Minus size={13} />
+                  </button>
                 </div>
               </div>
-              <div className="settings-row">
-                <span className="settings-label">Descrizione:</span>
-                <span style={{ color: 'var(--text-secondary)' }}>iCloud</span>
-              </div>
-              <div className="settings-row">
-                <span className="settings-label">Indirizzo e-mail:</span>
-                <span style={{ color: 'var(--text-secondary)' }}>loris@icloud.com</span>
+
+              <div className="accounts-detail-col">
+                {selectedAccount && (
+                  <div className="settings-group">
+                    <div className="settings-account-card">
+                      <div style={{ fontWeight: 600 }}>{selectedAccount.description}</div>
+                      <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                        {selectedAccount.email} • Online
+                      </div>
+                    </div>
+                    <div className="settings-row">
+                      <span className="settings-label">Descrizione:</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        {selectedAccount.description}
+                      </span>
+                    </div>
+                    <div className="settings-row">
+                      <span className="settings-label">Indirizzo e-mail:</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        {selectedAccount.email}
+                      </span>
+                    </div>
+                    <div className="settings-row">
+                      <span className="settings-label">Server in entrata:</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        {selectedAccount.incomingServer}
+                      </span>
+                    </div>
+                    <div className="settings-row">
+                      <span className="settings-label">Server in uscita:</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        {selectedAccount.outgoingServer}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

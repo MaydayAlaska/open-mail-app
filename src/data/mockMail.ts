@@ -36,6 +36,7 @@ export const MAILBOXES: MailboxItem[] = [
 export const INITIAL_MESSAGES: EmailMessage[] = [
   {
     id: 'msg-1',
+    accountId: 'acc-icloud',
     mailbox: 'inbox',
     fromName: 'Apple Developer',
     fromEmail: 'developer@insideapple.apple.com',
@@ -65,6 +66,7 @@ Il team Apple Developer`,
   },
   {
     id: 'msg-2',
+    accountId: 'acc-icloud',
     mailbox: 'inbox',
     fromName: 'Marco Bellini',
     fromEmail: 'marco.bellini@studioforma.it',
@@ -91,6 +93,7 @@ Marco`,
   },
   {
     id: 'msg-3',
+    accountId: 'acc-google',
     mailbox: 'inbox',
     fromName: 'GitHub',
     fromEmail: 'notifications@github.com',
@@ -110,6 +113,7 @@ Modifiche incluse:
   },
   {
     id: 'msg-4',
+    accountId: 'acc-google',
     mailbox: 'inbox',
     fromName: 'Elena Rossi',
     fromEmail: 'elena.rossi@archivio.org',
