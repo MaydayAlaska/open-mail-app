@@ -35,8 +35,10 @@ export interface EmailMessage {
   subject: string;
   preview: string;
   body: string;
-  dateLabel: string;
-  fullDate: string;
+  /** When it was sent or received, as an ISO 8601 date-time; the labels are worked out from it. */
+  date: string;
+  /** What stands in place of the date for a message that waits to be sent. */
+  scheduledLabel?: string;
   unread: boolean;
   flagged: boolean;
   flagColor?: string;

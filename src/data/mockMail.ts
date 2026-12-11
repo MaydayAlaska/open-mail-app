@@ -35,8 +35,7 @@ Punti chiave di questa release:
 
 Buon lavoro,
 Il team Apple Developer`,
-    dateLabel: '21:42',
-    fullDate: '10 dicembre 2026 alle 21:42',
+    date: '2026-12-10T21:42:00',
     unread: true,
     flagged: true,
     isVip: true,
@@ -63,8 +62,7 @@ Ti allego anche lo screenshot di riferimento con le proporzioni esatte della col
 
 A presto,
 Marco`,
-    dateLabel: '19:15',
-    fullDate: '10 dicembre 2026 alle 19:15',
+    date: '2026-12-10T19:15:00',
     unread: true,
     flagged: false,
     threadCount: 4,
@@ -87,8 +85,7 @@ Modifiche incluse:
 - MainWindow.toolbar replicata con controlli segmentati
 - Gestione tastiera (Backspace per cestino, F per contrassegno)
 - Tema Dark e Light sincronizzato`,
-    dateLabel: '16:08',
-    fullDate: '10 dicembre 2026 alle 16:08',
+    date: '2026-12-10T16:08:00',
     unread: false,
     flagged: false,
   },
@@ -109,8 +106,7 @@ Fammi sapere se ti serve altro prima dell'incontro.
 
 Un saluto,
 Elena`,
-    dateLabel: 'Ieri',
-    fullDate: '9 dicembre 2026 alle 17:30',
+    date: '2026-12-09T17:30:00',
     unread: false,
     flagged: true,
     isVip: true,
@@ -129,8 +125,7 @@ Ho estratto tutte le 75 icone PNG dalle .icns e i 109 vettori SVG da Assets.car.
 Ora sto assemblando la finestra principale in Electron con React.
 
 Loris`,
-    dateLabel: 'Ieri',
-    fullDate: '9 dicembre 2026 alle 14:20',
+    date: '2026-12-09T14:20:00',
     unread: false,
     flagged: false,
   },
@@ -148,8 +143,7 @@ Ecco i prossimi step per la v1.0:
 1. Supporto IMAP/SMTP con OAuth2
 2. Ricerca full-text locale
 3. Anteprima allegati`,
-    dateLabel: '8 dic',
-    fullDate: '8 dicembre 2026 alle 11:05',
+    date: '2026-12-08T11:05:00',
     unread: false,
     flagged: false,
   },

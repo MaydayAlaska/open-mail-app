@@ -14,6 +14,7 @@ import { useActivity } from './hooks/useActivity';
 import { useTheme } from './hooks/useTheme';
 import { useMailFilter } from './hooks/useMailFilter';
 import { useMailActions } from './hooks/useMailActions';
+import { fullDate } from './utils/dates';
 import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
@@ -167,7 +168,7 @@ export function App() {
       subject: selectedMessage.subject.startsWith('Re:')
         ? selectedMessage.subject
         : `Re: ${selectedMessage.subject}`,
-      body: `\n\nIl giorno ${selectedMessage.fullDate}, ${selectedMessage.fromName} ha scritto:\n> ${selectedMessage.body.replace(/\n/g, '\n> ')}`,
+      body: `\n\nIl giorno ${fullDate(selectedMessage.date)}, ${selectedMessage.fromName} ha scritto:\n> ${selectedMessage.body.replace(/\n/g, '\n> ')}`,
     });
   };
 

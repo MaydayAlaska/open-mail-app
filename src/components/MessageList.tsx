@@ -2,6 +2,7 @@ import React from 'react';
 import { Flag, ListFilter, MoreHorizontal, PanelLeft, Paperclip, SquarePen } from 'lucide-react';
 import { EmailMessage } from '../types';
 import { WindowControls } from './WindowControls';
+import { listLabel } from '../utils/dates';
 
 interface MessageListProps {
   title: string;
@@ -116,7 +117,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                   {msg.threadCount && msg.threadCount > 1 && (
                     <span className="thread-pill">{msg.threadCount}</span>
                   )}
-                  <span className="msg-date">{msg.dateLabel}</span>
+                  <span className="msg-date">{msg.scheduledLabel ? 'Programmata' : listLabel(msg.date)}</span>
                 </span>
               </div>
               <div className="msg-subject">{msg.subject}</div>

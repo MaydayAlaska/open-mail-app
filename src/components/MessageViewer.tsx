@@ -16,6 +16,7 @@ import { EmailMessage, MailboxId } from '../types';
 import { MAILBOXES } from '../data/mockMail';
 import { SearchBar, SearchToken } from './SearchBar';
 import { FLAG_COLORS } from './ContextMenu';
+import { fullDate } from '../utils/dates';
 
 interface MessageViewerProps {
   selectedMessage: EmailMessage | null;
@@ -258,7 +259,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                       &lt;{selectedMessage.fromEmail}&gt;
                     </span>
                   </span>
-                  <span className="viewer-date">{selectedMessage.fullDate}</span>
+                  <span className="viewer-date">{selectedMessage.scheduledLabel ?? fullDate(selectedMessage.date)}</span>
                 </div>
                 <div className="viewer-to">
                   A: {selectedMessage.to.join(', ')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Paperclip, Search, User, Mail, Flag, X, FileText } from 'lucide-react';
 import { EmailMessage } from '../types';
+import { listLabel } from '../utils/dates';
 
 export interface SearchToken {
   id: string;
@@ -230,7 +231,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   >
                     <div className="search-hit-top">
                       <strong>{m.fromName}</strong>
-                      <span>{m.dateLabel}</span>
+                      <span>{m.scheduledLabel ? 'Programmata' : listLabel(m.date)}</span>
                     </div>
                     <div className="search-hit-sub">{m.subject}</div>
                   </button>

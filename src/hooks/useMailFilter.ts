@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { EmailMessage, MailboxId } from '../types';
 import { SearchToken } from '../components/SearchBar';
+import { isToday } from '../utils/dates';
 
 interface UseMailFilterParams {
   messages: EmailMessage[];
@@ -45,7 +46,7 @@ export function useMailFilter({
         if (activeAccountId && m.accountId !== activeAccountId) return false;
         if (activeMailbox === 'vip' && !m.isVip) return false;
         else if (activeMailbox === 'flagged' && !m.flagged) return false;
-        else if (activeMailbox === 'smart_today' && !m.dateLabel.includes(':')) return false;
+        else if (activeMailbox === 'smart_today' && !isToday(m.date)) return false;
         else if (
           activeMailbox !== 'vip' &&
           activeMailbox !== 'flagged' &&
