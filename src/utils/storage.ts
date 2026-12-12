@@ -36,10 +36,12 @@ export function migrate(raw: unknown): Profile {
     version += 1;
   }
   const base = emptyProfile();
+  const accounts = Array.isArray(data.accounts) ? (data.accounts as MailAccount[]) : base.accounts;
   return {
     schemaVersion: SCHEMA_VERSION,
-    onboardingCompleted: data.onboardingCompleted === true,
-    accounts: Array.isArray(data.accounts) ? (data.accounts as MailAccount[]) : base.accounts,
+    // Chi ha già degli account non deve rivedere la configurazione iniziale.
+    onboardingCompleted: data.onboardingCompleted === true || accounts.length > 0,
+    accounts,
     // I default coprono eventuali chiavi aggiunte dopo il primo salvataggio.
     settings: { ...base.settings, ...((data.settings as Partial<MailSettings>) ?? {}) },
   };

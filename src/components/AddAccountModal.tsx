@@ -75,7 +75,18 @@ const PROVIDERS: {
   },
 ];
 
-export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd }) => {
+interface AccountAssistantProps {
+  onCancel: () => void;
+  onAdd: (account: MailAccount) => void;
+  cancelLabel?: string;
+}
+
+/** Procedura guidata in due passi, senza cornice: la usano sia il modale sia l'onboarding. */
+export const AccountAssistant: React.FC<AccountAssistantProps> = ({
+  onCancel,
+  onAdd,
+  cancelLabel = 'Annulla',
+}) => {
   const [step, setStep] = useState<1 | 2>(1);
   const [provider, setProvider] = useState<MailAccount['provider']>('google');
   const [name, setName] = useState('');
@@ -109,18 +120,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
   };
 
   return (
-    <div className="compose-overlay" onClick={onClose}>
-      <div className="assistant-window" onClick={(e) => e.stopPropagation()}>
-        <div className="settings-titlebar">
-          <div className="traffic-lights">
-            <button className="traffic-btn traffic-close" onClick={onClose} title="Chiudi" />
-            <button className="traffic-btn traffic-min" onClick={onClose} title="Riduci" />
-            <button className="traffic-btn traffic-max" title="Espandi" />
-          </div>
-          <div className="settings-title">Aggiungi account</div>
-          <div style={{ width: 52 }} />
-        </div>
-
+    <>
         {step === 1 ? (
           <div className="assistant-body">
             <div className="assistant-heading">Scegli un provider di account Mail…</div>
@@ -146,8 +146,8 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
             <div className="assistant-footer">
               <div />
               <div className="assistant-actions">
-                <button type="button" className="mac-btn" onClick={onClose}>
-                  Annulla
+                <button type="button" className="mac-btn" onClick={onCancel}>
+                  {cancelLabel}
                 </button>
                 <button type="button" className="mac-btn primary" onClick={handleContinue}>
                   Continua
@@ -224,8 +224,8 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
                 Indietro
               </button>
               <div className="assistant-actions">
-                <button type="button" className="mac-btn" onClick={onClose}>
-                  Annulla
+                <button type="button" className="mac-btn" onClick={onCancel}>
+                  {cancelLabel}
                 </button>
                 <button type="submit" className="mac-btn primary">
                   Aggiungi
@@ -234,7 +234,23 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </>
   );
 };
+
+export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd }) => (
+  <div className="compose-overlay" onClick={onClose}>
+    <div className="assistant-window" onClick={(e) => e.stopPropagation()}>
+      <div className="settings-titlebar">
+        <div className="traffic-lights">
+          <button className="traffic-btn traffic-close" onClick={onClose} title="Chiudi" />
+          <button className="traffic-btn traffic-min" onClick={onClose} title="Riduci" />
+          <button className="traffic-btn traffic-max" title="Espandi" />
+        </div>
+        <div className="settings-title">Aggiungi account</div>
+        <div style={{ width: 52 }} />
+      </div>
+      <AccountAssistant onCancel={onClose} onAdd={onAdd} />
+    </div>
+  </div>
+);

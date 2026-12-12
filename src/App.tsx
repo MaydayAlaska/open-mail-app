@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
 import { DEFAULT_SETTINGS } from './data/defaults';
+import { Onboarding, OnboardingResult } from './components/Onboarding';
+import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES } from './data/demoMail';
 import { loadProfile, Profile } from './utils/storage';
 import { usePersistedProfile } from './hooks/usePersistedProfile';
 import { EmailMessage, MailboxId } from './types';
@@ -42,7 +44,9 @@ function MailApp({ initial }: { initial: Profile }) {
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [settings, setSettings] = useState<MailSettings>(initial.settings);
   const [onboardingCompleted, setOnboardingCompleted] = useState(initial.onboardingCompleted);
-  usePersistedProfile({ accounts, settings, onboardingCompleted });
+  // In modalità demo nulla viene scritto su disco: al riavvio si torna alla configurazione.
+  const [demoMode, setDemoMode] = useState(false);
+  usePersistedProfile({ accounts, settings, onboardingCompleted }, 400, !demoMode);
 
   const theme = useTheme(settings.theme);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -105,7 +109,38 @@ function MailApp({ initial }: { initial: Profile }) {
     ? `${activeMailboxItem.label} – ${activeAccount.description}`
     : activeMailboxItem.label;
 
+  const finishOnboarding = ({ accounts: added, signature }: OnboardingResult) => {
+    setAccounts(added);
+    if (signature) {
+      const id = `sig-${Date.now()}`;
+      setSettings((s) => ({
+        ...s,
+        signatures: [{ id, accountId: 'all', name: 'Personale', content: signature }],
+        defaultSignatureMode: id,
+      }));
+    }
+    setOnboardingCompleted(true);
+  };
+
+  const startDemo = () => {
+    setDemoMode(true);
+    setAccounts(DEMO_ACCOUNTS);
+    setMessages(DEMO_MESSAGES);
+    setSelectedId(DEMO_MESSAGES[0]?.id ?? null);
+    setSettings((s) => ({
+      ...s,
+      signatures: DEMO_SIGNATURES,
+      defaultSignatureMode: DEMO_SIGNATURES[0].id,
+    }));
+    setOnboardingCompleted(true);
+  };
+
   const removeAccount = (id: string) => {
+    if (!demoMode && accounts.every((a) => a.id === id)) {
+      // Rimosso l'ultimo account: si riparte dalla configurazione guidata.
+      setSettingsOpen(false);
+      setOnboardingCompleted(false);
+    }
     setAccounts((prev) => prev.filter((a) => a.id !== id));
     setMessages((prev) => prev.filter((m) => m.accountId !== id));
     if (activeAccountId === id) setActiveAccountId(null);
@@ -130,6 +165,7 @@ function MailApp({ initial }: { initial: Profile }) {
     setActiveAccountId(null);
     setActiveMailbox('inbox');
     setSelectedId(null);
+    setDemoMode(false);
     setOnboardingCompleted(false);
     setSettingsOpen(false);
   };
@@ -210,8 +246,32 @@ function MailApp({ initial }: { initial: Profile }) {
     });
   };
 
+  if (!onboardingCompleted) {
+    return (
+      <div className="mail-shell" data-theme={theme}>
+        <Onboarding
+          theme={settings.theme}
+          onThemeChange={(t) => setSettings((s) => ({ ...s, theme: t }))}
+          windowControlsStyle={settings.windowControlsStyle}
+          onWindowControl={handleWindowControl}
+          onFinish={finishOnboarding}
+          onSkip={() => setOnboardingCompleted(true)}
+          onStartDemo={startDemo}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mail-shell" data-theme={theme}>
+      {demoMode && (
+        <div className="demo-badge">
+          Modalità demo
+          <button type="button" className="mac-btn" onClick={resetAllData}>
+            Esci dalla demo
+          </button>
+        </div>
+      )}
       {sidebarOpen && (
         <Sidebar
           accounts={accounts}

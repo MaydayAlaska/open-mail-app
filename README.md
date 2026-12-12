@@ -7,6 +7,7 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **Toolbar unificata** con controlli segmentati, filtro non letti, ricerca live e toggle **Dark / Light Mode**
 - **Finestra frameless** con controlli finestra macOS e supporto drag-region
 - **Impostazioni** (`Generali`, `Account`, `Indesiderata`, `Font e colori`, `Vista`, `Composizione`, `Firme`, `Regole`, `Privacy`) accessibili dall'icona in basso a sinistra nella sidebar
+- **Configurazione al primo avvio**: l'app parte vuota, senza account né dati di prova. Una procedura guidata (aspetto, account, firma) può essere completata o saltata; la **modalità demo** carica dati di esempio solo per la sessione, senza salvarli. Account e impostazioni vengono conservati tra un avvio e l'altro (`tauri-plugin-store`); da *Generali* si può ripristinare l'app
 - **Menu contestuali (click destro)** su messaggi e caselle della sidebar
 - **Finestra Composizione** con barra formattazione attivabile
 

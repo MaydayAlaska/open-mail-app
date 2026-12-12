@@ -1931,3 +1931,59 @@ body,
   background: var(--accent);
   color: #ffffff;
 }
+
+/* ── Onboarding ───────────────────────────────────────────── */
+.onboarding {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-window);
+}
+.onboarding-card {
+  width: 480px;
+  max-width: 94vw;
+  background: var(--bg-window);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-modal);
+  padding-top: 14px;
+}
+.onboarding-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.onboarding-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.onboarding-dots span.active {
+  background: var(--text-primary);
+}
+.onboarding-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+.onboarding-text {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.demo-badge {
+  position: fixed;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  background: var(--bg-toolbar);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  z-index: 50;
+}
