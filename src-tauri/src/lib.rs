@@ -1,3 +1,5 @@
+mod mail;
+
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
@@ -43,11 +45,62 @@ fn mcp_stdio_call(
     Ok(lines.join("\n"))
 }
 
+#[tauri::command]
+async fn mail_test_connection(
+    incoming: mail::Endpoint,
+    outgoing: mail::Endpoint,
+    username: String,
+    password: String,
+) -> Result<(), String> {
+    mail::test_imap(&incoming, &username, &password).await?;
+    mail::test_smtp(&outgoing, &username, &password).await
+}
+
+#[tauri::command]
+async fn mail_store_password(account_id: String, password: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || mail::store_password(&account_id, &password))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn mail_forget_password(account_id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || mail::forget_password(&account_id))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn mail_fetch(
+    account_id: String,
+    incoming: mail::Endpoint,
+    username: String,
+) -> Result<Vec<mail::RemoteMessage>, String> {
+    mail::fetch_messages(&account_id, &incoming, &username).await
+}
+
+#[tauri::command]
+async fn mail_send(
+    account_id: String,
+    outgoing: mail::Endpoint,
+    username: String,
+    mail: mail::OutgoingMail,
+) -> Result<(), String> {
+    mail::send_mail(&account_id, &outgoing, &username, mail).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![mcp_stdio_call])
+        .invoke_handler(tauri::generate_handler![
+            mcp_stdio_call,
+            mail_test_connection,
+            mail_store_password,
+            mail_forget_password,
+            mail_fetch,
+            mail_send
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
