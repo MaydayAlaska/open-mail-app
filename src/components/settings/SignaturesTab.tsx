@@ -31,7 +31,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
       id: `sig-${Date.now()}`,
       accountId: accountFilter,
       name: `Firma ${settings.signatures.length + 1}`,
-      content: 'Cordiali saluti,\nLoris',
+      content: 'Cordiali saluti,',
     };
     update('signatures', [...settings.signatures, newSig]);
     setSelectedSigId(newSig.id);

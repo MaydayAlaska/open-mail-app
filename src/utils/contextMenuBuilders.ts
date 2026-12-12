@@ -1,5 +1,5 @@
 import { ContextMenuEntry } from '../components/ContextMenu';
-import { MAILBOXES } from '../data/mockMail';
+import { MAILBOXES } from '../data/mailboxes';
 import { EmailMessage, MailboxId } from '../types';
 
 interface MessageMenuHandlers {

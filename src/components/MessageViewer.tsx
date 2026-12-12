@@ -13,7 +13,7 @@ import {
   XOctagon,
 } from 'lucide-react';
 import { EmailMessage, MailboxId } from '../types';
-import { MAILBOXES } from '../data/mockMail';
+import { MAILBOXES } from '../data/mailboxes';
 import { SearchBar, SearchToken } from './SearchBar';
 import { FLAG_COLORS } from './ContextMenu';
 import { fullDate } from '../utils/dates';

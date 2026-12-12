@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { INITIAL_MESSAGES, MAILBOXES } from './data/mockMail';
+import { MAILBOXES } from './data/mailboxes';
+import { DEFAULT_SETTINGS } from './data/defaults';
 import { EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
 import { SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
@@ -35,67 +36,9 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<PrefTab>('generali');
   const [addAccountOpen, setAddAccountOpen] = useState(false);
-  const [accounts, setAccounts] = useState<MailAccount[]>([
-    {
-      id: 'acc-icloud',
-      provider: 'icloud',
-      name: 'Loris',
-      email: 'loris@icloud.com',
-      description: 'iCloud',
-      accountType: 'IMAP',
-      incomingServer: 'imap.mail.me.com',
-      outgoingServer: 'smtp.mail.me.com',
-    },
-    {
-      id: 'acc-google',
-      provider: 'google',
-      name: 'Loris',
-      email: 'loris.work@gmail.com',
-      description: 'Google',
-      accountType: 'IMAP',
-      incomingServer: 'imap.gmail.com',
-      outgoingServer: 'smtp.gmail.com',
-    },
-  ]);
+  const [accounts, setAccounts] = useState<MailAccount[]>([]);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
-  const [settings, setSettings] = useState<MailSettings>({
-    checkFrequency: 'auto',
-    followUpSuggestions: true,
-    mailDrop: true,
-    boldUnread: true,
-    smartAddresses: true,
-    previewLines: 2,
-    newestOnTop: true,
-    messageFont: 'SF Pro / Inter',
-    monoFont: 'SF Mono / Menlo',
-    useMonoForPlain: false,
-    colorQuotedText: true,
-    composeFormat: 'rtf',
-    undoSendDelay: '10s',
-    linkPreviews: true,
-    theme: 'system',
-    windowControlsStyle: 'apple',
-    iconPack: 'lucide',
-    customIcons: {},
-    includeBetaUpdates: true,
-    signatures: [
-      { id: 'sig-1', accountId: 'all', name: 'Personale', content: 'Un saluto,\nLoris' },
-    ],
-    defaultSignatureMode: 'sig-1',
-    signatureUseDefaultFont: false,
-    signatureBeforeQuote: true,
-    mcpServers: [
-      {
-        id: 'mcp-local',
-        name: 'Assistente IA Locale',
-        transport: 'http',
-        endpoint: 'http://localhost:3100/mcp',
-        command: 'npx',
-        args: '',
-        enabled: false,
-      },
-    ],
-  });
+  const [settings, setSettings] = useState<MailSettings>(DEFAULT_SETTINGS);
 
   const theme = useTheme(settings.theme);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -113,8 +56,8 @@ export function App() {
   }, []);
 
   const [activeMailbox, setActiveMailbox] = useState<MailboxId>('inbox');
-  const [messages, setMessages] = useState<EmailMessage[]>(INITIAL_MESSAGES);
-  const [selectedId, setSelectedId] = useState<string | null>(INITIAL_MESSAGES[0].id);
+  const [messages, setMessages] = useState<EmailMessage[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filterUnread, setFilterUnread] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchTokens, setSearchTokens] = useState<SearchToken[]>([]);
@@ -212,14 +155,14 @@ export function App() {
           setMessages((prev) =>
             prev.map((m) => (m.mailbox === id ? { ...m, unread: false } : m))
           ),
-        onSync: () => runActivity('Sincronizzo “iCloud”', 4),
+        onSync: () => runActivity(`Sincronizzo “${accounts.find((a) => a.id === activeAccountId)?.description ?? 'tutti gli account'}”`, 4),
         onExport: () => runActivity('Esporto casella di posta…', 4),
         onEmptyJunk: () => {
           runActivity('Elimino posta indesiderata…', 2);
           setMessages((prev) => prev.filter((m) => m.mailbox !== 'junk'));
         },
         onEmptyTrash: () => {
-          runActivity('Elimino Cestino per l’account “iCloud”', 3);
+          runActivity('Elimino Cestino…', 3);
           setMessages((prev) => prev.filter((m) => m.mailbox !== 'trash'));
         },
         onOpenSettings: () => setSettingsOpen(true),

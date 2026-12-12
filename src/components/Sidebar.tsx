@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, MoreHorizontal, PanelLeft, Plus } from 'lucide-react';
-import { MAILBOXES } from '../data/mockMail';
+import { MAILBOXES } from '../data/mailboxes';
 import { EmailMessage, MailboxId } from '../types';
 import { MailAccount } from './AddAccountModal';
 import { WindowControls } from './WindowControls';

@@ -78,7 +78,7 @@ const PROVIDERS: {
 export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd }) => {
   const [step, setStep] = useState<1 | 2>(1);
   const [provider, setProvider] = useState<MailAccount['provider']>('google');
-  const [name, setName] = useState('Loris');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [accountType, setAccountType] = useState<'IMAP' | 'POP'>('IMAP');
   const [incomingServer, setIncomingServer] = useState('');

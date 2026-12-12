@@ -1,20 +1,36 @@
-import { EmailMessage, MailboxItem } from '../types';
+import { EmailMessage } from '../types';
+import type { MailAccount } from '../components/AddAccountModal';
+import type { MailSignature } from '../components/SettingsModal';
 
-export const MAILBOXES: MailboxItem[] = [
-  { id: 'inbox', label: 'Inbox', section: 'favorites' },
-  { id: 'vip', label: 'VIP', section: 'favorites' },
-  { id: 'flagged', label: 'Contrassegnati', section: 'favorites' },
-  { id: 'drafts', label: 'Bozze', section: 'favorites' },
-  { id: 'sent', label: 'Inviati', section: 'favorites' },
-
-  { id: 'archive', label: 'Archivio', section: 'icloud' },
-  { id: 'junk', label: 'Indesiderata', section: 'icloud' },
-  { id: 'trash', label: 'Cestino', section: 'icloud' },
-
-  { id: 'smart_today', label: 'Oggi', section: 'smart' },
+/** Dati dimostrativi: NON vengono caricati all'avvio, solo in modalità demo esplicita. */
+export const DEMO_ACCOUNTS: MailAccount[] = [
+  {
+    id: 'acc-icloud',
+    provider: 'icloud',
+    name: 'Loris',
+    email: 'loris@icloud.com',
+    description: 'iCloud',
+    accountType: 'IMAP',
+    incomingServer: 'imap.mail.me.com',
+    outgoingServer: 'smtp.mail.me.com',
+  },
+  {
+    id: 'acc-google',
+    provider: 'google',
+    name: 'Loris',
+    email: 'loris.work@gmail.com',
+    description: 'Google',
+    accountType: 'IMAP',
+    incomingServer: 'imap.gmail.com',
+    outgoingServer: 'smtp.gmail.com',
+  },
 ];
 
-export const INITIAL_MESSAGES: EmailMessage[] = [
+export const DEMO_SIGNATURES: MailSignature[] = [
+  { id: 'sig-1', accountId: 'all', name: 'Personale', content: 'Un saluto,\nLoris' },
+];
+
+export const DEMO_MESSAGES: EmailMessage[] = [
   {
     id: 'msg-1',
     accountId: 'acc-icloud',
