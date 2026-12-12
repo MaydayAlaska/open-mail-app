@@ -6,9 +6,11 @@ import { parseIconPackZip } from '../../utils/packageLoader';
 interface GeneralTabProps {
   settings: MailSettings;
   onChange: (next: MailSettings) => void;
+  onResetData: () => void;
 }
 
-export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange }) => {
+export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onResetData }) => {
+  const [confirmReset, setConfirmReset] = useState(false);
   const [packMessage, setPackMessage] = useState('');
   const iconInputRef = useRef<HTMLInputElement>(null);
 
@@ -125,6 +127,33 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange }) =>
         />
         <span>Invia allegati grandi usando Mail Drop</span>
       </label>
+      <div className="settings-row" style={{ marginTop: 12 }}>
+        <span className="settings-label">Dati dell’app:</span>
+        {confirmReset ? (
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              Verranno eliminati account, firme e impostazioni.
+            </span>
+            <button
+              type="button"
+              className="mac-btn"
+              onClick={() => {
+                setConfirmReset(false);
+                onResetData();
+              }}
+            >
+              Elimina tutto
+            </button>
+            <button type="button" className="mac-btn" onClick={() => setConfirmReset(false)}>
+              Annulla
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="mac-btn" onClick={() => setConfirmReset(true)}>
+            Ripristina app…
+          </button>
+        )}
+      </div>
     </div>
   );
 };

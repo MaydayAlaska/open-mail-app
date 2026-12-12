@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
+import { DEFAULT_SETTINGS } from './data/defaults';
 import { loadProfile, Profile } from './utils/storage';
 import { usePersistedProfile } from './hooks/usePersistedProfile';
 import { EmailMessage, MailboxId } from './types';
@@ -40,7 +41,7 @@ function MailApp({ initial }: { initial: Profile }) {
   const [accounts, setAccounts] = useState<MailAccount[]>(initial.accounts);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [settings, setSettings] = useState<MailSettings>(initial.settings);
-  const [onboardingCompleted] = useState(initial.onboardingCompleted);
+  const [onboardingCompleted, setOnboardingCompleted] = useState(initial.onboardingCompleted);
   usePersistedProfile({ accounts, settings, onboardingCompleted });
 
   const theme = useTheme(settings.theme);
@@ -104,10 +105,46 @@ function MailApp({ initial }: { initial: Profile }) {
     ? `${activeMailboxItem.label} – ${activeAccount.description}`
     : activeMailboxItem.label;
 
+  const removeAccount = (id: string) => {
+    setAccounts((prev) => prev.filter((a) => a.id !== id));
+    setMessages((prev) => prev.filter((m) => m.accountId !== id));
+    if (activeAccountId === id) setActiveAccountId(null);
+    setSettings((s) => {
+      const signatures = s.signatures.filter((sig) => sig.accountId !== id);
+      const defaultGone = !signatures.some((sig) => sig.id === s.defaultSignatureMode);
+      return {
+        ...s,
+        signatures,
+        defaultSignatureMode:
+          defaultGone && !['random', 'sequential', 'none'].includes(s.defaultSignatureMode)
+            ? 'none'
+            : s.defaultSignatureMode,
+      };
+    });
+  };
+
+  const resetAllData = () => {
+    setAccounts([]);
+    setMessages([]);
+    setSettings(DEFAULT_SETTINGS);
+    setActiveAccountId(null);
+    setActiveMailbox('inbox');
+    setSelectedId(null);
+    setOnboardingCompleted(false);
+    setSettingsOpen(false);
+  };
+
+  const openCompose = (state: { to?: string; subject?: string; body?: string } = {}) => {
+    if (accounts.length === 0) {
+      setAddAccountOpen(true);
+      return;
+    }
+    setComposeState({ open: true, ...state });
+  };
+
   const handleReply = (all: boolean) => {
     if (!selectedMessage) return;
-    setComposeState({
-      open: true,
+    openCompose({
       to: all
         ? [selectedMessage.fromEmail, ...(selectedMessage.cc ?? [])].join(', ')
         : selectedMessage.fromEmail,
@@ -120,8 +157,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const handleForward = () => {
     if (!selectedMessage) return;
-    setComposeState({
-      open: true,
+    openCompose({
       to: '',
       subject: `Fwd: ${selectedMessage.subject}`,
       body: `\n\n---------- Messaggio inoltrato ----------\nDa: ${selectedMessage.fromName} <${selectedMessage.fromEmail}>\nOggetto: ${selectedMessage.subject}\n\n${selectedMessage.body}`,
@@ -213,7 +249,9 @@ function MailApp({ initial }: { initial: Profile }) {
             onExpandSidebar={() => setSidebarOpen(true)}
             onToggleFilter={() => setFilterUnread((v) => !v)}
             onOpenSettings={() => setSettingsOpen(true)}
-            onOpenCompose={() => setComposeState({ open: true })}
+            hasAccounts={accounts.length > 0}
+            onAddAccount={() => setAddAccountOpen(true)}
+            onOpenCompose={() => openCompose()}
             onSelectMessage={selectMessage}
             onMessageContextMenu={openMessageContextMenu}
           />
@@ -274,9 +312,8 @@ function MailApp({ initial }: { initial: Profile }) {
           onChange={setSettings}
           accounts={accounts}
           onOpenAddAccount={() => setAddAccountOpen(true)}
-          onRemoveAccount={(id) =>
-            setAccounts((prev) => (prev.length > 1 ? prev.filter((a) => a.id !== id) : prev))
-          }
+          onRemoveAccount={removeAccount}
+          onResetData={resetAllData}
           onClose={() => {
             setSettingsOpen(false);
             setSettingsTab('generali');

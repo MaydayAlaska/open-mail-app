@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   customIcons: {},
   includeBetaUpdates: true,
   signatures: [],
-  defaultSignatureMode: '',
+  defaultSignatureMode: 'none',
   signatureUseDefaultFont: false,
   signatureBeforeQuote: true,
   mcpServers: [

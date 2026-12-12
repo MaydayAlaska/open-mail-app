@@ -13,6 +13,8 @@ interface MessageListProps {
   filterUnread: boolean;
   boldUnread: boolean;
   previewLines: 0 | 1 | 2 | 3;
+  hasAccounts: boolean;
+  onAddAccount: () => void;
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   onExpandSidebar: () => void;
   onToggleFilter: () => void;
@@ -31,6 +33,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   filterUnread,
   boldUnread,
   previewLines,
+  hasAccounts,
+  onAddAccount,
   onWindowControl,
   onExpandSidebar,
   onToggleFilter,
@@ -80,7 +84,8 @@ export const MessageList: React.FC<MessageListProps> = ({
           <button
             className="glass-circle-btn"
             onClick={onOpenCompose}
-            title="Nuovo messaggio"
+            title={hasAccounts ? 'Nuovo messaggio' : 'Aggiungi un account per scrivere'}
+            disabled={!hasAccounts}
           >
             <SquarePen size={15} />
           </button>
@@ -131,7 +136,16 @@ export const MessageList: React.FC<MessageListProps> = ({
         })}
         {messages.length === 0 && (
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
-            Nessun messaggio
+            {hasAccounts ? (
+              'Nessun messaggio'
+            ) : (
+              <>
+                <div style={{ marginBottom: 12 }}>Nessun account configurato</div>
+                <button type="button" className="mac-btn" onClick={onAddAccount}>
+                  Aggiungi account…
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -43,7 +43,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
           <button
             type="button"
             className="accounts-pm-btn"
-            disabled={!selected || accounts.length <= 1}
+            disabled={!selected}
             onClick={() => selected && onRemoveAccount(selected.id)}
             title="Rimuovi account"
           >
@@ -53,12 +53,17 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
       </div>
 
       <div className="accounts-detail-col">
+        {!selected && (
+          <div className="settings-group" style={{ color: 'var(--text-secondary)' }}>
+            Nessun account configurato. Usa il pulsante + per aggiungerne uno.
+          </div>
+        )}
         {selected && (
           <div className="settings-group">
             <div className="settings-account-card">
               <div style={{ fontWeight: 600 }}>{selected.description}</div>
               <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                {selected.email} • Demo, non connesso
+                {selected.email} • Non connesso
               </div>
             </div>
             <div className="settings-row">

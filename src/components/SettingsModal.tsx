@@ -94,6 +94,7 @@ interface SettingsModalProps {
   accounts: MailAccount[];
   onOpenAddAccount: () => void;
   onRemoveAccount: (id: string) => void;
+  onResetData: () => void;
   onClose: () => void;
 }
 
@@ -104,6 +105,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   accounts,
   onOpenAddAccount,
   onRemoveAccount,
+  onResetData,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>(initialTab);
@@ -136,7 +138,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="settings-body">
-          {activeTab === 'generali' && <GeneralTab settings={settings} onChange={onChange} />}
+          {activeTab === 'generali' && <GeneralTab settings={settings} onChange={onChange} onResetData={onResetData} />}
           {activeTab === 'account' && (
             <AccountsTab
               accounts={accounts}
