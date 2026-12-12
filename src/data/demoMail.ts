@@ -13,6 +13,7 @@ export const DEMO_ACCOUNTS: MailAccount[] = [
     accountType: 'IMAP',
     incomingServer: 'imap.mail.me.com',
     outgoingServer: 'smtp.mail.me.com',
+    demo: true,
   },
   {
     id: 'acc-google',
@@ -23,6 +24,7 @@ export const DEMO_ACCOUNTS: MailAccount[] = [
     accountType: 'IMAP',
     incomingServer: 'imap.gmail.com',
     outgoingServer: 'smtp.gmail.com',
+    demo: true,
   },
 ];
 

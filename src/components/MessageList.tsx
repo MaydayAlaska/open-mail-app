@@ -14,6 +14,8 @@ interface MessageListProps {
   boldUnread: boolean;
   previewLines: 0 | 1 | 2 | 3;
   hasAccounts: boolean;
+  syncError?: string;
+  onRetrySync: () => void;
   onAddAccount: () => void;
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   onExpandSidebar: () => void;
@@ -34,6 +36,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   boldUnread,
   previewLines,
   hasAccounts,
+  syncError,
+  onRetrySync,
   onAddAccount,
   onWindowControl,
   onExpandSidebar,
@@ -92,6 +96,17 @@ export const MessageList: React.FC<MessageListProps> = ({
         </div>
       </div>
 
+      {syncError && (
+        <div
+          role="alert"
+          style={{ padding: '8px 14px', fontSize: 12, lineHeight: 1.4, color: '#ff453a' }}
+        >
+          Sincronizzazione non riuscita: {syncError}{' '}
+          <button type="button" className="mac-btn" onClick={onRetrySync}>
+            Riprova
+          </button>
+        </div>
+      )}
       <div className="list-scroll">
         {messages.map((msg) => {
           const isSelected = selectedId === msg.id;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MacSelect } from './MacSelect';
+import { backendAvailable, storePassword, testConnection } from '../utils/mailBackend';
 
 export interface MailAccount {
   id: string;
@@ -10,6 +10,13 @@ export interface MailAccount {
   accountType: 'IMAP' | 'POP';
   incomingServer: string;
   outgoingServer: string;
+  /** Se assenti: IMAP 993 (TLS) e SMTP 587 (STARTTLS). */
+  incomingPort?: number;
+  outgoingPort?: number;
+  /** Se assente si usa l'indirizzo e-mail. */
+  username?: string;
+  /** Account dimostrativo: non si collega a nessun server. */
+  demo?: boolean;
 }
 
 interface AddAccountModalProps {
@@ -24,6 +31,9 @@ const PROVIDERS: {
   color: string;
   defaultIncoming: string;
   defaultOutgoing: string;
+  defaultOutgoingPort: number;
+  /** Avvertenza mostrata nel passo di configurazione. */
+  hint?: string;
 }[] = [
   {
     id: 'icloud',
@@ -32,6 +42,8 @@ const PROVIDERS: {
     color: '#0a84ff',
     defaultIncoming: 'imap.mail.me.com',
     defaultOutgoing: 'smtp.mail.me.com',
+    defaultOutgoingPort: 587,
+    hint: 'iCloud richiede una password specifica per app (da appleid.apple.com).',
   },
   {
     id: 'exchange',
@@ -40,6 +52,8 @@ const PROVIDERS: {
     color: '#0078d4',
     defaultIncoming: 'outlook.office365.com',
     defaultOutgoing: 'smtp.office365.com',
+    defaultOutgoingPort: 587,
+    hint: 'Microsoft 365 spesso disattiva l’accesso con password e richiede OAuth2, non ancora supportato: il collegamento potrebbe essere rifiutato.',
   },
   {
     id: 'google',
@@ -48,6 +62,8 @@ const PROVIDERS: {
     color: '#ea4335',
     defaultIncoming: 'imap.gmail.com',
     defaultOutgoing: 'smtp.gmail.com',
+    defaultOutgoingPort: 465,
+    hint: 'Google richiede una password per app (con la verifica in due passaggi attiva); la password normale non funziona.',
   },
   {
     id: 'yahoo',
@@ -56,6 +72,8 @@ const PROVIDERS: {
     color: '#720e9e',
     defaultIncoming: 'imap.mail.yahoo.com',
     defaultOutgoing: 'smtp.mail.yahoo.com',
+    defaultOutgoingPort: 465,
+    hint: 'Yahoo richiede una password per app, generata dalle impostazioni di sicurezza dell’account.',
   },
   {
     id: 'aol',
@@ -64,6 +82,8 @@ const PROVIDERS: {
     color: '#3949ab',
     defaultIncoming: 'imap.aol.com',
     defaultOutgoing: 'smtp.aol.com',
+    defaultOutgoingPort: 465,
+    hint: 'AOL richiede una password per app, generata dalle impostazioni di sicurezza dell’account.',
   },
   {
     id: 'other',
@@ -72,6 +92,7 @@ const PROVIDERS: {
     color: '#8e8e93',
     defaultIncoming: 'imap.esempio.com',
     defaultOutgoing: 'smtp.esempio.com',
+    defaultOutgoingPort: 587,
   },
 ];
 
@@ -91,32 +112,56 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   const [provider, setProvider] = useState<MailAccount['provider']>('google');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [accountType, setAccountType] = useState<'IMAP' | 'POP'>('IMAP');
+  const [password, setPassword] = useState('');
+  const [incomingPort, setIncomingPort] = useState('993');
+  const [outgoingPort, setOutgoingPort] = useState('587');
   const [incomingServer, setIncomingServer] = useState('');
   const [outgoingServer, setOutgoingServer] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const selectedProvider = PROVIDERS.find((p) => p.id === provider)!;
 
   const handleContinue = () => {
     setIncomingServer(selectedProvider.defaultIncoming);
     setOutgoingServer(selectedProvider.defaultOutgoing);
+    setIncomingPort('993');
+    setOutgoingPort(String(selectedProvider.defaultOutgoingPort));
+    setError('');
     setStep(2);
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    onAdd({
+    if (!email.trim() || busy) return;
+    const account: MailAccount = {
       id: `acc-${Date.now()}`,
       provider,
-      name: name.trim() || 'Utente',
+      name: name.trim() || email.trim().split('@')[0],
       email: email.trim(),
       description:
         provider === 'other' ? email.trim().split('@')[1] || 'Mail' : selectedProvider.label,
-      accountType,
+      accountType: 'IMAP',
       incomingServer: incomingServer.trim() || selectedProvider.defaultIncoming,
       outgoingServer: outgoingServer.trim() || selectedProvider.defaultOutgoing,
-    });
+      incomingPort: Number(incomingPort) || 993,
+      outgoingPort: Number(outgoingPort) || selectedProvider.defaultOutgoingPort,
+    };
+    if (backendAvailable()) {
+      setBusy(true);
+      setError('');
+      try {
+        // Si verifica il collegamento prima di salvare l'account; la password va solo nel keyring.
+        await testConnection(account, password);
+        await storePassword(account.id, password);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        setBusy(false);
+        return;
+      }
+      setBusy(false);
+    }
+    onAdd(account);
   };
 
   return (
@@ -161,8 +206,10 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
               Configura account {selectedProvider.label}
             </div>
             <div style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5 }}>
-              Versione dimostrativa: l’account non viene collegato ad alcun server e non serve la
-              password.
+              {backendAvailable()
+                ? 'Il collegamento viene verificato prima di aggiungere l’account. La password è salvata nel portachiavi di sistema.'
+                : 'Anteprima nel browser: l’account viene aggiunto ma non può collegarsi al server. Usa l’app desktop.'}
+              {selectedProvider.hint && <div style={{ marginTop: 6 }}>{selectedProvider.hint}</div>}
             </div>
             <div className="assistant-form">
               <div className="settings-row">
@@ -186,25 +233,34 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                   placeholder="nome@esempio.com"
                 />
               </div>
+              <div className="settings-row">
+                <span className="settings-label">Password:</span>
+                <input
+                  className="mac-input"
+                  type="password"
+                  required={backendAvailable()}
+                  autoComplete="off"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
               {provider === 'other' && (
                 <>
-                  <div className="settings-row">
-                    <span className="settings-label">Tipo di account:</span>
-                    <MacSelect
-                      value={accountType}
-                      onChange={setAccountType}
-                      options={[
-                        { value: 'IMAP', label: 'IMAP' },
-                        { value: 'POP', label: 'POP' },
-                      ]}
-                    />
-                  </div>
                   <div className="settings-row">
                     <span className="settings-label">Server di posta in entrata:</span>
                     <input
                       className="mac-input"
                       value={incomingServer}
                       onChange={(e) => setIncomingServer(e.target.value)}
+                    />
+                  </div>
+                  <div className="settings-row">
+                    <span className="settings-label">Porta IMAP (TLS):</span>
+                    <input
+                      className="mac-input"
+                      inputMode="numeric"
+                      value={incomingPort}
+                      onChange={(e) => setIncomingPort(e.target.value)}
                     />
                   </div>
                   <div className="settings-row">
@@ -215,20 +271,34 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                       onChange={(e) => setOutgoingServer(e.target.value)}
                     />
                   </div>
+                  <div className="settings-row">
+                    <span className="settings-label">Porta SMTP (465 TLS, 587 STARTTLS):</span>
+                    <input
+                      className="mac-input"
+                      inputMode="numeric"
+                      value={outgoingPort}
+                      onChange={(e) => setOutgoingPort(e.target.value)}
+                    />
+                  </div>
                 </>
               )}
             </div>
 
+            {error && (
+              <div role="alert" style={{ color: '#ff453a', fontSize: 12, lineHeight: 1.4 }}>
+                {error}
+              </div>
+            )}
             <div className="assistant-footer">
-              <button type="button" className="mac-btn" onClick={() => setStep(1)}>
+              <button type="button" className="mac-btn" disabled={busy} onClick={() => setStep(1)}>
                 Indietro
               </button>
               <div className="assistant-actions">
                 <button type="button" className="mac-btn" onClick={onCancel}>
                   {cancelLabel}
                 </button>
-                <button type="submit" className="mac-btn primary">
-                  Aggiungi
+                <button type="submit" className="mac-btn primary" disabled={busy}>
+                  {busy ? 'Verifica in corso…' : 'Aggiungi'}
                 </button>
               </div>
             </div>

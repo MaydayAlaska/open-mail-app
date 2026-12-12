@@ -43,7 +43,7 @@ interface ComposeModalProps {
     body: string;
     attachments: Attachment[];
     scheduledLabel?: string;
-  }) => void;
+  }) => Promise<string | null> | void;
 }
 
 const QUICK_EMOJIS = ['😊', '👍', '🙏', '🎉', '❤️', '🔥', '✅', '📎', '📅', '👋', '💡', '🚀'];
@@ -165,12 +165,17 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     return activeSignature ? `${raw}\n\n${activeSignature.content}` : raw;
   };
 
-  const triggerSend = (scheduledLabel?: string) => {
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+
+  const triggerSend = async (scheduledLabel?: string) => {
     const cleanTo = to.trim();
-    if (!cleanTo) {
+    if (!cleanTo || sending) {
       return;
     }
-    onSend({
+    setSending(true);
+    setSendError('');
+    const result = await onSend({
       fromAccount,
       to: cleanTo,
       cc: cc.trim(),
@@ -182,6 +187,11 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       attachments,
       scheduledLabel,
     });
+    // Se l'invio fallisce la finestra resta aperta e il testo non va perso.
+    if (typeof result === 'string') {
+      setSendError(result);
+      setSending(false);
+    }
   };
 
   const handleAttachFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -463,13 +473,22 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           <button
             type="button"
             className="compose-send-pill"
-            disabled={!to.trim()}
+            disabled={!to.trim() || sending}
             onClick={() => triggerSend()}
             title="Invia"
           >
             <ArrowUp size={15} strokeWidth={2.5} />
           </button>
         </div>
+
+        {sendError && (
+          <div
+            role="alert"
+            style={{ padding: '6px 14px', fontSize: 12, color: '#ff453a', lineHeight: 1.4 }}
+          >
+            {sendError}
+          </div>
+        )}
 
         {/* Header Fields */}
         <div className="compose-field" style={{ justifyContent: 'space-between' }}>

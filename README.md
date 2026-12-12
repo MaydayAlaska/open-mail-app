@@ -8,6 +8,7 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **Finestra frameless** con controlli finestra macOS e supporto drag-region
 - **Impostazioni** (`Generali`, `Account`, `Indesiderata`, `Font e colori`, `Vista`, `Composizione`, `Firme`, `Regole`, `Privacy`) accessibili dall'icona in basso a sinistra nella sidebar
 - **Configurazione al primo avvio**: l'app parte vuota, senza account né dati di prova. Una procedura guidata (aspetto, account, firma) può essere completata o saltata; la **modalità demo** carica dati di esempio solo per la sessione, senza salvarli. Account e impostazioni vengono conservati tra un avvio e l'altro (`tauri-plugin-store`); da *Generali* si può ripristinare l'app
+- **Posta reale (IMAP/SMTP)** nell'app desktop: l'account viene verificato prima di essere aggiunto, la password è salvata nel portachiavi di sistema (mai nel profilo), gli ultimi 50 messaggi di Inbox, Inviati, Bozze, Cestino, Indesiderata e Archivio sono scaricati all'avvio e a intervalli (*Generali → Verifica la presenza di nuovi messaggi*), l'invio passa dal server SMTP. Limiti attuali: accesso solo con password (per Google, iCloud, Yahoo e AOL serve una *password per app*; Microsoft 365 richiede OAuth2, non ancora supportato), spostamenti/letto/contrassegni restano locali e non vengono scritti sul server, allegati e invio programmato non ancora supportati, nessuna cache su disco dei messaggi
 - **Menu contestuali (click destro)** su messaggi e caselle della sidebar
 - **Finestra Composizione** con barra formattazione attivabile
 

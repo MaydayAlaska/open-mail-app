@@ -1,17 +1,28 @@
 import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { MailAccount } from '../AddAccountModal';
+import type { SyncStatus } from '../../hooks/useMailSync';
 
 interface AccountsTabProps {
   accounts: MailAccount[];
   onOpenAddAccount: () => void;
   onRemoveAccount: (id: string) => void;
+  status?: Record<string, SyncStatus>;
+}
+
+function describeStatus(acc: MailAccount, s?: SyncStatus): string {
+  if (acc.demo) return 'Demo, non connesso';
+  if (!s) return 'Non connesso';
+  if (s.state === 'syncing') return 'Sincronizzazione in corso…';
+  if (s.state === 'error') return `Errore: ${s.message ?? 'sconosciuto'}`;
+  return s.at ? `Connesso, aggiornato alle ${new Date(s.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : 'Connesso';
 }
 
 export const AccountsTab: React.FC<AccountsTabProps> = ({
   accounts,
   onOpenAddAccount,
   onRemoveAccount,
+  status = {},
 }) => {
   const [selectedId, setSelectedId] = useState(accounts[0]?.id ?? '');
   const selected = accounts.find((a) => a.id === selectedId) ?? accounts[0];
@@ -63,7 +74,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
             <div className="settings-account-card">
               <div style={{ fontWeight: 600 }}>{selected.description}</div>
               <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                {selected.email} • Non connesso
+                {selected.email} • {describeStatus(selected, status[selected.id])}
               </div>
             </div>
             <div className="settings-row">

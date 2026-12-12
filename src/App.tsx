@@ -5,6 +5,8 @@ import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES } from './data/demoMail';
 import { loadProfile, Profile } from './utils/storage';
+import { useMailSync } from './hooks/useMailSync';
+import { backendAvailable, forgetPassword, sendMail } from './utils/mailBackend';
 import { usePersistedProfile } from './hooks/usePersistedProfile';
 import { EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
@@ -77,6 +79,13 @@ function MailApp({ initial }: { initial: Profile }) {
     body?: string;
   }>({ open: false });
 
+  const { status: syncStatus, syncNow } = useMailSync({
+    accounts,
+    setMessages,
+    frequency: settings.checkFrequency,
+  });
+  const syncError = Object.values(syncStatus).find((s) => s.state === 'error')?.message;
+
   const { unreadCounts, visibleMessages } = useMailFilter({
     messages,
     activeMailbox,
@@ -136,6 +145,8 @@ function MailApp({ initial }: { initial: Profile }) {
   };
 
   const removeAccount = (id: string) => {
+    const removed = accounts.find((a) => a.id === id);
+    if (removed && !removed.demo && backendAvailable()) void forgetPassword(id).catch(() => {});
     if (!demoMode && accounts.every((a) => a.id === id)) {
       // Rimosso l'ultimo account: si riparte dalla configurazione guidata.
       setSettingsOpen(false);
@@ -159,6 +170,9 @@ function MailApp({ initial }: { initial: Profile }) {
   };
 
   const resetAllData = () => {
+    if (backendAvailable()) {
+      accounts.filter((a) => !a.demo).forEach((a) => void forgetPassword(a.id).catch(() => {}));
+    }
     setAccounts([]);
     setMessages([]);
     setSettings(DEFAULT_SETTINGS);
@@ -176,6 +190,25 @@ function MailApp({ initial }: { initial: Profile }) {
       return;
     }
     setComposeState({ open: true, ...state });
+  };
+
+  /** Restituisce un messaggio d'errore se l'invio non è riuscito, altrimenti null. */
+  const handleSend: React.ComponentProps<typeof ComposeModal>['onSend'] = async (payload) => {
+    const acc = payload.fromAccount;
+    if (!acc.demo) {
+      if (!backendAvailable()) return 'L’invio è disponibile solo nell’app desktop.';
+      if (payload.attachments.length > 0)
+        return 'Gli allegati non sono ancora supportati nell’invio: rimuovili per inviare.';
+      if (payload.scheduledLabel) return 'L’invio programmato non è ancora supportato.';
+      try {
+        await sendMail(payload);
+      } catch (err) {
+        return err instanceof Error ? err.message : String(err);
+      }
+    }
+    sendMessage(payload);
+    setComposeState({ open: false });
+    return null;
   };
 
   const handleReply = (all: boolean) => {
@@ -230,7 +263,10 @@ function MailApp({ initial }: { initial: Profile }) {
           setMessages((prev) =>
             prev.map((m) => (m.mailbox === id ? { ...m, unread: false } : m))
           ),
-        onSync: () => runActivity(`Sincronizzo “${accounts.find((a) => a.id === activeAccountId)?.description ?? 'tutti gli account'}”`, 4),
+        onSync: () => {
+          runActivity(`Sincronizzo “${accounts.find((a) => a.id === activeAccountId)?.description ?? 'tutti gli account'}”`, 4);
+          syncNow(activeAccountId);
+        },
         onExport: () => runActivity('Esporto casella di posta…', 4),
         onEmptyJunk: () => {
           runActivity('Elimino posta indesiderata…', 2);
@@ -310,6 +346,8 @@ function MailApp({ initial }: { initial: Profile }) {
             onToggleFilter={() => setFilterUnread((v) => !v)}
             onOpenSettings={() => setSettingsOpen(true)}
             hasAccounts={accounts.length > 0}
+            syncError={syncError}
+            onRetrySync={() => syncNow()}
             onAddAccount={() => setAddAccountOpen(true)}
             onOpenCompose={() => openCompose()}
             onSelectMessage={selectMessage}
@@ -358,10 +396,7 @@ function MailApp({ initial }: { initial: Profile }) {
             setSettingsOpen(true);
           }}
           onClose={() => setComposeState({ open: false })}
-          onSend={(payload) => {
-            sendMessage(payload);
-            setComposeState({ open: false });
-          }}
+          onSend={handleSend}
         />
       )}
 
@@ -374,6 +409,7 @@ function MailApp({ initial }: { initial: Profile }) {
           onOpenAddAccount={() => setAddAccountOpen(true)}
           onRemoveAccount={removeAccount}
           onResetData={resetAllData}
+          syncStatus={syncStatus}
           onClose={() => {
             setSettingsOpen(false);
             setSettingsTab('generali');

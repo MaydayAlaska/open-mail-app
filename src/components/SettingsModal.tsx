@@ -17,6 +17,7 @@ import { IconPack } from './SidebarIcon';
 import { MailboxId } from '../types';
 import { McpServerConfig } from '../utils/mcpClient';
 import { GeneralTab } from './settings/GeneralTab';
+import type { SyncStatus } from '../hooks/useMailSync';
 import { AccountsTab } from './settings/AccountsTab';
 import { SignaturesTab } from './settings/SignaturesTab';
 import { McpTab } from './settings/McpTab';
@@ -95,6 +96,7 @@ interface SettingsModalProps {
   onOpenAddAccount: () => void;
   onRemoveAccount: (id: string) => void;
   onResetData: () => void;
+  syncStatus?: Record<string, SyncStatus>;
   onClose: () => void;
 }
 
@@ -106,6 +108,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenAddAccount,
   onRemoveAccount,
   onResetData,
+  syncStatus,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>(initialTab);
@@ -144,6 +147,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               accounts={accounts}
               onOpenAddAccount={onOpenAddAccount}
               onRemoveAccount={onRemoveAccount}
+              status={syncStatus}
             />
           )}
           {activeTab === 'vista' && <ViewerTab settings={settings} onChange={onChange} />}
