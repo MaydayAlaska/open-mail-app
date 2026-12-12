@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
-import { DEFAULT_SETTINGS } from './data/defaults';
+import { loadProfile, Profile } from './utils/storage';
+import { usePersistedProfile } from './hooks/usePersistedProfile';
 import { EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
 import { SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
@@ -32,13 +33,15 @@ const handleWindowControl = (action: 'close' | 'minimize' | 'maximize') => {
   }
 };
 
-export function App() {
+function MailApp({ initial }: { initial: Profile }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<PrefTab>('generali');
   const [addAccountOpen, setAddAccountOpen] = useState(false);
-  const [accounts, setAccounts] = useState<MailAccount[]>([]);
+  const [accounts, setAccounts] = useState<MailAccount[]>(initial.accounts);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
-  const [settings, setSettings] = useState<MailSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<MailSettings>(initial.settings);
+  const [onboardingCompleted] = useState(initial.onboardingCompleted);
+  usePersistedProfile({ accounts, settings, onboardingCompleted });
 
   const theme = useTheme(settings.theme);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -302,6 +305,16 @@ export function App() {
       )}
     </div>
   );
+}
+
+/** Carica il profilo salvato prima di montare l'interfaccia. */
+export function App() {
+  const [initial, setInitial] = useState<Profile | null>(null);
+  useEffect(() => {
+    loadProfile().then(setInitial);
+  }, []);
+  if (!initial) return <div className="mail-shell" />;
+  return <MailApp initial={initial} />;
 }
 
 export default App;
