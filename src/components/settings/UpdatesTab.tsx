@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { APP_VERSION, MailSettings } from '../SettingsModal';
 import { findUpdate, GithubRelease } from '../../utils/updates';
+import { backendAvailable, openLink } from '../../utils/mailBackend';
 
 const GITHUB_RELEASES_API =
   'https://api.github.com/repos/MaydayAlaska/open-mail-app/releases';
@@ -59,7 +60,7 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange }) =>
           checked={settings.includeBetaUpdates}
           onChange={(e) => onChange({ ...settings, includeBetaUpdates: e.target.checked })}
         />
-        <span>Scarica e installa anche versioni Beta (es. 0.0.x b)</span>
+        <span>Segnala anche le versioni Beta (es. 0.0.6b)</span>
       </label>
 
       <div className="settings-row">
@@ -77,6 +78,15 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange }) =>
             target="_blank"
             rel="noreferrer"
             style={{ color: 'var(--accent)', fontSize: 12.5, fontWeight: 500 }}
+            onClick={(e) => {
+              // Nell'app il collegamento va aperto dal browser di sistema.
+              if (!backendAvailable()) return;
+              e.preventDefault();
+              const url = otaStatus.url!;
+              openLink(url).catch(() =>
+                setOtaStatus((s) => ({ ...s, message: `Non riesco ad aprire il browser. Scarica da ${url}` }))
+              );
+            }}
           >
             Scarica release →
           </a>

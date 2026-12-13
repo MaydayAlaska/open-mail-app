@@ -1674,9 +1674,9 @@
     "semantic_hash": ""
   },
   "src/components/settings/UpdatesTab.tsx": {
-    "mtime": 1796946548.4583166,
-    "seen": 1796946553.9608257,
-    "ast_hash": "88abbd34e8229e63665b9b61ce47a32f",
+    "mtime": 1797205254.68168,
+    "seen": 1797205318.9726584,
+    "ast_hash": "bd218ffe3e5cf67acd1089af868f3386",
     "semantic_hash": ""
   },
   "src/hooks/useMailActions.ts": {
