@@ -42,7 +42,7 @@ import { usePersistedProfile } from './hooks/usePersistedProfile';
 import { Attachment, EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
 import { SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
-import { ContextMenu, ContextMenuEntry } from './components/ContextMenu';
+import { ContextMenu, ContextMenuEntry, FLAG_COLORS } from './components/ContextMenu';
 import { SearchToken } from './components/SearchBar';
 import { AddAccountModal, MailAccount } from './components/AddAccountModal';
 import { Sidebar } from './components/Sidebar';
@@ -56,7 +56,12 @@ import { fullDate, isToday } from './utils/dates';
 import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
+  at as atHour,
 } from './utils/contextMenuBuilders';
+import { MENUS, MenuNode } from './data/menus';
+import { Commands, fillMenus, menuShortcuts } from './utils/menu';
+import { useHoverMenu, useNativeMenu } from './hooks/useMenuBar';
+import { MenuBar } from './components/MenuBar';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -700,6 +705,36 @@ function MailApp({ initial }: { initial: Profile }) {
     });
   };
 
+  const renameFolder = (acc: MailAccount, folder: { name: string; path: string }) =>
+    setPrompt({
+      title: `Rinomina “${folder.path}”`,
+      input: folder.path.split('/').pop() ?? '',
+      confirmLabel: 'Rinomina',
+      onConfirm: (name) => {
+        setActiveMailbox('inbox');
+        runFolderOp(acc, { op: 'rename', folder: folder.name, name });
+      },
+    });
+
+  const deleteFolder = (acc: MailAccount, folder: { name: string; path: string }) =>
+    setPrompt({
+      title: `Eliminare “${folder.path}”?`,
+      message: 'La casella e i messaggi che contiene verranno eliminati definitivamente dal server.',
+      confirmLabel: 'Elimina',
+      onConfirm: () => {
+        setActiveMailbox('inbox');
+        runFolderOp(acc, { op: 'delete', folder: folder.name });
+      },
+    });
+
+  const newSmartMailbox = () =>
+    setSmartDraft({
+      id: `${Date.now()}`,
+      name: '',
+      match: 'all',
+      conditions: [{ field: 'from', value: '' }],
+    });
+
   const confirmEmpty = (box: 'junk' | 'trash', accountId: string | null) => {
     const doomed = messages.filter(
       (m) => m.mailbox === box && (!accountId || m.accountId === accountId)
@@ -885,33 +920,8 @@ function MailApp({ initial }: { initial: Profile }) {
         onOpenSettings: () => setSettingsOpen(true),
         onOpenAddAccount: () => setAddAccountOpen(true),
         onNewFolder: acc && (() => newFolder(acc.id)),
-        onRenameFolder:
-          acc && folder
-            ? () =>
-                setPrompt({
-                  title: `Rinomina “${folder.path}”`,
-                  input: folder.path.split('/').pop() ?? '',
-                  confirmLabel: 'Rinomina',
-                  onConfirm: (name) => {
-                    setActiveMailbox('inbox');
-                    runFolderOp(acc, { op: 'rename', folder: folder.name, name });
-                  },
-                })
-            : undefined,
-        onDeleteFolder:
-          acc && folder
-            ? () =>
-                setPrompt({
-                  title: `Eliminare “${folder.path}”?`,
-                  message:
-                    'La casella e i messaggi che contiene verranno eliminati definitivamente dal server.',
-                  confirmLabel: 'Elimina',
-                  onConfirm: () => {
-                    setActiveMailbox('inbox');
-                    runFolderOp(acc, { op: 'delete', folder: folder.name });
-                  },
-                })
-            : undefined,
+        onRenameFolder: acc && folder ? () => renameFolder(acc, folder) : undefined,
+        onDeleteFolder: acc && folder ? () => deleteFolder(acc, folder) : undefined,
       }),
     });
   };
@@ -925,22 +935,197 @@ function MailApp({ initial }: { initial: Profile }) {
     if (selectedMessage) run(selectedMessage);
   };
 
+  // Comandi dei menu: quelli assenti o falsi appaiono in grigio.
+  const composing = composeState.open;
+  const msg = composing ? null : selectedMessage;
+  const actionAccount = realAccount(activeAccountId ?? undefined) ?? accounts.find((a) => !a.demo);
+  const folderAccount = accounts.find(
+    (a) => !a.demo && folders[a.id]?.some((f) => f.mailbox === activeMailbox && !f.kind)
+  );
+  const ownFolder = folderAccount && folders[folderAccount.id].find((f) => f.mailbox === activeMailbox);
+  const favorites = MAILBOXES.filter((b) => b.section !== 'smart');
+  const boxOrder: MailboxId[] = [
+    ...MAILBOXES.map((b) => b.id),
+    ...allFolders.filter((f) => !f.kind).map((f) => f.mailbox),
+  ];
+  const goTo = (box: MailboxId) => {
+    setActiveMailbox(box);
+    setActiveAccountId(null);
+  };
+  const stepBox = (by: number) =>
+    goTo(boxOrder[(boxOrder.indexOf(activeMailbox) + by + boxOrder.length) % boxOrder.length]);
+  const compose = (name: string) => () =>
+    window.dispatchEvent(new CustomEvent('mail-compose', { detail: name }));
+  const exec = (name: string, value?: string) => () => void document.execCommand(name, false, value);
+  const pasteText = (quote: boolean) => () => {
+    void navigator.clipboard.readText().then(
+      (text) => {
+        if (quote) document.execCommand('indent');
+        document.execCommand('insertText', false, text);
+      },
+      () => setActionError('Il sistema non permette di leggere gli appunti: usa Ctrl+V.')
+    );
+  };
+  const openSettings = (tab: PrefTab) => () => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  };
+  const toggleFullscreen = () => {
+    const win = getCurrentWindow();
+    void win.isFullscreen().then((on) => win.setFullscreen(!on));
+  };
+
+  const commands: Commands = {
+    about: openSettings('aggiornamenti'),
+    releaseNotes: openSettings('aggiornamenti'),
+    settings: openSettings('generali'),
+    accounts: openSettings('account'),
+    addAccount: () => setAddAccountOpen(true),
+    minimize: () => handleWindowControl('minimize'),
+    maximize: () => handleWindowControl('maximize'),
+    quit: () => handleWindowControl('close'),
+    close: composing ? compose('close') : () => handleWindowControl('close'),
+    fullscreen: backendAvailable() && toggleFullscreen,
+
+    compose: () => openCompose(),
+    saveDraft: composing && compose('saveDraft'),
+    send: composing && compose('send'),
+    attach: composing && compose('attach'),
+    showCc: composing && compose('showCc'),
+    showBcc: composing && compose('showBcc'),
+    showReplyTo: composing && compose('showReplyTo'),
+    showPriority: composing && compose('showPriority'),
+
+    saveAs: msg?.folder && realAccount(msg.accountId) && (() => saveEml(msg)),
+    saveAttachments: msg?.attachments?.length &&
+      (() => msg.attachments?.forEach((_, i) => handleAttachment(msg, i, true))),
+    quickLook: msg?.attachments?.length && (() => handleAttachment(msg, 0, false)),
+    import: actionAccount && (() => importInto(actionAccount, activeMailbox)),
+    exportPdf: msg && (() => window.print()),
+    print: msg && (() => window.print()),
+
+    undo: exec('undo'),
+    redo: exec('redo'),
+    cut: exec('cut'),
+    copy: exec('copy'),
+    paste: pasteText(false),
+    pasteQuote: composing && pasteText(true),
+    selectAll: exec('selectAll'),
+    delete: msg && (() => moveRow(msg, 'trash')),
+    unlink: composing && exec('unlink'),
+    search: !composing &&
+      (() => document.querySelector<HTMLInputElement>('.search-box input')?.focus()),
+
+    filterUnread: () => setFilterUnread((v) => !v),
+    sortDate: () => {},
+    ascending: () => setSettings((s) => ({ ...s, newestOnTop: false })),
+    descending: () => setSettings((s) => ({ ...s, newestOnTop: true })),
+    threaded: () => setSettings((s) => ({ ...s, threaded: !s.threaded })),
+    sidebar: () => setSidebarOpen((v) => !v),
+    richText: () =>
+      setSettings((s) => ({ ...s, composeFormat: s.composeFormat === 'plain' ? 'rtf' : 'plain' })),
+
+    sync: () => syncNow(),
+    markAllRead: () => setRead(visibleMessages.filter((m) => m.unread), true),
+    emptyTrash: () => confirmEmpty('trash', activeAccountId),
+    emptyJunk: () => confirmEmpty('junk', activeAccountId),
+    newFolder: actionAccount && (() => newFolder(actionAccount.id)),
+    newSmart: newSmartMailbox,
+    editSmart: activeSmart && (() => setSmartDraft(activeSmart)),
+    duplicateSmart: activeSmart &&
+      (() =>
+        setSettings((s) => ({
+          ...s,
+          smartMailboxes: [
+            ...s.smartMailboxes,
+            { ...activeSmart, id: `${Date.now()}`, name: `${activeSmart.name} copia` },
+          ],
+        }))),
+    renameFolder: folderAccount && ownFolder && (() => renameFolder(folderAccount, ownFolder)),
+    deleteFolder: folderAccount && ownFolder && (() => deleteFolder(folderAccount, ownFolder)),
+    exportBox: visibleMessages.length > 0 &&
+      (() => void exportBox(visibleMessages, activeMailboxTitle)),
+    prevBox: () => stepBox(-1),
+    nextBox: () => stepBox(1),
+
+    reply: msg && (() => handleReply(false)),
+    replyAll: msg && (() => handleReply(true)),
+    forward: msg && handleForward,
+    remindHour: msg && (() => remind(msg, Date.now() + 3_600_000)),
+    remindTonight: msg && atHour(0, 21) > Date.now() && (() => remind(msg, atHour(0, 21))),
+    remindTomorrow: msg && (() => remind(msg, atHour(1, 8))),
+    remindClear: msg && settings.reminders[reminderKey(msg)] && (() => remind(msg, null)),
+    toggleRead: msg && (() => toggleUnread(msg)),
+    junk: msg && (() => moveRow(msg, 'junk')),
+    mute: msg && (() => toggleMuted(msg)),
+    flagClear: msg?.flagged && (() => setFlagColor(msg, null)),
+    flagToggle: msg && (() => toggleFlag(msg)),
+    archive: msg && (() => moveRow(msg, 'archive')),
+    applyRules: msg && (() => void organize([msg], false)),
+    addContact: msg &&
+      (() =>
+        setSettings((s) =>
+          s.contacts.some((c) => addressKey(c.email) === addressKey(msg.fromEmail))
+            ? s
+            : { ...s, contacts: [...s.contacts, { name: msg.fromName, email: msg.fromEmail }] }
+        )),
+
+    bulletList: composing && exec('insertUnorderedList'),
+    numberList: composing && exec('insertOrderedList'),
+    indent: composing && exec('indent'),
+    outdent: composing && exec('outdent'),
+    bold: composing && exec('bold'),
+    italic: composing && exec('italic'),
+    underline: composing && exec('underline'),
+    removeFormat: composing && exec('removeFormat'),
+    alignLeft: composing && exec('justifyLeft'),
+    alignCenter: composing && exec('justifyCenter'),
+    alignJustify: composing && exec('justifyFull'),
+    alignRight: composing && exec('justifyRight'),
+  };
+
+  ['Arancio', 'Rosso', 'Viola', 'Blu', 'Giallo', 'Verde', 'Grigio'].forEach((name, i) => {
+    commands[`flag${name}`] = msg && (() => setFlagColor(msg, FLAG_COLORS[i].hex));
+  });
+  const menuLabels: Record<string, string> = {};
+  favorites.slice(0, 9).forEach((box, i) => {
+    menuLabels[`goto${i + 1}`] = box.label;
+    menuLabels[`moveto${i + 1}`] = box.label;
+    commands[`goto${i + 1}`] = () => goTo(box.id);
+    commands[`moveto${i + 1}`] = msg && (() => moveRow(msg, box.id));
+  });
+
+  // «Sposta in» e «Copia in» elencano le caselle dell'account del messaggio.
+  const targets = folders[msg?.accountId ?? ''] ?? [];
+  const targetItems = (prefix: 'moveTo' | 'copyTo'): MenuNode[] =>
+    targets.map((folder) => {
+      const id = `${prefix}:${folder.mailbox}`;
+      commands[id] = msg &&
+        (() => (prefix === 'moveTo' ? moveRow(msg, folder.mailbox) : copyMessage(msg, folder.mailbox)));
+      return { label: folder.path, id };
+    });
+  const menus = fillMenus(MENUS, { moveTo: targetItems('moveTo'), copyTo: targetItems('copyTo') }, menuLabels);
+
+  const checked = new Set(
+    [
+      sidebarOpen && 'sidebar',
+      filterUnread && 'filterUnread',
+      settings.threaded && 'threaded',
+      'sortDate',
+      settings.newestOnTop ? 'descending' : 'ascending',
+      settings.composeFormat !== 'plain' && 'richText',
+    ].filter((id): id is string => Boolean(id))
+  );
+
+  const menuMode = onboardingCompleted ? settings.menuBar : 'hover';
+  const hoverMenu = useHoverMenu(onboardingCompleted && menuMode === 'hover');
+  useNativeMenu(menuMode, menus, commands, checked);
+
   useShortcuts(
     {
-      'ctrl+n': () => openCompose(),
-      'ctrl+r': () => handleReply(false),
-      'ctrl+shift+r': () => handleReply(true),
-      'ctrl+shift+f': handleForward,
-      delete: onSelected((m) => moveRow(m, 'trash')),
-      backspace: onSelected((m) => moveRow(m, 'trash')),
-      'ctrl+shift+a': onSelected((m) => moveRow(m, 'archive')),
-      'ctrl+shift+j': onSelected((m) => moveRow(m, 'junk')),
-      'ctrl+shift+u': onSelected(toggleUnread),
-      'ctrl+shift+l': onSelected(toggleFlag),
-      'ctrl+shift+n': () => syncNow(),
-      'ctrl+p': onSelected(() => window.print()),
-      'ctrl+,': () => setSettingsOpen(true),
-      'ctrl+f': () => document.querySelector<HTMLInputElement>('.search-box input')?.focus(),
+      ...menuShortcuts(MENUS, commands),
+      delete: () => commands.delete && commands.delete(),
+      backspace: () => commands.delete && commands.delete(),
       arrowdown: () => step(1),
       arrowup: () => step(-1),
     },
@@ -974,7 +1159,25 @@ function MailApp({ initial }: { initial: Profile }) {
   }
 
   return (
-    <div className="mail-shell" data-theme={theme}>
+    <div
+      className={`mail-shell ${
+        hoverMenu.view ? `menu-${hoverMenu.view.kind} ${hoverMenu.view.shown ? 'menu-in' : ''}` : ''
+      }`}
+      style={
+        hoverMenu.view ? ({ '--menu-base': hoverMenu.view.base } as React.CSSProperties) : undefined
+      }
+      data-theme={theme}
+    >
+      {hoverMenu.view && (
+        <MenuBar
+          menus={menus}
+          commands={commands}
+          checked={checked}
+          openMenu={hoverMenu.openMenu}
+          onOpenMenu={hoverMenu.setOpenMenu}
+          onClose={hoverMenu.hide}
+        />
+      )}
       {demoMode && (
         <div className="demo-badge">
           Modalità demo
@@ -1005,14 +1208,7 @@ function MailApp({ initial }: { initial: Profile }) {
           onNewFolder={newFolder}
           outboxCount={outbox.messages.length}
           smartMailboxes={settings.smartMailboxes}
-          onNewSmartMailbox={() =>
-            setSmartDraft({
-              id: `${Date.now()}`,
-              name: '',
-              match: 'all',
-              conditions: [{ field: 'from', value: '' }],
-            })
-          }
+          onNewSmartMailbox={newSmartMailbox}
           onRunActivity={runActivity}
         />
       )}

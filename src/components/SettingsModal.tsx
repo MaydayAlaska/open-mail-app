@@ -63,6 +63,7 @@ export interface MailSettings {
   linkPreviews: boolean;
   theme: 'system' | 'dark' | 'light';
   windowControlsStyle: 'apple' | 'standard';
+  menuBar: 'hover' | 'system';
   iconPack: IconPack;
   customIcons: Partial<Record<MailboxId, string>>;
   customFontName?: string;
@@ -74,7 +75,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.5b';
+export const APP_VERSION = '0.0.6b';
 
 export type PrefTab =
   | 'generali'

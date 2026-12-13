@@ -25,7 +25,7 @@ interface MessageMenuHandlers {
   onSaveEml?: (msg: EmailMessage) => void;
 }
 
-const at = (days: number, hour: number) => {
+export const at = (days: number, hour: number) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
   d.setHours(hour, 0, 0, 0);

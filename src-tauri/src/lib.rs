@@ -284,6 +284,58 @@ async fn mail_forget_password(state: State<'_, MailState>, account_id: String) -
         .map_err(|e| e.to_string())?
 }
 
+/// Toglie la barra dei menu di sistema quando si passa a quella nella finestra.
+#[tauri::command]
+fn remove_app_menu(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(not(target_os = "macos"))]
+    app.remove_menu().map_err(|err| err.to_string())?;
+    #[cfg(target_os = "macos")]
+    let _ = app;
+    Ok(())
+}
+
+/// Con XWayland l'app sa dove si trova la finestra, e quindi se sopra c'è posto per la barra
+/// a comparsa; con Wayland non può saperlo.
+#[cfg(target_os = "linux")]
+fn prefer_movable_window() {
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|home| std::path::Path::new(&home).join(".local/share")));
+    let system_menu = data
+        .and_then(|dir| std::fs::read(dir.join("com.loris.mail-linux/profile.json")).ok())
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .is_some_and(|profile| profile["profile"]["settings"]["menuBar"] == "system");
+    if !system_menu {
+        gtk::gdk::set_allowed_backends("x11,wayland");
+    }
+}
+
+/// La barra a comparsa vive in una striscia invisibile sopra la finestra, così per mostrarla
+/// non si sposta né si ridimensiona nulla. Il sistema non la conta come parte della finestra
+/// (affiancamento, ingrandimento) e, finché la barra è chiusa, i clic la attraversano.
+/// `height` è in pixel fisici; restituisce se la striscia è attiva.
+#[tauri::command]
+fn menu_strip(window: tauri::WebviewWindow, height: f64, open: bool) -> Result<bool, String> {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+        let frame = window.gtk_window().map_err(|err| err.to_string())?;
+        let Some(surface) = frame.window() else { return Ok(false) };
+        // Ingrandita o a tutto schermo non c'è un «sopra»: niente striscia.
+        let full = frame.is_maximized() || surface.state().contains(gtk::gdk::WindowState::FULLSCREEN);
+        let strip = if full { 0 } else { (height / f64::from(frame.scale_factor())).round() as i32 };
+        surface.set_shadow_width(0, 0, strip, 0);
+        let below = gtk::cairo::Region::create_rectangle(&gtk::cairo::RectangleInt::new(0, strip, 32767, 32767));
+        frame.input_shape_combine_region((strip > 0 && !open).then_some(&below));
+        Ok(strip > 0)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, height, open);
+        Ok(false)
+    }
+}
+
 #[tauri::command]
 fn mail_store_warning(state: State<'_, MailState>) -> Option<String> {
     state.warning.clone()
@@ -692,6 +744,9 @@ fn mail_watch(app: AppHandle, state: State<'_, MailState>, account: AccountRef) 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    prefer_movable_window();
+
     tauri::Builder::default()
         // Va registrato per primo: un secondo avvio passa i suoi argomenti a questo.
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
@@ -735,6 +790,8 @@ pub fn run() {
             mail_store_password,
             mail_forget_password,
             mail_store_warning,
+            remove_app_menu,
+            menu_strip,
             contacts_load,
             contacts_save,
             mail_load,

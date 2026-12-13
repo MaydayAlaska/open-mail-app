@@ -71,7 +71,9 @@ body,
 /* App Shell */
 .mail-shell {
   display: flex;
-  height: 100vh;
+  /* --strip: la striscia invisibile dove si apre la barra dei menu. */
+  margin-top: var(--strip, 0px);
+  height: calc(100vh - var(--strip, 0px));
   width: 100vw;
   background: var(--bg-window);
   color: var(--text-primary);
@@ -564,7 +566,8 @@ body,
 /* Compose Modal (ComposeWindow.toolbar) */
 .compose-overlay {
   position: fixed;
-  inset: 0;
+  inset: var(--strip, 0px) 0 0 0;
+  border-radius: 14px;
   background: rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
@@ -2124,4 +2127,151 @@ body,
   display: flex;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* Barra dei menu a comparsa */
+/* Parte veloce e rallenta verso la fine. */
+:root {
+  --menu-motion: 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* La finestra è cresciuta verso l'alto: l'interfaccia resta ancorata in basso, ferma,
+   e il bordo superiore (con gli angoli tondi) sale fino in cima. */
+.mail-shell.menu-grow {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  margin-top: 0;
+  height: var(--menu-base);
+  transition: height var(--menu-motion), padding-top var(--menu-motion);
+}
+
+.mail-shell.menu-grow.menu-in {
+  height: 100vh;
+  padding-top: 30px;
+}
+
+.mail-shell.menu-grow .compose-overlay {
+  top: calc(100vh - var(--menu-base));
+}
+
+/* Senza spazio sopra, è l'interfaccia a scendere. */
+.mail-shell.menu-push {
+  position: relative;
+  transition: padding-top var(--menu-motion);
+}
+
+.mail-shell.menu-push.menu-in {
+  padding-top: 30px;
+}
+
+.mail-shell.menu-push .compose-overlay {
+  transition: top var(--menu-motion);
+}
+
+.mail-shell.menu-push.menu-in .compose-overlay {
+  top: calc(var(--strip, 0px) + 30px);
+}
+
+/* Dentro la cornice della finestra, così ne segue gli angoli arrotondati. */
+.menubar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  overflow: hidden;
+  border-radius: 13px 13px 0 0;
+  transition: height var(--menu-motion);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 10px;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+}
+
+.menubar-title {
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  padding: 3px 10px;
+  margin-bottom: 4px;
+  cursor: default;
+}
+
+.menu-in .menubar {
+  height: 30px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail-shell.menu-grow,
+  .mail-shell.menu-push,
+  .menubar {
+    transition: none;
+  }
+}
+
+.menubar-title:first-of-type {
+  font-weight: 600;
+}
+
+.menubar-title:hover,
+.menubar-title.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.menubar-panel {
+  z-index: 201;
+  overflow-y: auto;
+}
+
+/* Il pannello ha il fondo pieno: il testo sotto non deve trasparire. */
+.ctx-menu.menubar-panel {
+  background: var(--bg-window);
+  flex-wrap: nowrap;
+}
+
+.menubar-panel > * {
+  flex-shrink: 0;
+}
+
+.menubar-panel .ctx-item {
+  cursor: default;
+  white-space: nowrap;
+  padding: 4px 10px 4px 4px;
+}
+
+.menubar-panel .ctx-item.open {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.menubar-panel .ctx-item:disabled,
+.menubar-panel .ctx-item:disabled:hover {
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 0.55;
+}
+
+.menubar-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.menubar-check {
+  display: inline-flex;
+  width: 14px;
+}
+
+.menubar-key {
+  opacity: 0.6;
+  padding-left: 16px;
+  font-size: 11.5px;
 }

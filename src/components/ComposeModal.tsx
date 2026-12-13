@@ -373,6 +373,24 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     setOpenPopover(null);
   };
 
+  // Le voci dei menu che agiscono su questa finestra.
+  const menuCommands = useRef<Record<string, () => void>>({});
+  menuCommands.current = {
+    send: () => void triggerSend(),
+    saveDraft: () => void storeDraft(),
+    close: requestClose,
+    attach: () => fileInputRef.current?.click(),
+    showCc: () => setShowCc((v) => !v),
+    showBcc: () => setShowBcc((v) => !v),
+    showReplyTo: () => setShowReplyTo((v) => !v),
+    showPriority: () => setShowPriority((v) => !v),
+  };
+  useEffect(() => {
+    const onCommand = (e: Event) => menuCommands.current[(e as CustomEvent<string>).detail]?.();
+    window.addEventListener('mail-compose', onCommand);
+    return () => window.removeEventListener('mail-compose', onCommand);
+  }, []);
+
   return (
     <div className="compose-overlay compose-overlay-passthrough">
       <div

@@ -81,6 +81,17 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         />
       </div>
       <div className="settings-row">
+        <span className="settings-label">Barra dei menu:</span>
+        <MacSelect
+          value={settings.menuBar}
+          onChange={(v) => update('menuBar', v as 'hover' | 'system')}
+          options={[
+            { value: 'hover', label: 'A comparsa, dal bordo superiore' },
+            { value: 'system', label: 'Di sistema, sempre visibile' },
+          ]}
+        />
+      </div>
+      <div className="settings-row">
         <span className="settings-label">Set di icone:</span>
         <MacSelect
           value={settings.iconPack}
