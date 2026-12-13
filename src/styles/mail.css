@@ -2132,7 +2132,7 @@ body,
 /* Barra dei menu a comparsa */
 /* Parte veloce e rallenta verso la fine. */
 :root {
-  --menu-motion: 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  --menu-motion: 0.85s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* La finestra è cresciuta verso l'alto: l'interfaccia resta ancorata in basso, ferma,

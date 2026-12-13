@@ -1974,9 +1974,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useMenuBar.ts": {
-    "mtime": 1797204765.7830892,
-    "seen": 1797204999.9773257,
-    "ast_hash": "68ad021f60bba57ddef979d31460c734",
+    "mtime": 1797205558.244387,
+    "seen": 1797205598.3789725,
+    "ast_hash": "fc87430115fcfac58c982af54f8c52b5",
     "semantic_hash": ""
   },
   "src/utils/menu.ts": {

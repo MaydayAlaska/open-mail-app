@@ -7,7 +7,7 @@ export type MenuBarMode = 'hover' | 'system';
 /** Altezza della barra, in pixel della pagina. */
 const BAR = 30;
 /** Quanto dura l'animazione: la stessa di `--menu-motion` nel CSS. */
-const MOTION_MS = 450;
+const MOTION_MS = 850;
 
 const inTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
