@@ -1,0 +1,66 @@
+name: Remove replaced betas
+
+# Only one beta is kept. Publishing a release removes, with their tags:
+#  - for a beta vX.Y.Zb: every older beta;
+#  - for a stable vX.Y.Z: every beta up to and including X.Y.Z.
+# It runs on publish, so the old beta stays downloadable until the new one is out.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-cleanup
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete replaced betas and their tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Passed through the environment, never interpolated into the script.
+          TAG: ${{ github.event.release.tag_name }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pattern='^v([0-9]+\.[0-9]+\.[0-9]+)(b?)$'
+          [[ "$TAG" =~ $pattern ]] || { echo "Tag $TAG is not a version: nothing to do"; exit 0; }
+          version=${BASH_REMATCH[1]}
+          beta=${BASH_REMATCH[2]}
+
+          # True when the given tag is a beta replaced by the one just published.
+          replaced() {
+            [[ "$1" != "$TAG" && "$1" =~ $pattern && -n "${BASH_REMATCH[2]}" ]] || return 1
+            local other=${BASH_REMATCH[1]}
+            if [[ "$other" == "$version" ]]; then
+              [[ -z "$beta" ]]
+            else
+              [[ "$(printf '%s\n' "$other" "$version" | sort -V | head -n 1)" == "$other" ]]
+            fi
+          }
+
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | "\(.id) \(.tag_name)"')
+          while read -r id tag; do
+            [[ -n "$id" && "$id" != "$RELEASE_ID" ]] || continue
+            # The second test catches a leftover draft of the tag just published.
+            if replaced "$tag" || [[ "$tag" == "$TAG" ]]; then
+              echo "Deleting release $tag ($id)"
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            fi
+          done <<< "$releases"
+
+          refs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref')
+          while read -r ref; do
+            tag=${ref#refs/tags/}
+            if replaced "$tag"; then
+              echo "Deleting tag $tag"
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/$ref"
+            fi
+          done <<< "$refs"

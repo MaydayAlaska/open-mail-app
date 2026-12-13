@@ -1,5 +1,8 @@
 name: Release Open Mail App
 
+# Tags: vX.Y.Zb is a beta, vX.Y.Z is stable.
+# Publishing the draft removes the betas it replaces (release-cleanup.yml).
+
 on:
   push:
     tags:
@@ -33,8 +36,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.-]*$ ]]; then
-            echo "Invalid tag: $TAG" >&2
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+b?$ ]]; then
+            echo "Invalid tag: $TAG (expected vX.Y.Zb for a beta, vX.Y.Z for stable)" >&2
             exit 1
           fi
           # The release is built from the tag, so the tag must already exist.
@@ -51,7 +54,7 @@ jobs:
             --jq '.[] | select(.draft and .tag_name == env.TAG) | .id' | head -n 1)
           if [[ -z "$id" ]]; then
             prerelease=false
-            [[ "$TAG" == *b* ]] && prerelease=true
+            [[ "$TAG" == *b ]] && prerelease=true
             id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
               -f tag_name="$TAG" \
               -f name="Open Mail App $TAG" \
