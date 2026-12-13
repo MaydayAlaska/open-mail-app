@@ -1,6 +1,6 @@
 import { ContextMenuEntry } from '../components/ContextMenu';
 import { MAILBOXES } from '../data/mailboxes';
-import { EmailMessage, MailboxId } from '../types';
+import { EmailMessage, MailboxId, MailFolder } from '../types';
 
 interface MessageMenuHandlers {
   onOpen: (msg: EmailMessage) => void;
@@ -12,16 +12,44 @@ interface MessageMenuHandlers {
   onMove: (msg: EmailMessage, target: MailboxId, activityLabel: string) => void;
   onCopy: (msg: EmailMessage, target: MailboxId) => void;
   onApplyRules: () => void;
+  onEditDraft: (msg: EmailMessage) => void;
+  /** `null` toglie il promemoria. */
+  onRemind: (msg: EmailMessage, at: number | null) => void;
+  hasReminder: boolean;
+  onToggleVip: (msg: EmailMessage) => void;
+  isVip: boolean;
+  onToggleBlocked: (msg: EmailMessage) => void;
+  isBlocked: boolean;
+  onPrint: (msg: EmailMessage) => void;
+  /** Presente solo per i messaggi che stanno su un server o nell'archivio locale. */
+  onSaveEml?: (msg: EmailMessage) => void;
 }
+
+const at = (days: number, hour: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, 0, 0, 0);
+  return d.getTime();
+};
 
 export function buildMessageContextMenu(
   msg: EmailMessage,
-  h: MessageMenuHandlers
+  h: MessageMenuHandlers,
+  folders: MailFolder[] = []
 ): ContextMenuEntry[] {
-  const moveTargets: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
+  const standard: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
+  const moveTargets = [
+    ...standard.map((id) => ({ id, label: MAILBOXES.find((b) => b.id === id)?.label ?? id })),
+    ...folders
+      .filter((f) => !f.kind && f.selectable)
+      .map((f) => ({ id: f.mailbox, label: f.path })),
+  ].filter((t) => t.id !== msg.mailbox);
 
   return [
     { label: 'Apri', onClick: () => h.onOpen(msg) },
+    ...(msg.mailbox === 'drafts' && msg.folder
+      ? [{ label: 'Modifica bozza', onClick: () => h.onEditDraft(msg) }]
+      : []),
     { label: 'Rispondi', onClick: () => h.onReply(false) },
     { label: 'Rispondi a tutti', onClick: () => h.onReply(true) },
     { label: 'Inoltra', onClick: h.onForward },
@@ -30,11 +58,24 @@ export function buildMessageContextMenu(
     {
       label: 'Ricordamelo',
       submenu: [
-        { label: 'Tra un’ora', onClick: () => {} },
-        { label: 'Stasera', onClick: () => {} },
-        { label: 'Domani', onClick: () => {} },
-        { label: 'Più tardi…', onClick: () => {} },
+        { label: 'Tra un’ora', onClick: () => h.onRemind(msg, Date.now() + 3_600_000) },
+        ...(at(0, 21) > Date.now()
+          ? [{ label: 'Stasera', onClick: () => h.onRemind(msg, at(0, 21)) }]
+          : []),
+        { label: 'Domani', onClick: () => h.onRemind(msg, at(1, 8)) },
+        { label: 'Tra una settimana', onClick: () => h.onRemind(msg, at(7, 8)) },
+        ...(h.hasReminder
+          ? [{ label: 'Rimuovi promemoria', onClick: () => h.onRemind(msg, null) }]
+          : []),
       ],
+    },
+    {
+      label: h.isVip ? 'Rimuovi dai VIP' : 'Aggiungi ai VIP',
+      onClick: () => h.onToggleVip(msg),
+    },
+    {
+      label: h.isBlocked ? 'Sblocca mittente' : 'Blocca mittente',
+      onClick: () => h.onToggleBlocked(msg),
     },
     { divider: true },
     {
@@ -68,31 +109,38 @@ export function buildMessageContextMenu(
     },
     {
       label: 'Sposta in',
-      submenu: moveTargets.map((target) => ({
-        label: MAILBOXES.find((b) => b.id === target)?.label || target,
-        onClick: () => h.onMove(msg, target, 'Spostamento messaggi'),
+      submenu: moveTargets.map((t) => ({
+        label: t.label,
+        onClick: () => h.onMove(msg, t.id, 'Spostamento messaggi'),
       })),
     },
     {
       label: 'Copia in',
-      submenu: moveTargets.map((target) => ({
-        label: MAILBOXES.find((b) => b.id === target)?.label || target,
-        onClick: () => h.onCopy(msg, target),
+      submenu: moveTargets.map((t) => ({
+        label: t.label,
+        onClick: () => h.onCopy(msg, t.id),
       })),
     },
     { divider: true },
     { label: 'Applica regole', onClick: h.onApplyRules },
+    { label: 'Stampa…', onClick: () => h.onPrint(msg) },
+    ...(h.onSaveEml ? [{ label: 'Salva come .eml', onClick: () => h.onSaveEml!(msg) }] : []),
   ];
 }
 
 interface MailboxMenuHandlers {
   onMarkAllRead: (boxId: MailboxId) => void;
   onSync: () => void;
-  onExport: () => void;
+  onExport?: () => void;
+  onImport?: () => void;
   onEmptyJunk: () => void;
   onEmptyTrash: () => void;
   onOpenSettings: () => void;
   onOpenAddAccount: () => void;
+  /** Presenti solo dove il server permette l'operazione. */
+  onNewFolder?: () => void;
+  onRenameFolder?: () => void;
+  onDeleteFolder?: () => void;
 }
 
 export function buildMailboxContextMenu(
@@ -101,11 +149,16 @@ export function buildMailboxContextMenu(
 ): ContextMenuEntry[] {
   return [
     { label: 'Segna tutti i messaggi come letti', onClick: () => h.onMarkAllRead(boxId) },
-    { label: 'Nuova casella…', onClick: () => {} },
+    ...(h.onNewFolder ? [{ label: 'Nuova casella…', onClick: h.onNewFolder }] : []),
+    ...(h.onRenameFolder ? [{ label: 'Rinomina casella…', onClick: h.onRenameFolder }] : []),
+    ...(h.onDeleteFolder
+      ? [{ label: 'Elimina casella…', danger: true, onClick: h.onDeleteFolder }]
+      : []),
     { label: 'Aggiungi ai preferiti', onClick: () => {} },
     { divider: true },
     { label: 'Sincronizza', onClick: h.onSync },
-    { label: 'Esporta casella di posta…', onClick: h.onExport },
+    ...(h.onImport ? [{ label: 'Importa messaggi…', onClick: h.onImport }] : []),
+    ...(h.onExport ? [{ label: 'Esporta casella di posta…', onClick: h.onExport }] : []),
     { divider: true },
     { label: 'Cancella posta indesiderata…', onClick: h.onEmptyJunk },
     { label: 'Cancella elementi eliminati…', danger: true, onClick: h.onEmptyTrash },

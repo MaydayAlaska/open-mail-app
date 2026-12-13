@@ -1,15 +1,19 @@
 //! Accesso reale alla posta: IMAP per leggere, SMTP per inviare, keyring di sistema per le password.
 //! Le password non passano mai dal file del profilo e non vengono mai scritte nei messaggi d'errore.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_imap::types::NameAttribute;
-use futures::TryStreamExt;
-use lettre::message::{Mailbox, MultiPart, SinglePart};
-use lettre::transport::smtp::authentication::Credentials;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine;
+use lettre::address::Envelope;
+use lettre::message::header::ContentType;
+use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart};
+use lettre::transport::smtp::authentication::{Credentials, Mechanism};
 use lettre::transport::smtp::client::{Certificate, Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
-use mail_parser::{MessageParser, MimeHeaders};
+use mail_parser::{HeaderValue, Message as ParsedMessage, MessageParser, MessagePart, MimeHeaders, PartType};
 use serde::{Deserialize, Serialize};
 use tokio::net::TcpStream;
 use tokio::time::{timeout, Duration};
@@ -17,21 +21,20 @@ use tokio_rustls::rustls::pki_types::ServerName;
 use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 use tokio_rustls::{client::TlsStream, TlsConnector};
 
+use crate::{html, invite, pgp};
+
 const KEYRING_SERVICE: &str = "open-mail-app";
 const NET_TIMEOUT: Duration = Duration::from_secs(20);
-/// Quanti messaggi recenti scaricare per ogni casella.
-const MESSAGES_PER_MAILBOX: u32 = 50;
-
 // ───────────────────────── Tipi condivisi con il frontend ─────────────────────────
 
-#[derive(Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Endpoint {
     pub host: String,
     pub port: u16,
 }
 
-#[derive(Serialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteAttachment {
     pub name: String,
@@ -40,26 +43,60 @@ pub struct RemoteAttachment {
     pub kind: String,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteMessage {
+    #[serde(default)]
+    pub invite: Option<invite::Invite>,
+    /// "signed" o "encrypted".
+    #[serde(default)]
+    pub pgp: Option<String>,
+    #[serde(default)]
+    pub unsubscribe: Option<String>,
     pub id: String,
     pub account_id: String,
     pub mailbox: String,
+    /// Cartella e UID sul server.
+    #[serde(default)]
+    pub folder: String,
+    #[serde(default)]
+    pub uid: u32,
     pub from_name: String,
     pub from_email: String,
     pub to: Vec<String>,
     pub cc: Vec<String>,
+    /// Presente solo nelle bozze e nelle copie inviate salvate da noi.
+    #[serde(default)]
+    pub bcc: Vec<String>,
     pub subject: String,
     pub preview: String,
     pub body: String,
+    /// HTML già ripulito, se il messaggio ne ha uno.
+    #[serde(default)]
+    pub html: Option<String>,
+    #[serde(default)]
+    pub message_id: Option<String>,
+    #[serde(default)]
+    pub in_reply_to: Option<String>,
+    #[serde(default)]
+    pub references: Vec<String>,
     pub date: String,
     pub unread: bool,
     pub flagged: bool,
     pub attachments: Vec<RemoteAttachment>,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct OutgoingAttachment {
+    pub name: String,
+    #[serde(default)]
+    pub content_type: String,
+    /// Contenuto in base64.
+    pub data: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct OutgoingMail {
     pub from_name: String,
@@ -72,6 +109,20 @@ pub struct OutgoingMail {
     pub reply_to: Option<String>,
     pub subject: String,
     pub body: String,
+    #[serde(default)]
+    pub html: Option<String>,
+    #[serde(default)]
+    pub attachments: Vec<OutgoingAttachment>,
+    #[serde(default)]
+    pub in_reply_to: Option<String>,
+    #[serde(default)]
+    pub references: Vec<String>,
+    /// Firma e cifratura OpenPGP.
+    #[serde(default)]
+    pub pgp: Option<pgp::Options>,
+    /// Risposta a un invito (iCalendar).
+    #[serde(default)]
+    pub calendar: Option<String>,
 }
 
 // ───────────────────────── Keyring ─────────────────────────
@@ -85,6 +136,15 @@ pub fn store_password(account_id: &str, password: &str) -> Result<(), String> {
     entry(account_id)?
         .set_password(password)
         .map_err(|e| format!("Impossibile salvare la password nel keyring: {e}"))
+}
+
+/// `Ok(None)` se la voce non c'è; errore se il portachiavi non risponde.
+pub fn find_password(account_id: &str) -> Result<Option<String>, String> {
+    match entry(account_id)?.get_password() {
+        Ok(password) => Ok(Some(password)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(format!("Impossibile leggere la password dal keyring: {e}")),
+    }
 }
 
 pub fn read_password(account_id: &str) -> Result<String, String> {
@@ -101,12 +161,81 @@ pub fn forget_password(account_id: &str) -> Result<(), String> {
     }
 }
 
+/// Una password salvata insieme ai server a cui può essere inviata. La pagina indica il server
+/// a ogni richiesta: senza questo legame potrebbe farsela spedire altrove.
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq)]
+struct Sealed {
+    secret: String,
+    incoming: Option<String>,
+    outgoing: Option<String>,
+}
+
+const SEALED: &str = "oma-sealed:";
+
+pub fn host_key(host: &str) -> String {
+    host.trim().trim_end_matches('.').to_ascii_lowercase()
+}
+
+impl Sealed {
+    /// Le password salvate dalle versioni precedenti non hanno server: si legano al primo uso.
+    fn parse(saved: String) -> Self {
+        saved
+            .strip_prefix(SEALED)
+            .and_then(|json| serde_json::from_str(json).ok())
+            .unwrap_or(Sealed { secret: saved, ..Default::default() })
+    }
+
+    fn encode(&self) -> Result<String, String> {
+        serde_json::to_string(self).map(|j| format!("{SEALED}{j}")).map_err(|e| e.to_string())
+    }
+
+    /// Vero se il legame è cambiato e va salvato; errore se il server non è quello legato.
+    fn authorize(&mut self, incoming: Option<&str>, outgoing: Option<&str>) -> Result<bool, String> {
+        let mut changed = false;
+        for (bound, asked) in [(&mut self.incoming, incoming), (&mut self.outgoing, outgoing)] {
+            let Some(asked) = asked.map(host_key) else { continue };
+            match bound {
+                Some(host) if *host == asked => {}
+                Some(host) => {
+                    return Err(format!(
+                        "La password è salvata per {host}, non per {asked}. Se il server è cambiato, inseriscila di nuovo (o rimuovi e aggiungi l’account)."
+                    ))
+                }
+                None => {
+                    *bound = Some(asked);
+                    changed = true;
+                }
+            }
+        }
+        Ok(changed)
+    }
+}
+
+/// Salva la password di un account legandola ai suoi server.
+pub fn seal_password(account_id: &str, password: &str, incoming: &str, outgoing: Option<&str>) -> Result<(), String> {
+    let sealed = Sealed {
+        secret: password.into(),
+        incoming: Some(host_key(incoming)),
+        outgoing: outgoing.map(host_key),
+    };
+    store_password(account_id, &sealed.encode()?)
+}
+
+/// La password, solo se i server a cui sta per andare sono quelli per cui è stata salvata.
+pub fn password_for(account_id: &str, incoming: Option<&str>, outgoing: Option<&str>) -> Result<String, String> {
+    let mut sealed = Sealed::parse(read_password(account_id)?);
+    if sealed.authorize(incoming, outgoing)? {
+        store_password(account_id, &sealed.encode()?)?;
+    }
+    Ok(sealed.secret)
+}
+
 // ───────────────────────── IMAP ─────────────────────────
 
-type ImapSession = async_imap::Session<TlsStream<TcpStream>>;
+pub(crate) type ImapSession = async_imap::Session<TlsStream<TcpStream>>;
 
 #[allow(deprecated)]
-fn tls_connector() -> TlsConnector {
+pub(crate) fn tls_connector() -> TlsConnector {
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     // Anche i certificati del sistema, così funzionano le CA aziendali.
@@ -123,7 +252,21 @@ fn tls_connector() -> TlsConnector {
     TlsConnector::from(Arc::new(config))
 }
 
-async fn imap_login(ep: &Endpoint, username: &str, password: &str) -> Result<ImapSession, String> {
+/// Risposta al meccanismo XOAUTH2 di Google e Microsoft.
+struct XOauth2 {
+    response: String,
+}
+
+impl async_imap::Authenticator for XOauth2 {
+    type Response = String;
+
+    fn process(&mut self, _challenge: &[u8]) -> String {
+        // Dopo un rifiuto il server manda un'altra richiesta: si risponde a vuoto per chiudere.
+        std::mem::take(&mut self.response)
+    }
+}
+
+pub(crate) async fn imap_login(ep: &Endpoint, username: &str, password: &str, oauth: bool) -> Result<ImapSession, String> {
     let tcp = timeout(NET_TIMEOUT, TcpStream::connect((ep.host.as_str(), ep.port)))
         .await
         .map_err(|_| format!("Tempo scaduto nel collegarsi a {}", ep.host))?
@@ -140,14 +283,22 @@ async fn imap_login(ep: &Endpoint, username: &str, password: &str) -> Result<Ima
         Some(Err(e)) => return Err(format!("Il server IMAP non ha risposto: {e}")),
         None => return Err("Il server IMAP ha chiuso la connessione.".into()),
     }
-    client
-        .login(username, password)
-        .await
-        .map_err(|(e, _)| format!("Accesso IMAP rifiutato: {e}"))
+    if oauth {
+        let response = format!("user={username}\x01auth=Bearer {password}\x01\x01");
+        client
+            .authenticate("XOAUTH2", XOauth2 { response })
+            .await
+            .map_err(|(e, _)| format!("Accesso IMAP rifiutato: {e}"))
+    } else {
+        client
+            .login(username, password)
+            .await
+            .map_err(|(e, _)| format!("Accesso IMAP rifiutato: {e}"))
+    }
 }
 
 /// Mappa gli attributi SPECIAL-USE o, in mancanza, il nome della cartella, sulle nostre caselle.
-fn classify_mailbox(name: &str, attrs: &[NameAttribute<'_>]) -> Option<&'static str> {
+pub(crate) fn classify_mailbox(name: &str, attrs: &[NameAttribute<'_>]) -> Option<&'static str> {
     for a in attrs {
         match a {
             NameAttribute::Sent => return Some("sent"),
@@ -155,6 +306,7 @@ fn classify_mailbox(name: &str, attrs: &[NameAttribute<'_>]) -> Option<&'static 
             NameAttribute::Trash => return Some("trash"),
             NameAttribute::Junk => return Some("junk"),
             NameAttribute::Archive => return Some("archive"),
+            NameAttribute::All => return Some("all"),
             _ => {}
         }
     }
@@ -213,7 +365,128 @@ fn addr_list(a: Option<&mail_parser::Address<'_>>) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Oltre questa dimensione le immagini nel testo restano normali allegati.
+const INLINE_LIMIT: usize = 3 * 1024 * 1024;
+
+fn content_type(p: &MessagePart<'_>) -> String {
+    p.content_type()
+        .map(|c| format!("{}/{}", c.ctype(), c.subtype().unwrap_or("")))
+        .unwrap_or_default()
+}
+
+fn part_name(p: &MessagePart<'_>) -> String {
+    p.attachment_name().unwrap_or("allegato").to_string()
+}
+
+/// Il tipo dichiarato dal mittente finisce nell'HTML dopo la pulizia: si accettano solo questi,
+/// riscritti da noi.
+fn inline_type(declared: &str) -> Option<&'static str> {
+    const KNOWN: [&str; 7] =
+        ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/avif", "image/svg+xml"];
+    let declared = declared.to_ascii_lowercase();
+    if declared == "image/jpg" || declared == "image/pjpeg" {
+        return Some("image/jpeg");
+    }
+    KNOWN.into_iter().find(|k| *k == declared)
+}
+
+/// L'HTML da mostrare, con le immagini incluse, e gli identificativi delle immagini usate.
+fn readable_html(msg: &ParsedMessage<'_>) -> (Option<String>, Vec<String>) {
+    let Some(source) = msg.html_part(0).and_then(|p| match &p.body {
+        PartType::Html(h) => Some(h.to_string()),
+        _ => None,
+    }) else {
+        return (None, vec![]);
+    };
+    let mut images = HashMap::new();
+    let mut total = 0;
+    for p in msg.attachments() {
+        let (Some(cid), ct) = (p.content_id(), content_type(p)) else { continue };
+        let cid = cid.trim_matches(['<', '>']);
+        let Some(ct) = inline_type(&ct) else { continue };
+        if source.contains(&format!("cid:{cid}")) && total + p.len() <= INLINE_LIMIT {
+            total += p.len();
+            images.insert(cid.to_string(), format!("data:{ct};base64,{}", BASE64.encode(p.contents())));
+        }
+    }
+    let clean = html::inline_images(&html::for_reading(&source), &images);
+    (Some(clean), images.into_keys().collect())
+}
+
+/// Gli allegati da elencare: quelli che non sono già mostrati nel testo.
+fn listed_parts<'x>(msg: &'x ParsedMessage<'x>, inline: &[String]) -> Vec<&'x MessagePart<'x>> {
+    msg.attachments()
+        .filter(|p| !p.content_id().is_some_and(|c| inline.iter().any(|i| i == c.trim_matches(['<', '>']))))
+        .collect()
+}
+
+/// Gli allegati con il loro contenuto, nello stesso ordine di `RemoteMessage::attachments`.
+pub fn extract_attachments(raw: &[u8]) -> Result<Vec<(String, String, Vec<u8>)>, String> {
+    let msg = MessageParser::default()
+        .parse(raw)
+        .ok_or("Il messaggio non è leggibile.")?;
+    let (_, inline) = readable_html(&msg);
+    Ok(listed_parts(&msg, &inline)
+        .into_iter()
+        .map(|p| {
+            let bytes = match &p.body {
+                PartType::Message(m) => m.raw_message().to_vec(),
+                _ => p.contents().to_vec(),
+            };
+            (part_name(p), content_type(p), bytes)
+        })
+        .collect())
+}
+
 /// Trasforma un messaggio grezzo (RFC 5322) in `RemoteMessage`.
+/// L'indirizzo di disiscrizione: meglio la pagina web, altrimenti la mail.
+fn unsubscribe_target(header: &str) -> Option<String> {
+    let targets: Vec<String> = header
+        .split('<')
+        .skip(1)
+        .filter_map(|part| part.split_once('>'))
+        .map(|(url, _)| url.split_whitespace().collect())
+        .collect();
+    targets
+        .iter()
+        .find(|u| u.starts_with("https://"))
+        .or_else(|| targets.iter().find(|u| u.starts_with("mailto:")))
+        .cloned()
+}
+
+fn find_signature(raw: &[u8]) -> bool {
+    raw.windows(29).any(|w| w == b"-----BEGIN PGP SIGNATURE-----")
+}
+
+pub fn is_multipart_encrypted(raw: &[u8]) -> bool {
+    MessageParser::default()
+        .parse(raw)
+        .is_some_and(|m| m.content_type().is_some_and(|c| c.ctype() == "multipart" && c.subtype() == Some("encrypted")))
+}
+
+pub fn signed_boundary(raw: &[u8]) -> Option<String> {
+    let msg = MessageParser::default().parse(raw)?;
+    let kind = msg.content_type()?;
+    (kind.ctype() == "multipart" && kind.subtype() == Some("signed"))
+        .then(|| kind.attribute("boundary").map(str::to_string))?
+}
+
+/// Vero se un messaggio firmato ha parti oltre al contenuto e alla firma: non sono coperte.
+pub fn signed_extra_parts(raw: &[u8]) -> bool {
+    MessageParser::default().parse(raw).is_some_and(|m| {
+        matches!(m.parts.first().map(|p| &p.body), Some(PartType::Multipart(ids)) if ids.len() != 2)
+    })
+}
+
+/// Il testo del calendario allegato a un invito.
+pub fn calendar_text(raw: &[u8]) -> Option<String> {
+    let msg = MessageParser::default().parse(raw)?;
+    msg.parts
+        .iter()
+        .find(|p| content_type(p).eq_ignore_ascii_case("text/calendar"))
+        .and_then(|p| String::from_utf8(p.contents().to_vec()).ok())
+}
+
 pub fn parse_message(
     raw: &[u8],
     account_id: &str,
@@ -238,31 +511,62 @@ pub fn parse_message(
     };
     let preview: String = body.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(160).collect();
 
-    let attachments = msg
-        .attachments()
+    let (html, inline) = readable_html(&msg);
+    let attachments = listed_parts(&msg, &inline)
+        .into_iter()
         .map(|p| {
-            let name = p.attachment_name().unwrap_or("allegato").to_string();
-            let ct = p
-                .content_type()
-                .map(|c| format!("{}/{}", c.ctype(), c.subtype().unwrap_or("")))
-                .unwrap_or_default();
-            RemoteAttachment { size: human_size(p.len()), kind: attachment_kind(&name, &ct).into(), name }
+            let name = part_name(p);
+            RemoteAttachment {
+                size: human_size(p.len()),
+                kind: attachment_kind(&name, &content_type(p)).into(),
+                name,
+            }
         })
         .collect();
+
+    let ids = |v: &HeaderValue<'_>| -> Vec<String> {
+        v.as_text_list().map(|l| l.into_iter().map(str::to_string).collect()).unwrap_or_default()
+    };
+
+    let calendar = msg
+        .parts
+        .iter()
+        .find(|p| content_type(p).eq_ignore_ascii_case("text/calendar"))
+        .and_then(|p| std::str::from_utf8(p.contents()).ok());
+    let invite = calendar.and_then(invite::parse);
+    let protected = match msg.content_type().map(|c| (c.ctype(), c.subtype())) {
+        Some(("multipart", Some("encrypted"))) => Some("encrypted"),
+        Some(("multipart", Some("signed"))) if find_signature(raw) => Some("signed"),
+        _ if body.starts_with("-----BEGIN PGP MESSAGE-----") => Some("encrypted"),
+        _ => None,
+    }
+    .map(str::to_string);
+
+    let unsubscribe = msg.header_raw("List-Unsubscribe").and_then(unsubscribe_target);
 
     let date = msg.date().map(|d| d.to_rfc3339()).or(fallback_date).unwrap_or_default();
 
     Some(RemoteMessage {
+        unsubscribe,
+        invite,
+        pgp: protected,
         id: format!("{account_id}:{mailbox}:{uid}"),
         account_id: account_id.to_string(),
         mailbox: mailbox.to_string(),
+        folder: String::new(),
+        uid,
         from_name,
         from_email,
         to: addr_list(msg.to()),
         cc: addr_list(msg.cc()),
+        bcc: addr_list(msg.bcc()),
         subject: msg.subject().unwrap_or("(nessun oggetto)").to_string(),
         preview,
         body,
+        html,
+        message_id: msg.message_id().map(str::to_string),
+        in_reply_to: ids(msg.in_reply_to()).into_iter().next(),
+        references: ids(msg.references()),
         date,
         unread,
         flagged,
@@ -270,86 +574,8 @@ pub fn parse_message(
     })
 }
 
-async fn fetch_folder(
-    session: &mut ImapSession,
-    folder: &str,
-    mailbox: &str,
-    account_id: &str,
-) -> Result<Vec<RemoteMessage>, String> {
-    let selected = session
-        .examine(folder)
-        .await
-        .map_err(|e| format!("Impossibile aprire la cartella “{folder}”: {e}"))?;
-    if selected.exists == 0 {
-        return Ok(vec![]);
-    }
-    let start = selected.exists.saturating_sub(MESSAGES_PER_MAILBOX - 1).max(1);
-    let fetches: Vec<_> = session
-        .fetch(format!("{start}:*"), "(UID FLAGS INTERNALDATE BODY.PEEK[])")
-        .await
-        .map_err(|e| format!("Lettura di “{folder}” non riuscita: {e}"))?
-        .try_collect()
-        .await
-        .map_err(|e| format!("Lettura di “{folder}” non riuscita: {e}"))?;
-
-    let mut out = Vec::new();
-    for f in fetches {
-        let (Some(uid), Some(raw)) = (f.uid, f.body()) else { continue };
-        let flags: Vec<_> = f.flags().collect();
-        let unread = !flags.iter().any(|fl| matches!(fl, async_imap::types::Flag::Seen));
-        let flagged = flags.iter().any(|fl| matches!(fl, async_imap::types::Flag::Flagged));
-        let fallback = f.internal_date().map(|d| d.to_rfc3339());
-        if let Some(m) = parse_message(raw, account_id, mailbox, uid, unread, flagged, fallback) {
-            out.push(m);
-        }
-    }
-    Ok(out)
-}
-
-pub async fn fetch_messages(
-    account_id: &str,
-    ep: &Endpoint,
-    username: &str,
-) -> Result<Vec<RemoteMessage>, String> {
-    let password = read_password(account_id)?;
-    fetch_messages_with(account_id, ep, username, &password).await
-}
-
-async fn fetch_messages_with(
-    account_id: &str,
-    ep: &Endpoint,
-    username: &str,
-    password: &str,
-) -> Result<Vec<RemoteMessage>, String> {
-    let mut session = imap_login(ep, username, password).await?;
-
-    let names: Vec<_> = session
-        .list(Some(""), Some("*"))
-        .await
-        .map_err(|e| format!("Elenco cartelle non riuscito: {e}"))?
-        .try_collect()
-        .await
-        .map_err(|e| format!("Elenco cartelle non riuscito: {e}"))?;
-
-    let mut targets: Vec<(String, &'static str)> = Vec::new();
-    for n in &names {
-        if let Some(kind) = classify_mailbox(n.name(), n.attributes()) {
-            if !targets.iter().any(|(_, k)| *k == kind) {
-                targets.push((n.name().to_string(), kind));
-            }
-        }
-    }
-
-    let mut all = Vec::new();
-    for (folder, kind) in targets {
-        all.extend(fetch_folder(&mut session, &folder, kind, account_id).await?);
-    }
-    let _ = session.logout().await;
-    Ok(all)
-}
-
-pub async fn test_imap(ep: &Endpoint, username: &str, password: &str) -> Result<(), String> {
-    let mut session = imap_login(ep, username, password).await?;
+pub async fn test_imap(ep: &Endpoint, username: &str, password: &str, oauth: bool) -> Result<(), String> {
+    let mut session = imap_login(ep, username, password, oauth).await?;
     let _ = session.logout().await;
     Ok(())
 }
@@ -360,6 +586,7 @@ fn smtp_transport(
     ep: &Endpoint,
     username: &str,
     password: &str,
+    oauth: bool,
 ) -> Result<AsyncSmtpTransport<Tokio1Executor>, String> {
     // I certificati di sistema si aggiungono a quelli incorporati, come per l'IMAP.
     let mut tls = TlsParameters::builder(ep.host.clone());
@@ -372,28 +599,38 @@ fn smtp_transport(
     // 465: TLS fin dall'inizio; qualsiasi altra porta (587): STARTTLS obbligatorio.
     let mode = if ep.port == 465 { Tls::Wrapper(tls) } else { Tls::Required(tls) };
     // "dangerous" indica solo che il TLS lo configuriamo noi: la verifica resta attiva.
-    Ok(AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&ep.host)
+    let mut builder = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&ep.host)
         .port(ep.port)
         .tls(mode)
         .timeout(Some(NET_TIMEOUT))
-        .credentials(Credentials::new(username.to_string(), password.to_string()))
-        .build())
+        .credentials(Credentials::new(username.to_string(), password.to_string()));
+    if oauth {
+        builder = builder.authentication(vec![Mechanism::Xoauth2]);
+    }
+    Ok(builder.build())
 }
 
-pub async fn test_smtp(ep: &Endpoint, username: &str, password: &str) -> Result<(), String> {
-    let ok = smtp_transport(ep, username, password)?
+pub async fn test_smtp(ep: &Endpoint, username: &str, password: &str, oauth: bool) -> Result<(), String> {
+    let ok = smtp_transport(ep, username, password, oauth)?
         .test_connection()
         .await
         .map_err(|e| format!("Accesso SMTP non riuscito: {e}"))?;
     if ok { Ok(()) } else { Err("Il server SMTP non ha accettato la connessione.".into()) }
 }
 
-pub fn build_message(mail: &OutgoingMail) -> Result<Message, String> {
-    let from: Mailbox = format!("{} <{}>", mail.from_name.replace(['<', '>', '"'], ""), mail.from_email)
+fn sender(mail: &OutgoingMail) -> Result<Mailbox, String> {
+    format!("{} <{}>", mail.from_name.replace(['<', '>', '"'], ""), mail.from_email)
         .parse()
-        .map_err(|e| format!("Mittente non valido: {e}"))?;
-    let mut builder = Message::builder().from(from).subject(mail.subject.clone());
-    if mail.to.is_empty() {
+        .map_err(|e| format!("Mittente non valido: {e}"))
+}
+
+fn compose(mail: &OutgoingMail, keep_bcc: bool, draft: bool) -> Result<Message, String> {
+    let from = sender(mail)?;
+    let mut builder = Message::builder().from(from.clone()).subject(mail.subject.clone()).message_id(None);
+    if keep_bcc {
+        builder = builder.keep_bcc();
+    }
+    if mail.to.is_empty() && !draft {
         return Err("Indica almeno un destinatario.".into());
     }
     for a in &mail.to {
@@ -408,20 +645,93 @@ pub fn build_message(mail: &OutgoingMail) -> Result<Message, String> {
     if let Some(r) = mail.reply_to.as_deref().filter(|r| !r.is_empty()) {
         builder = builder.reply_to(r.parse().map_err(|_| format!("Indirizzo di risposta non valido: {r}"))?);
     }
+    if let Some(id) = &mail.in_reply_to {
+        builder = builder.in_reply_to(angled(id));
+    }
+    if !mail.references.is_empty() {
+        builder = builder.references(mail.references.iter().map(|r| angled(r)).collect::<Vec<_>>().join(" "));
+    }
+    if draft {
+        // Una bozza può non avere destinatari; la busta non viene mai usata.
+        let envelope = Envelope::new(Some(from.email.clone()), vec![from.email])
+            .map_err(|e| format!("Impossibile comporre la bozza: {e}"))?;
+        builder = builder.envelope(envelope);
+    }
+    let mut body = content(mail)?;
+    // Le bozze restano modificabili: si proteggono solo alla spedizione.
+    if let Some(options) = mail.pgp.filter(|o| !draft && (o.sign || o.encrypt)) {
+        let visible: Vec<String> = mail.to.iter().chain(&mail.cc).cloned().collect();
+        body = pgp::protect(body, options, &mail.from_email, &visible, &mail.bcc)?;
+    }
     builder
-        .multipart(MultiPart::alternative().singlepart(SinglePart::plain(mail.body.clone())))
+        .multipart(body)
         .map_err(|e| format!("Impossibile comporre il messaggio: {e}"))
 }
 
+/// Limite complessivo degli allegati: oltre, quasi tutti i server rifiutano.
+const ATTACHMENT_LIMIT: usize = 25 * 1024 * 1024;
+
+fn content(mail: &OutgoingMail) -> Result<MultiPart, String> {
+    let text = match mail.html.as_deref().filter(|h| !h.trim().is_empty()) {
+        Some(h) => MultiPart::alternative()
+            .singlepart(SinglePart::plain(mail.body.clone()))
+            .singlepart(SinglePart::html(html::for_editing(h))),
+        None => MultiPart::alternative().singlepart(SinglePart::plain(mail.body.clone())),
+    };
+    let text = match &mail.calendar {
+        Some(ics) => text.singlepart(
+            SinglePart::builder()
+                .header(ContentType::parse("text/calendar; method=REPLY; charset=utf-8").map_err(|e| e.to_string())?)
+                .body(ics.clone()),
+        ),
+        None => text,
+    };
+    if mail.attachments.is_empty() {
+        return Ok(text);
+    }
+    let mut mixed = MultiPart::mixed().multipart(text);
+    let mut total = 0;
+    for a in &mail.attachments {
+        let bytes = BASE64
+            .decode(&a.data)
+            .map_err(|_| format!("Allegato non leggibile: {}", a.name))?;
+        total += bytes.len();
+        if total > ATTACHMENT_LIMIT {
+            return Err("Gli allegati superano i 25 MB.".into());
+        }
+        let kind = ContentType::parse(&a.content_type)
+            .or_else(|_| ContentType::parse("application/octet-stream"))
+            .map_err(|e| e.to_string())?;
+        mixed = mixed.singlepart(Attachment::new(a.name.clone()).body(bytes, kind));
+    }
+    Ok(mixed)
+}
+
+/// Un identificativo tra parentesi angolari, senza caratteri che rompano l'intestazione.
+fn angled(id: &str) -> String {
+    let id: String = id.chars().filter(|c| c.is_ascii_graphic() && !"<>".contains(*c)).collect();
+    format!("<{id}>")
+}
+
+/// Il messaggio da spedire: l'intestazione Bcc non compare.
+pub fn build_message(mail: &OutgoingMail) -> Result<Message, String> {
+    compose(mail, false, false)
+}
+
+/// La copia da conservare in Inviati o in Bozze, con i destinatari nascosti.
+pub fn build_stored_copy(mail: &OutgoingMail, draft: bool) -> Result<Vec<u8>, String> {
+    compose(mail, true, draft).map(|m| m.formatted())
+}
+
 pub async fn send_mail(
-    account_id: &str,
     ep: &Endpoint,
     username: &str,
-    mail: OutgoingMail,
+    password: &str,
+    oauth: bool,
+    mail: &OutgoingMail,
 ) -> Result<(), String> {
-    let password = read_password(account_id)?;
-    let message = build_message(&mail)?;
-    smtp_transport(ep, username, &password)?
+    let message = build_message(mail)?;
+    smtp_transport(ep, username, password, oauth)?
         .send(message)
         .await
         .map_err(|e| format!("Invio non riuscito: {e}"))?;
@@ -430,6 +740,99 @@ pub async fn send_mail(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn parts_added_after_the_signature_are_noticed() {
+        let signed = |extra: &str| {
+            format!("Content-Type: multipart/signed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nok\r\n--b\r\nContent-Type: application/pgp-signature\r\n\r\nx\r\n{extra}--b--\r\n")
+        };
+        assert!(!super::signed_extra_parts(signed("").as_bytes()));
+        let extra = "--b\r\nContent-Type: application/pdf; name=a.pdf\r\n\r\nx\r\n";
+        assert!(super::signed_extra_parts(signed(extra).as_bytes()));
+    }
+
+    #[test]
+    fn a_password_only_goes_to_its_servers() {
+        use super::Sealed;
+        // Una password salvata da una versione precedente si lega al primo uso.
+        let mut old = Sealed::parse("segreta".into());
+        assert_eq!(old.secret, "segreta");
+        assert_eq!(old.authorize(Some("IMAP.esempio.it."), None), Ok(true));
+        assert_eq!(old.authorize(Some("imap.esempio.it"), Some("smtp.esempio.it")), Ok(true));
+        let mut saved = Sealed::parse(old.encode().unwrap());
+        assert_eq!(saved, old);
+        assert_eq!(saved.authorize(Some("imap.esempio.it"), Some("smtp.esempio.it")), Ok(false));
+        assert!(saved.authorize(Some("altrove.it"), None).is_err());
+        assert!(saved.authorize(None, Some("altrove.it")).is_err());
+    }
+
+    #[test]
+    fn a_hostile_image_type_stays_out_of_the_html() {
+        let ct = r#"image/png"><meta/http-equiv="refresh"/content="0;url=https://x.it">"#;
+        let raw = format!(
+            "Content-Type: multipart/related; boundary=b\r\n\r\n--b\r\nContent-Type: text/html\r\n\r\n<img src=\"cid:a\">\r\n--b\r\nContent-Type: {ct}\r\nContent-ID: <a>\r\n\r\nxx\r\n--b--\r\n"
+        );
+        let html = super::parse_message(raw.as_bytes(), "a", "inbox", 1, false, false, None).unwrap().html.unwrap();
+        assert!(!html.contains("<meta") && !html.contains("x.it"), "{html}");
+    }
+
+    /// Firma, cifra, riapre e verifica con un portachiavi temporaneo. Serve `gpg`.
+    #[test]
+    #[ignore]
+    fn pgp_round_trip() {
+        let home = std::env::temp_dir().join(format!("oma-gpg-{}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::set_permissions(&home, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+        std::env::set_var("GNUPGHOME", &home);
+        let made = std::process::Command::new("gpg")
+            .args(["--batch", "--passphrase", "", "--quick-gen-key", "Mario <mario@esempio.com>", "default", "default", "never"])
+            .output()
+            .unwrap();
+        assert!(made.status.success());
+
+        let mut mail = super::OutgoingMail {
+            from_name: "Mario".into(),
+            from_email: "mario@esempio.com".into(),
+            to: vec!["mario@esempio.com".into()],
+            subject: "Segreto".into(),
+            body: "Testo con àccènti e spazi finali   \nseconda riga".into(),
+            pgp: Some(crate::pgp::Options { sign: true, encrypt: false }),
+            ..Default::default()
+        };
+        let signed = super::build_message(&mail).unwrap().formatted();
+        let parsed = super::parse_message(&signed, "a", "inbox", 1, false, false, None).unwrap();
+        assert_eq!(parsed.pgp.as_deref(), Some("signed"));
+        let boundary = super::signed_boundary(&signed).unwrap();
+        let (content, detached) = crate::pgp::signed_parts(&signed, &boundary).unwrap();
+        let ok = crate::pgp::verify(content, detached, "mario@esempio.com").unwrap();
+        assert_eq!((ok.status, ok.matches_sender), ("valid", true));
+        let mut tampered = content.to_vec();
+        tampered.extend_from_slice(b"x");
+        assert_eq!(crate::pgp::verify(&tampered, detached, "altro@e.it").unwrap().status, "invalid");
+
+        mail.pgp = Some(crate::pgp::Options { sign: true, encrypt: true });
+        let secret = super::build_message(&mail).unwrap().formatted();
+        assert!(!String::from_utf8_lossy(&secret).contains("seconda riga"));
+        assert!(super::is_multipart_encrypted(&secret));
+        let block = crate::pgp::encrypted_block(&secret).unwrap();
+        let (plain, signature) = crate::pgp::decrypt(block, "mario@esempio.com").unwrap();
+        assert_eq!(signature.unwrap().status, "valid");
+        let inner = super::parse_message(&plain, "a", "inbox", 1, false, false, None).unwrap();
+        assert!(inner.body.contains("seconda riga"), "{}", inner.body);
+
+        mail.to = vec!["sconosciuto@esempio.com".into()];
+        assert!(super::build_message(&mail).unwrap_err().contains("cifrare"));
+        let _ = std::process::Command::new("gpgconf").args(["--kill", "all"]).output();
+        let _ = std::fs::remove_dir_all(home);
+    }
+
+    #[test]
+    fn finds_the_unsubscribe_address() {
+        let raw = b"From: a@b.it\r\nList-Unsubscribe: <mailto:via@b.it?subject=no>,\r\n <https://b.it/via>\r\n\r\nx";
+        let m = super::parse_message(raw, "a", "inbox", 1, false, false, None).unwrap();
+        assert_eq!(m.unsubscribe.as_deref(), Some("https://b.it/via"));
+        assert_eq!(super::unsubscribe_target("<http://insicuro.it>"), None);
+    }
+
     use super::*;
 
     const RAW: &[u8] = b"From: =?UTF-8?Q?Mar=C3=ACa_Rossi?= <maria@esempio.it>\r\nTo: me@esempio.com, Altro <altro@esempio.com>\r\nCc: cc@esempio.com\r\nSubject: Ciao\r\nDate: Tue, 8 Dec 2026 10:30:00 +0100\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n--b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nCorpo del messaggio\r\ndi prova.\r\n--b\r\nContent-Type: application/pdf; name=\"doc.pdf\"\r\nContent-Disposition: attachment; filename=\"doc.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8=\r\n--b--\r\n";
@@ -473,34 +876,41 @@ mod tests {
             reply_to: None,
             subject: "Prova".into(),
             body: "Ciao".into(),
+            ..Default::default()
         };
         assert!(build_message(&mail).is_ok());
         let bad = OutgoingMail { to: vec!["non-un-indirizzo".into()], ..mail };
         assert!(build_message(&bad).is_err());
     }
 
-    /// Prova contro un server IMAP reale: `OMA_IMAP_TEST=host:porta` (con utente mario@esempio.com).
-    #[tokio::test]
-    #[ignore]
-    async fn live_imap_roundtrip() {
-        let Ok(target) = std::env::var("OMA_IMAP_TEST") else { return };
-        let (host, port) = target.split_once(':').unwrap();
-        let ep = Endpoint { host: host.into(), port: port.parse().unwrap() };
-
-        test_imap(&ep, "mario@esempio.com", "segreta").await.expect("login valido");
-        let err = test_imap(&ep, "mario@esempio.com", "sbagliata").await.unwrap_err();
-        assert!(err.contains("rifiutato"), "{err}");
-        assert!(!err.contains("sbagliata"), "la password non deve comparire nell'errore");
-
-        let msgs = fetch_messages_with("acc", &ep, "mario@esempio.com", "segreta").await.unwrap();
-        let inbox: Vec<_> = msgs.iter().filter(|m| m.mailbox == "inbox").collect();
-        let sent: Vec<_> = msgs.iter().filter(|m| m.mailbox == "sent").collect();
-        assert_eq!(inbox.len(), 1, "{msgs:?}");
-        assert_eq!(inbox[0].subject, "Primo messaggio");
-        assert_eq!(inbox[0].from_name, "Marìa");
-        assert!(inbox[0].unread);
-        assert_eq!(sent.len(), 1);
-        assert!(!sent[0].unread);
+    #[test]
+    fn sends_html_and_attachments_and_reads_them_back() {
+        let mail = OutgoingMail {
+            from_name: "Mario".into(),
+            from_email: "mario@esempio.com".into(),
+            to: vec!["a@esempio.com".into()],
+            subject: "Con allegato".into(),
+            body: "testo".into(),
+            html: Some("<p><b>testo</b></p><script>x()</script>".into()),
+            attachments: vec![OutgoingAttachment {
+                name: "nota è.txt".into(),
+                content_type: "text/plain".into(),
+                data: BASE64.encode("contenuto"),
+            }],
+            in_reply_to: Some("abc@esempio.it\r\nBcc: x@y.it".into()),
+            references: vec!["zero@esempio.it".into(), "abc@esempio.it".into()],
+            ..Default::default()
+        };
+        let raw = build_stored_copy(&mail, false).unwrap();
+        let text = String::from_utf8_lossy(&raw);
+        assert!(!text.contains("\r\nBcc: x@y.it"), "{text}");
+        let m = parse_message(&raw, "a", "sent", 1, false, false, None).unwrap();
+        assert!(m.html.as_deref().unwrap().contains("<b>testo</b>"));
+        assert!(!m.html.unwrap().contains("script"));
+        assert_eq!(m.references, vec!["zero@esempio.it", "abc@esempio.it"]);
+        assert!(m.message_id.is_some());
+        assert_eq!(m.attachments[0].name, "nota è.txt");
+        assert_eq!(extract_attachments(&raw).unwrap()[0].2, b"contenuto");
     }
 
     /// Prova contro un server SMTP reale: `OMA_SMTP_TEST=host:porta`.
@@ -510,8 +920,8 @@ mod tests {
         let Ok(target) = std::env::var("OMA_SMTP_TEST") else { return };
         let (host, port) = target.split_once(':').unwrap();
         let ep = Endpoint { host: host.into(), port: port.parse().unwrap() };
-        test_smtp(&ep, "mario@esempio.com", "segreta").await.expect("login valido");
-        assert!(test_smtp(&ep, "mario@esempio.com", "sbagliata").await.is_err());
+        test_smtp(&ep, "mario@esempio.com", "segreta", false).await.expect("login valido");
+        assert!(test_smtp(&ep, "mario@esempio.com", "sbagliata", false).await.is_err());
 
         let mail = OutgoingMail {
             from_name: "Mario".into(),
@@ -522,8 +932,9 @@ mod tests {
             reply_to: None,
             subject: "Prova invio".into(),
             body: "Ciao dal test".into(),
+            ..Default::default()
         };
-        smtp_transport(&ep, "mario@esempio.com", "segreta")
+        smtp_transport(&ep, "mario@esempio.com", "segreta", false)
             .unwrap()
             .send(build_message(&mail).unwrap())
             .await

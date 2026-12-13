@@ -17,6 +17,14 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
       <label className="settings-check">
         <input
           type="checkbox"
+          checked={settings.threaded}
+          onChange={(e) => update('threaded', e.target.checked)}
+        />
+        <span>Organizza per conversazione</span>
+      </label>
+      <label className="settings-check">
+        <input
+          type="checkbox"
           checked={settings.boldUnread}
           onChange={(e) => update('boldUnread', e.target.checked)}
         />

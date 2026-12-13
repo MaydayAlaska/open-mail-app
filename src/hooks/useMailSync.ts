@@ -1,7 +1,14 @@
 import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 import type { MailAccount } from '../components/AddAccountModal';
-import type { EmailMessage } from '../types';
-import { backendAvailable, fetchMail } from '../utils/mailBackend';
+import type { EmailMessage, MailFolder } from '../types';
+import {
+  backendAvailable,
+  listenMail,
+  loadMail,
+  MailDelta,
+  syncMail,
+  watchMail,
+} from '../utils/mailBackend';
 
 export interface SyncStatus {
   state: 'syncing' | 'ok' | 'error';
@@ -17,83 +24,96 @@ const INTERVALS_MS: Record<string, number> = {
   '1h': 60 * 60_000,
 };
 
-/**
- * Unisce i messaggi scaricati con quelli già presenti: lo stato locale (casella, letto,
- * contrassegno) di un messaggio già noto non viene sovrascritto; quelli spariti dal server
- * vengono tolti; le copie inviate localmente restano finché il server non ne ha una uguale.
- */
-export function mergeRemote(
-  prev: EmailMessage[],
-  accountId: string,
-  remote: EmailMessage[]
-): EmailMessage[] {
-  const others = prev.filter((m) => m.accountId !== accountId);
-  const mine = prev.filter((m) => m.accountId === accountId);
-  const localById = new Map(mine.map((m) => [m.id, m]));
-  const merged = remote.map((r) => {
-    const l = localById.get(r.id);
-    return l
-      ? {
-          ...r,
-          mailbox: l.mailbox,
-          unread: l.unread,
-          flagged: l.flagged,
-          flagColor: l.flagColor,
-          muted: l.muted,
-          isVip: l.isVip,
-        }
-      : r;
-  });
-  const remoteSentSubjects = new Set(
-    remote.filter((m) => m.mailbox === 'sent').map((m) => m.subject)
-  );
-  const localOnly = mine.filter(
-    (m) => m.id.startsWith('msg-') && !(m.mailbox === 'sent' && remoteSentSubjects.has(m.subject))
-  );
-  return [...others, ...merged, ...localOnly];
+/** Ciò che esiste solo qui e il server non conosce. */
+const localFields = (from: EmailMessage, flagged: boolean) => ({
+  flagColor: flagged ? from.flagColor : undefined,
+  muted: from.muted,
+  isVip: from.isVip,
+});
+
+/** Applica le novità del server: per letto, contrassegno e casella vince il server. */
+export function applyDelta(prev: EmailMessage[], delta: MailDelta): EmailMessage[] {
+  if (delta.upserted.length === 0 && delta.removed.length === 0) return prev;
+  const gone = new Set(delta.removed);
+  const incoming = new Map(delta.upserted.map((m) => [m.id, m]));
+  const out: EmailMessage[] = [];
+  for (const m of prev) {
+    const next = incoming.get(m.id);
+    if (next) {
+      incoming.delete(m.id);
+      out.push({ ...next, ...localFields(m, next.flagged) });
+    } else if (!gone.has(m.id)) {
+      out.push(m);
+    }
+  }
+  return out.concat([...incoming.values()]);
 }
 
 interface Options {
   accounts: MailAccount[];
   setMessages: Dispatch<SetStateAction<EmailMessage[]>>;
   frequency: string;
+  /** La posta appena arrivata, per regole, filtri e notifiche. */
+  onArrived: (messages: EmailMessage[]) => void;
 }
 
-/** Scarica la posta degli account reali all'avvio, quando ne arrivano di nuovi e a intervalli. */
-export function useMailSync({ accounts, setMessages, frequency }: Options) {
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/**
+ * Mostra subito la copia locale degli account reali, poi la allinea al server: all'avvio,
+ * a intervalli e quando il server segnala novità (IDLE).
+ */
+export function useMailSync({ accounts, setMessages, frequency, onArrived }: Options) {
+  const onArrivedRef = useRef(onArrived);
+  onArrivedRef.current = onArrived;
   const [status, setStatus] = useState<Record<string, SyncStatus>>({});
+  const [folders, setFolders] = useState<Record<string, MailFolder[]>>({});
   const accountsRef = useRef(accounts);
   accountsRef.current = accounts;
   const inFlight = useRef(new Set<string>());
-  const synced = useRef(new Set<string>());
+  const again = useRef(new Set<string>());
+  const started = useRef(new Set<string>());
+  const listening = useRef<Promise<unknown>>(Promise.resolve());
 
-  const syncAccount = useCallback(
-    async (acc: MailAccount) => {
-      if (acc.demo || !backendAvailable() || inFlight.current.has(acc.id)) return;
-      inFlight.current.add(acc.id);
-      setStatus((s) => ({ ...s, [acc.id]: { state: 'syncing', at: s[acc.id]?.at } }));
-      try {
-        const remote = await fetchMail(acc);
-        // L'account potrebbe essere stato rimosso mentre si scaricava.
-        if (accountsRef.current.some((a) => a.id === acc.id)) {
-          setMessages((prev) => mergeRemote(prev, acc.id, remote));
-          setStatus((s) => ({ ...s, [acc.id]: { state: 'ok', at: Date.now() } }));
-        }
-      } catch (err) {
-        setStatus((s) => ({
-          ...s,
-          [acc.id]: {
-            state: 'error',
-            message: err instanceof Error ? err.message : String(err),
-            at: s[acc.id]?.at,
-          },
-        }));
-      } finally {
-        inFlight.current.delete(acc.id);
+  const apply = useCallback(
+    (delta: MailDelta) => {
+      // L'account potrebbe essere stato rimosso mentre si scaricava.
+      if (!accountsRef.current.some((a) => a.id === delta.accountId)) return;
+      setMessages((prev) => applyDelta(prev, delta));
+      if (delta.arrived?.length) {
+        const fresh = new Set(delta.arrived);
+        onArrivedRef.current(delta.upserted.filter((m) => fresh.has(m.id)));
       }
+      if (delta.folders) setFolders((f) => ({ ...f, [delta.accountId]: delta.folders! }));
     },
     [setMessages]
   );
+
+  const syncAccount = useCallback(async (acc: MailAccount) => {
+    if (acc.demo || !backendAvailable()) return;
+    if (inFlight.current.has(acc.id)) {
+      // Una novità arrivata durante lo scaricamento richiede un altro giro.
+      again.current.add(acc.id);
+      return;
+    }
+    inFlight.current.add(acc.id);
+    setStatus((s) => ({ ...s, [acc.id]: { state: 'syncing', at: s[acc.id]?.at } }));
+    try {
+      await listening.current;
+      do {
+        again.current.delete(acc.id);
+        await syncMail(acc);
+      } while (again.current.has(acc.id));
+      setStatus((s) => ({ ...s, [acc.id]: { state: 'ok', at: Date.now() } }));
+    } catch (err) {
+      setStatus((s) => ({
+        ...s,
+        [acc.id]: { state: 'error', message: errorText(err), at: s[acc.id]?.at },
+      }));
+    } finally {
+      inFlight.current.delete(acc.id);
+    }
+  }, []);
 
   const syncNow = useCallback(
     (accountId?: string | null) => {
@@ -104,18 +124,54 @@ export function useMailSync({ accounts, setMessages, frequency }: Options) {
     [syncAccount]
   );
 
-  // Primo scaricamento di ogni account appena compare.
+  /** Dopo una modifica non riuscita si torna a quel che risulta sul server. */
+  const reload = useCallback(
+    async (accountId: string) => {
+      const cached = await loadMail(accountId);
+      setMessages((prev) => {
+        const local = new Map(prev.map((m) => [m.id, m]));
+        return [
+          ...prev.filter((m) => m.accountId !== accountId),
+          ...cached.upserted.map((m) => {
+            const old = local.get(m.id);
+            return old ? { ...m, ...localFields(old, m.flagged) } : m;
+          }),
+        ];
+      });
+      syncNow(accountId);
+    },
+    [setMessages, syncNow]
+  );
+
+  useEffect(() => {
+    if (!backendAvailable()) return;
+    const stop = listenMail(apply, (accountId) => syncNow(accountId));
+    listening.current = stop;
+    return () => void stop.then((s) => s());
+  }, [apply, syncNow]);
+
+  // Ogni account appena compare: copia locale, scaricamento, ascolto.
   useEffect(() => {
     for (const acc of accounts) {
-      if (!synced.current.has(acc.id)) {
-        synced.current.add(acc.id);
-        void syncAccount(acc);
-      }
+      if (acc.demo || !backendAvailable() || started.current.has(acc.id)) continue;
+      started.current.add(acc.id);
+      void (async () => {
+        try {
+          apply(await loadMail(acc.id));
+        } catch {
+          // Senza copia locale si riparte dal server.
+        }
+        await syncAccount(acc);
+        if (accountsRef.current.some((a) => a.id === acc.id)) await watchMail(acc);
+      })();
     }
     const ids = new Set(accounts.map((a) => a.id));
-    synced.current.forEach((id) => !ids.has(id) && synced.current.delete(id));
-    setStatus((s) => Object.fromEntries(Object.entries(s).filter(([id]) => ids.has(id))));
-  }, [accounts, syncAccount]);
+    started.current.forEach((id) => !ids.has(id) && started.current.delete(id));
+    const keep = <T,>(o: Record<string, T>) =>
+      Object.fromEntries(Object.entries(o).filter(([id]) => ids.has(id)));
+    setStatus(keep);
+    setFolders(keep);
+  }, [accounts, apply, syncAccount]);
 
   // Aggiornamento periodico secondo l'impostazione.
   useEffect(() => {
@@ -123,5 +179,5 @@ export function useMailSync({ accounts, setMessages, frequency }: Options) {
     return () => window.clearInterval(t);
   }, [frequency, syncNow]);
 
-  return { status, syncNow };
+  return { status, folders, syncNow, apply, reload };
 }

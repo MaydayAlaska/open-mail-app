@@ -9,6 +9,14 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
+  # Password e chiave dell'archivio nel portachiavi di sistema.
+  - --talk-name=org.freedesktop.secrets
+  # Avviso di posta in arrivo.
+  - --talk-name=org.freedesktop.Notifications
+  # Un secondo avvio (mailto:, .eml) passa la richiesta all'app già aperta.
+  - --own-name=com.loris.mail-linux.SingleInstance
+  # Salvataggio di allegati e messaggi.
+  - --filesystem=xdg-download
 modules:
   - name: open-mail-app
     buildsystem: simple

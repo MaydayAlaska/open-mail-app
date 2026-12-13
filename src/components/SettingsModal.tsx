@@ -24,6 +24,11 @@ import { McpTab } from './settings/McpTab';
 import { UpdatesTab } from './settings/UpdatesTab';
 import { ComposeTab, FontsTab, ViewerTab } from './settings/AppearanceAndComposeTabs';
 
+import { JunkTab, RulesTab } from './settings/RulesTab';
+import { ContactsSettings } from './settings/ContactsSettings';
+import type { Contact } from '../utils/mailBackend';
+import type { MailRule, Reminder, SmartMailbox } from '../utils/rules';
+
 export interface MailSignature {
   id: string;
   accountId: string | 'all';
@@ -45,6 +50,16 @@ export interface MailSettings {
   colorQuotedText: boolean;
   composeFormat: 'rtf' | 'plain';
   undoSendDelay: string;
+  threaded: boolean;
+  rules: MailRule[];
+  smartMailboxes: SmartMailbox[];
+  vipSenders: string[];
+  blockedSenders: string[];
+  junkFilter: boolean;
+  notifications: boolean;
+  cardDav: { url: string; username: string };
+  contacts: Contact[];
+  reminders: Record<string, Reminder>;
   linkPreviews: boolean;
   theme: 'system' | 'dark' | 'light';
   windowControlsStyle: 'apple' | 'standard';
@@ -59,7 +74,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.4b';
+export const APP_VERSION = '0.0.5b';
 
 export type PrefTab =
   | 'generali'
@@ -93,8 +108,11 @@ interface SettingsModalProps {
   initialTab?: PrefTab;
   onChange: (next: MailSettings) => void;
   accounts: MailAccount[];
+  /** Caselle in cui una regola può spostare. */
+  moveTargets: { value: MailboxId; label: string }[];
   onOpenAddAccount: () => void;
   onRemoveAccount: (id: string) => void;
+  onUpdateAccount: (account: MailAccount) => void;
   onResetData: () => void;
   syncStatus?: Record<string, SyncStatus>;
   onClose: () => void;
@@ -105,8 +123,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   initialTab = 'generali',
   onChange,
   accounts,
+  moveTargets,
   onOpenAddAccount,
   onRemoveAccount,
+  onUpdateAccount,
   onResetData,
   syncStatus,
   onClose,
@@ -147,28 +167,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               accounts={accounts}
               onOpenAddAccount={onOpenAddAccount}
               onRemoveAccount={onRemoveAccount}
+              onUpdateAccount={onUpdateAccount}
               status={syncStatus}
             />
           )}
           {activeTab === 'vista' && <ViewerTab settings={settings} onChange={onChange} />}
           {activeTab === 'font' && <FontsTab settings={settings} onChange={onChange} />}
-          {activeTab === 'composizione' && <ComposeTab settings={settings} onChange={onChange} />}
+          {activeTab === 'composizione' && (
+            <>
+              <ComposeTab settings={settings} onChange={onChange} />
+              <ContactsSettings settings={settings} onChange={onChange} />
+            </>
+          )}
           {activeTab === 'firme' && (
             <SignaturesTab settings={settings} accounts={accounts} onChange={onChange} />
           )}
           {activeTab === 'mcp' && <McpTab settings={settings} onChange={onChange} />}
           {activeTab === 'aggiornamenti' && <UpdatesTab settings={settings} onChange={onChange} />}
-          {(activeTab === 'indesiderata' ||
-            activeTab === 'regole' ||
-            activeTab === 'privacy') && (
+          {activeTab === 'indesiderata' && <JunkTab settings={settings} onChange={onChange} />}
+          {activeTab === 'regole' && (
+            <RulesTab settings={settings} onChange={onChange} targets={moveTargets} />
+          )}
+          {activeTab === 'privacy' && (
             <div className="settings-group">
               <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                {activeTab === 'indesiderata' &&
-                  'Il filtro automatico della posta indesiderata non è ancora disponibile. Puoi spostare i messaggi in Indesiderata a mano.'}
-                {activeTab === 'regole' &&
-                  'Nessuna regola personalizzata attiva. Puoi creare regole per spostare o contrassegnare i messaggi.'}
-                {activeTab === 'privacy' &&
-                  'Le protezioni della privacy (indirizzo IP nascosto, blocco dei contenuti remoti) non sono ancora disponibili.'}
+                I contenuti remoti dei messaggi sono bloccati finché non scegli di caricarli.
+                Nascondere l’indirizzo IP non è ancora possibile.
               </div>
             </div>
           )}

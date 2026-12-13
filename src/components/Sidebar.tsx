@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, MoreHorizontal, PanelLeft, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Folder, MoreHorizontal, PanelLeft, Plus, Send } from 'lucide-react';
 import { MAILBOXES } from '../data/mailboxes';
-import { EmailMessage, MailboxId } from '../types';
+import { EmailMessage, MailboxId, MailFolder } from '../types';
 import { MailAccount } from './AddAccountModal';
 import { WindowControls } from './WindowControls';
 import { ActivityState } from '../hooks/useActivity';
@@ -20,7 +20,13 @@ interface SidebarProps {
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   onCollapseSidebar: () => void;
   onSelectMailbox: (mailbox: MailboxId, accountId: string | null) => void;
-  onMailboxContextMenu: (e: React.MouseEvent, boxId: MailboxId) => void;
+  folders: Record<string, MailFolder[]>;
+  onNewFolder: (accountId: string) => void;
+  /** Messaggi in attesa di partire: la casella compare solo se ce ne sono. */
+  outboxCount: number;
+  smartMailboxes: { id: string; name: string }[];
+  onNewSmartMailbox: () => void;
+  onMailboxContextMenu: (e: React.MouseEvent, boxId: MailboxId, accountId: string | null) => void;
   onRunActivity: (title: string, total?: number) => void;
 }
 
@@ -37,6 +43,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onWindowControl,
   onCollapseSidebar,
   onSelectMailbox,
+  folders,
+  onNewFolder,
+  outboxCount,
+  smartMailboxes,
+  onNewSmartMailbox,
   onMailboxContextMenu,
   onRunActivity,
 }) => {
@@ -57,6 +68,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const boxes =
       section === 'icloud'
         ? MAILBOXES.filter((b) => b.id === 'inbox' || b.section === 'icloud')
+        : section === 'smart'
+        ? [
+            ...MAILBOXES.filter((b) => b.section === section),
+            ...smartMailboxes.map((b) => ({
+              id: `smart:${b.id}` as const,
+              label: b.name,
+              section,
+            })),
+          ]
         : MAILBOXES.filter((b) => b.section === section);
 
     return (
@@ -74,7 +94,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ? 'Aggiungi ai preferiti'
                   : 'Nuova casella…'
               }
-              onClick={() => onRunActivity('Creo nuova casella…', 2)}
+              onClick={() =>
+                accountId
+                  ? onNewFolder(accountId)
+                  : section === 'smart'
+                  ? onNewSmartMailbox()
+                  : onRunActivity('Creo nuova casella…', 2)
+              }
             >
               <Plus size={12} />
             </button>
@@ -107,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div
                   className={`sidebar-item ${isActive ? 'active' : ''}`}
                   onClick={() => onSelectMailbox(box.id, accountId)}
-                  onContextMenu={(e) => onMailboxContextMenu(e, box.id)}
+                  onContextMenu={(e) => onMailboxContextMenu(e, box.id, accountId)}
                 >
                   {isUnifiedInbox && (
                     <button
@@ -123,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </button>
                   )}
                   <SidebarIcon
-                    box={box}
+                    box={box.id.startsWith('smart:') ? { ...box, id: 'smart_today' } : box}
                     isActive={isActive}
                     pack={iconPack}
                     customIcons={customIcons}
@@ -135,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     title="Opzioni casella"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onMailboxContextMenu(e, box.id);
+                      onMailboxContextMenu(e, box.id, accountId);
                     }}
                   >
                     <MoreHorizontal size={13} />
@@ -155,7 +181,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         key={`sub-${acc.id}`}
                         className={`sidebar-item sidebar-subitem ${subActive ? 'active' : ''}`}
                         onClick={() => onSelectMailbox('inbox', acc.id)}
-                        onContextMenu={(e) => onMailboxContextMenu(e, 'inbox')}
+                        onContextMenu={(e) => onMailboxContextMenu(e, 'inbox', acc.id)}
                       >
                         <SidebarIcon
                           box={box}
@@ -171,6 +197,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </React.Fragment>
             );
           })}
+
+        {!isCollapsed &&
+          accountId &&
+          (folders[accountId] ?? [])
+            .filter((f) => !f.kind && f.selectable)
+            .sort((a, b) => a.path.localeCompare(b.path))
+            .map((folder) => {
+              const parts = folder.path.split('/');
+              const count = messages.filter((m) => m.unread && m.mailbox === folder.mailbox).length;
+              return (
+                <div
+                  key={folder.mailbox}
+                  className={`sidebar-item ${activeMailbox === folder.mailbox ? 'active' : ''}`}
+                  style={{ paddingLeft: 13 + (parts.length - 1) * 12 }}
+                  title={folder.path}
+                  onClick={() => onSelectMailbox(folder.mailbox, accountId)}
+                  onContextMenu={(e) => onMailboxContextMenu(e, folder.mailbox, accountId)}
+                >
+                  <span className="sidebar-icon-vector" aria-hidden="true">
+                    <Folder size={15} />
+                  </span>
+                  <span className="sidebar-item-label">{parts[parts.length - 1]}</span>
+                  <button
+                    type="button"
+                    className="sidebar-item-more"
+                    title="Opzioni casella"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onMailboxContextMenu(e, folder.mailbox, accountId);
+                    }}
+                  >
+                    <MoreHorizontal size={13} />
+                  </button>
+                  {count > 0 && <span className="sidebar-badge">{count}</span>}
+                </div>
+              );
+            })}
       </div>
     );
   };
@@ -189,6 +252,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
       <div className="sidebar-scroll">
         {renderSection('favorites', 'Preferiti')}
+        {outboxCount > 0 && (
+          <div className="sidebar-section">
+            <div
+              className={`sidebar-item ${activeMailbox === 'outbox' ? 'active' : ''}`}
+              onClick={() => onSelectMailbox('outbox', null)}
+            >
+              <span className="sidebar-icon-vector" aria-hidden="true">
+                <Send size={15} />
+              </span>
+              <span className="sidebar-item-label">In uscita</span>
+              <span className="sidebar-badge">{outboxCount}</span>
+            </div>
+          </div>
+        )}
         {renderSection('smart', 'Caselle smart')}
         {accounts.map((acc) => (
           <React.Fragment key={acc.id}>

@@ -21,7 +21,7 @@ import {
   IconTrash,
   IconTrashX,
 } from '@tabler/icons-react';
-import { MailboxId, MailboxItem } from '../types';
+import { BaseMailboxId, MailboxId, MailboxItem } from '../types';
 import { SF_ICONS } from '@sf-icons';
 
 export type IconPack = 'sf' | 'lucide' | 'tabler' | 'custom';
@@ -33,7 +33,7 @@ interface SidebarIconProps {
   customIcons?: Partial<Record<MailboxId, string>>;
 }
 
-const LUCIDE_MAP: Record<MailboxId, React.ReactNode> = {
+const LUCIDE_MAP: Record<BaseMailboxId, React.ReactNode> = {
   inbox: <Inbox size={15} />,
   vip: <Star size={15} />,
   flagged: <Flag size={15} />,
@@ -43,9 +43,10 @@ const LUCIDE_MAP: Record<MailboxId, React.ReactNode> = {
   junk: <XOctagon size={15} />,
   trash: <Trash2 size={15} />,
   smart_today: <Settings size={15} />,
+  outbox: <Send size={15} />,
 };
 
-const TABLER_MAP: Record<MailboxId, React.ReactNode> = {
+const TABLER_MAP: Record<BaseMailboxId, React.ReactNode> = {
   inbox: <IconInbox size={16} stroke={1.8} />,
   vip: <IconStar size={16} stroke={1.8} />,
   flagged: <IconFlag size={16} stroke={1.8} />,
@@ -55,6 +56,7 @@ const TABLER_MAP: Record<MailboxId, React.ReactNode> = {
   junk: <IconTrashX size={16} stroke={1.8} />,
   trash: <IconTrash size={16} stroke={1.8} />,
   smart_today: <IconSettings size={16} stroke={1.8} />,
+  outbox: <IconSend size={16} stroke={1.8} />,
 };
 
 export const SidebarIcon: React.FC<SidebarIconProps> = ({
@@ -93,7 +95,9 @@ export const SidebarIcon: React.FC<SidebarIconProps> = ({
 
   return (
     <span className="sidebar-icon-vector" aria-hidden="true">
-      {pack === 'tabler' ? TABLER_MAP[box.id] : LUCIDE_MAP[box.id]}
+      {pack === 'tabler'
+        ? TABLER_MAP[box.id as BaseMailboxId]
+        : LUCIDE_MAP[box.id as BaseMailboxId]}
     </span>
   );
 };

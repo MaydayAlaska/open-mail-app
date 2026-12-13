@@ -1,9 +1,21 @@
 import React, { useState } from 'react';
-import { backendAvailable, storePassword, testConnection } from '../utils/mailBackend';
+import { MacSelect } from './MacSelect';
+import { backendAvailable, forgetPassword, oauthLogin, storePassword, testConnection } from '../utils/mailBackend';
+
+export type RemoveAfter = 'never' | 'now' | 'day' | 'week' | 'month' | 'inbox';
+
+export const REMOVE_AFTER: { value: RemoveAfter; label: string }[] = [
+  { value: 'never', label: 'Mai' },
+  { value: 'now', label: 'Subito dopo lo scaricamento' },
+  { value: 'day', label: 'Dopo un giorno' },
+  { value: 'week', label: 'Dopo una settimana' },
+  { value: 'month', label: 'Dopo un mese' },
+  { value: 'inbox', label: 'Quando lasciano la posta in arrivo' },
+];
 
 export interface MailAccount {
   id: string;
-  provider: 'icloud' | 'exchange' | 'google' | 'yahoo' | 'aol' | 'other';
+  provider: 'icloud' | 'exchange' | 'google' | 'yahoo' | 'aol' | 'aruba' | 'other';
   name: string;
   email: string;
   description: string;
@@ -15,6 +27,10 @@ export interface MailAccount {
   outgoingPort?: number;
   /** Se assente si usa l'indirizzo e-mail. */
   username?: string;
+  /** Solo POP: quando togliere dal server i messaggi scaricati. */
+  removeAfter?: RemoveAfter;
+  /** Assente vuol dire password. */
+  auth?: 'oauth2';
   /** Account dimostrativo: non si collega a nessun server. */
   demo?: boolean;
 }
@@ -86,6 +102,17 @@ const PROVIDERS: {
     hint: 'AOL richiede una password per app, generata dalle impostazioni di sicurezza dell’account.',
   },
   {
+    id: 'aruba',
+    label: 'Aruba',
+    badge: 'Ar',
+    color: '#f36f21',
+    // Caselle su dominio proprio; per @aruba.it e @technet.it vedi ARUBA_FREE_SERVERS.
+    defaultIncoming: 'imaps.aruba.it',
+    defaultOutgoing: 'smtps.aruba.it',
+    defaultOutgoingPort: 465,
+    hint: 'Con la verifica in due passaggi serve la password dedicata ai programmi di posta. Sulle caselle con dominio proprio il servizio IMAP deve essere attivo.',
+  },
+  {
     id: 'other',
     label: 'Altro account Mail…',
     badge: '@',
@@ -95,6 +122,20 @@ const PROVIDERS: {
     defaultOutgoingPort: 587,
   },
 ];
+
+/** iCloud non offre POP. */
+const POP_SERVERS: Partial<Record<MailAccount['provider'], string>> = {
+  exchange: 'outlook.office365.com',
+  google: 'pop.gmail.com',
+  yahoo: 'pop.mail.yahoo.com',
+  aol: 'pop.aol.com',
+  aruba: 'pop3s.aruba.it',
+  other: 'pop.esempio.com',
+};
+
+/** Le caselle gratuite Aruba usano server diversi da quelle su dominio proprio. */
+const ARUBA_FREE_SERVERS = { incoming: 'imap.aruba.it', outgoing: 'smtp.aruba.it' };
+const isArubaFreeAddress = (email: string) => /@(aruba|technet)\.it$/i.test(email.trim());
 
 interface AccountAssistantProps {
   onCancel: () => void;
@@ -117,12 +158,35 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   const [outgoingPort, setOutgoingPort] = useState('587');
   const [incomingServer, setIncomingServer] = useState('');
   const [outgoingServer, setOutgoingServer] = useState('');
+  const [type, setType] = useState<MailAccount['accountType']>('IMAP');
+  const [removeAfter, setRemoveAfter] = useState<RemoveAfter>('never');
+  const [auth, setAuth] = useState<'password' | 'oauth2'>('password');
+  const [clientId, setClientId] = useState('');
+  const [clientSecret, setClientSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const selectedProvider = PROVIDERS.find((p) => p.id === provider)!;
 
+  const canOauth = provider === 'google' || provider === 'exchange';
+  const oauth = canOauth && type === 'IMAP' && auth === 'oauth2';
+  const pop = type === 'POP';
+  const defaultPort = pop ? 995 : 993;
+  const defaultIncoming =
+    (pop ? POP_SERVERS[provider] : undefined) ?? selectedProvider.defaultIncoming;
+
+  const changeType = (next: MailAccount['accountType']) => {
+    setType(next);
+    setIncomingServer(
+      (next === 'POP' ? POP_SERVERS[provider] : undefined) ?? selectedProvider.defaultIncoming
+    );
+    setIncomingPort(next === 'POP' ? '995' : '993');
+  };
+
   const handleContinue = () => {
+    setType('IMAP');
+    setAuth('password');
+    setRemoveAfter('never');
     setIncomingServer(selectedProvider.defaultIncoming);
     setOutgoingServer(selectedProvider.defaultOutgoing);
     setIncomingPort('993');
@@ -134,6 +198,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || busy) return;
+    const arubaFree = provider === 'aruba' && isArubaFreeAddress(email);
     const account: MailAccount = {
       id: `acc-${Date.now()}`,
       provider,
@@ -141,10 +206,18 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
       email: email.trim(),
       description:
         provider === 'other' ? email.trim().split('@')[1] || 'Mail' : selectedProvider.label,
-      accountType: 'IMAP',
-      incomingServer: incomingServer.trim() || selectedProvider.defaultIncoming,
-      outgoingServer: outgoingServer.trim() || selectedProvider.defaultOutgoing,
-      incomingPort: Number(incomingPort) || 993,
+      accountType: type,
+      ...(pop ? { removeAfter } : {}),
+      ...(oauth ? { auth: 'oauth2' as const } : {}),
+      incomingServer: arubaFree
+        ? pop
+          ? 'pop3.aruba.it'
+          : ARUBA_FREE_SERVERS.incoming
+        : incomingServer.trim() || defaultIncoming,
+      outgoingServer: arubaFree
+        ? ARUBA_FREE_SERVERS.outgoing
+        : outgoingServer.trim() || selectedProvider.defaultOutgoing,
+      incomingPort: Number(incomingPort) || defaultPort,
       outgoingPort: Number(outgoingPort) || selectedProvider.defaultOutgoingPort,
     };
     if (backendAvailable()) {
@@ -152,9 +225,16 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
       setError('');
       try {
         // Si verifica il collegamento prima di salvare l'account; la password va solo nel keyring.
-        await testConnection(account, password);
-        await storePassword(account.id, password);
+        if (oauth) {
+          // Si apre il browser per autorizzare; i token finiscono nel keyring.
+          await oauthLogin(account, clientId, clientSecret);
+          await testConnection(account, '');
+        } else {
+          await testConnection(account, password);
+          await storePassword(account.id, password, account.incomingServer, account.outgoingServer);
+        }
       } catch (err) {
+        if (oauth) void forgetPassword(account.id).catch(() => {});
         setError(err instanceof Error ? err.message : String(err));
         setBusy(false);
         return;
@@ -233,17 +313,74 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                   placeholder="nome@esempio.com"
                 />
               </div>
-              <div className="settings-row">
-                <span className="settings-label">Password:</span>
-                <input
-                  className="mac-input"
-                  type="password"
-                  required={backendAvailable()}
-                  autoComplete="off"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
+              {canOauth && type === 'IMAP' && (
+                <div className="settings-row">
+                  <span className="settings-label">Accesso:</span>
+                  <MacSelect
+                    value={auth}
+                    onChange={setAuth}
+                    options={[
+                      { value: 'password', label: 'Password' },
+                      { value: 'oauth2', label: 'OAuth2 (nel browser)' },
+                    ]}
+                  />
+                </div>
+              )}
+              {oauth ? (
+                <>
+                  <div className="settings-row">
+                    <span className="settings-label">ID client:</span>
+                    <input
+                      className="mac-input"
+                      required
+                      value={clientId}
+                      onChange={(e) => setClientId(e.target.value)}
+                    />
+                  </div>
+                  <div className="settings-row">
+                    <span className="settings-label">Segreto client:</span>
+                    <input
+                      className="mac-input"
+                      type="password"
+                      autoComplete="off"
+                      placeholder={provider === 'google' ? '' : 'Non necessario'}
+                      value={clientSecret}
+                      onChange={(e) => setClientSecret(e.target.value)}
+                    />
+                  </div>
+                </>
+              ) : (
+                              <div className="settings-row">
+                  <span className="settings-label">Password:</span>
+                  <input
+                    className="mac-input"
+                    type="password"
+                    required={backendAvailable()}
+                    autoComplete="off"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+              )}
+              {POP_SERVERS[provider] && (
+                <div className="settings-row">
+                  <span className="settings-label">Tipo di account:</span>
+                  <MacSelect
+                    value={type}
+                    onChange={changeType}
+                    options={[
+                      { value: 'IMAP', label: 'IMAP' },
+                      { value: 'POP', label: 'POP' },
+                    ]}
+                  />
+                </div>
+              )}
+              {pop && (
+                <div className="settings-row">
+                  <span className="settings-label">Rimuovi dal server:</span>
+                  <MacSelect value={removeAfter} onChange={setRemoveAfter} options={REMOVE_AFTER} />
+                </div>
+              )}
               {provider === 'other' && (
                 <>
                   <div className="settings-row">
@@ -255,7 +392,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                     />
                   </div>
                   <div className="settings-row">
-                    <span className="settings-label">Porta IMAP (TLS):</span>
+                    <span className="settings-label">Porta {type} (TLS):</span>
                     <input
                       className="mac-input"
                       inputMode="numeric"

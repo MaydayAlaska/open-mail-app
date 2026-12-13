@@ -18,6 +18,7 @@ import { ComposeFormatBar } from './compose/ComposeFormatBar';
 import { MailAccount } from './AddAccountModal';
 import { MacSelect } from './MacSelect';
 import { WindowControls } from './WindowControls';
+import { ATTACHMENT_LIMIT, decodedSize, fromFile } from '../utils/attachments';
 import { renderMarkdownToHtml } from '../utils/markdown';
 import { MailSignature } from './SettingsModal';
 
@@ -30,6 +31,24 @@ interface ComposeModalProps {
   initialTo?: string;
   initialSubject?: string;
   initialBody?: string;
+  initialCc?: string;
+  /** HTML da modificare, al posto del testo semplice. */
+  initialHtml?: string;
+  initialAttachments?: Attachment[];
+  initialReplyTo?: string;
+  /** Intestazioni che legano il messaggio alla conversazione. */
+  inReplyTo?: string;
+  references?: string[];
+  /** Falso se il formato scelto è "Solo testo". */
+  richText: boolean;
+  initialPgp?: { sign: boolean; encrypt: boolean };
+  /** Si inoltra un messaggio che era cifrato. */
+  fromEncrypted?: boolean;
+  /** Indirizzi proposti mentre si scrive. */
+  contacts: { name: string; email: string }[];
+  initialBcc?: string;
+  /** Salva sul server; se torna un messaggio d'errore la finestra resta aperta. */
+  onSaveDraft: (payload: Parameters<ComposeModalProps['onSend']>[0]) => Promise<string | null>;
   onOpenSignaturesSettings: () => void;
   onClose: () => void;
   onSend: (payload: {
@@ -42,16 +61,32 @@ interface ComposeModalProps {
     subject: string;
     body: string;
     attachments: Attachment[];
+    html?: string;
+    inReplyTo?: string;
+    references?: string[];
+    scheduledAt?: number;
     scheduledLabel?: string;
+    pgp?: { sign: boolean; encrypt: boolean };
   }) => Promise<string | null> | void;
 }
 
 const QUICK_EMOJIS = ['😊', '👍', '🙏', '🎉', '❤️', '🔥', '✅', '📎', '📅', '👋', '💡', '🚀'];
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+/** Gli orari proposti per l'invio programmato, sempre nel futuro. */
+function laterOptions() {
+  const at = (days: number, hour: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    d.setHours(hour, 0, 0, 0);
+    return d;
+  };
+  const tonight = at(0, 21);
+  const monday = (8 - new Date().getDay()) % 7 || 7;
+  return [
+    ...(tonight.getTime() > Date.now() ? [{ at: tonight, label: 'Stasera (21:00)' }] : []),
+    { at: at(1, 8), label: 'Domani mattina (08:00)' },
+    { at: at(monday, 8), label: 'Lunedì mattina (08:00)' },
+  ];
 }
 
 export const ComposeModal: React.FC<ComposeModalProps> = ({
@@ -63,6 +98,18 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   initialTo = '',
   initialSubject = '',
   initialBody = '',
+  initialCc = '',
+  initialHtml,
+  initialAttachments,
+  initialReplyTo = '',
+  inReplyTo,
+  references,
+  richText,
+  initialPgp,
+  fromEncrypted,
+  contacts,
+  initialBcc = '',
+  onSaveDraft,
   onOpenSignaturesSettings,
   onClose,
   onSend,
@@ -71,17 +118,17 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     defaultAccountId || accounts[0]?.id || ''
   );
   const [to, setTo] = useState(initialTo);
-  const [cc, setCc] = useState('');
-  const [bcc, setBcc] = useState('');
-  const [replyTo, setReplyTo] = useState('');
+  const [cc, setCc] = useState(initialCc);
+  const [bcc, setBcc] = useState(initialBcc);
+  const [replyTo, setReplyTo] = useState(initialReplyTo);
   const [priority, setPriority] = useState<'normal' | 'high' | 'low'>('normal');
   const [selectedSigId, setSelectedSigId] = useState<string>(defaultSignatureId || 'none');
   const [subject, setSubject] = useState(initialSubject);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachments, setAttachments] = useState<Attachment[]>(initialAttachments ?? []);
 
   const [showCc, setShowCc] = useState(true);
-  const [showBcc, setShowBcc] = useState(false);
-  const [showReplyTo, setShowReplyTo] = useState(false);
+  const [showBcc, setShowBcc] = useState(Boolean(initialBcc));
+  const [showReplyTo, setShowReplyTo] = useState(Boolean(initialReplyTo));
   const [showPriority, setShowPriority] = useState(false);
 
   const [showFormatBar, setShowFormatBar] = useState(true);
@@ -133,11 +180,15 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
+  // Il testo di partenza, com'è nell'editor, per capire se è stato modificato.
+  const pristine = useRef('');
   useEffect(() => {
-    if (editorRef.current && initialBody) {
-      editorRef.current.innerText = initialBody;
-    }
-  }, [initialBody]);
+    const editor = editorRef.current;
+    if (!editor) return;
+    if (initialHtml) editor.innerHTML = initialHtml;
+    else if (initialBody) editor.innerText = initialBody;
+    pristine.current = editor.innerText.trim();
+  }, [initialBody, initialHtml]);
 
   useEffect(() => {
     if (!openPopover) return;
@@ -165,27 +216,53 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     return activeSignature ? `${raw}\n\n${activeSignature.content}` : raw;
   };
 
+  /** La versione HTML, solo se c'è una formattazione da conservare. */
+  const bodyHtml = () => {
+    if (!richText) return undefined;
+    const source = markdownMode
+      ? renderMarkdownToHtml(markdownText)
+      : editorRef.current?.innerHTML ?? '';
+    const formatted =
+      /<(b|i|u|strong|em|font|span|ul|ol|h\d|a|blockquote|pre|strike|table)\b|style=|align=/i;
+    if (!formatted.test(source)) return undefined;
+    if (!activeSignature) return source;
+    const signature = document.createElement('div');
+    signature.innerText = activeSignature.content;
+    return `${source}<br><br>${signature.innerHTML}`;
+  };
+
+  const payload = () => ({
+    fromAccount,
+    to: to.trim(),
+    cc: cc.trim(),
+    bcc: bcc.trim(),
+    replyTo: replyTo.trim(),
+    priority,
+    subject: subject.trim(),
+    body: bodyText(),
+    html: bodyHtml(),
+    attachments,
+    inReplyTo,
+    references,
+    pgp,
+  });
+
+  const [pgp, setPgp] = useState(initialPgp ?? { sign: false, encrypt: false });
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
 
-  const triggerSend = async (scheduledLabel?: string) => {
-    const cleanTo = to.trim();
-    if (!cleanTo || sending) {
+  const triggerSend = async (later?: { at: Date; label: string }) => {
+    if (!to.trim() || sending) {
       return;
     }
     setSending(true);
     setSendError('');
+    const base = payload();
     const result = await onSend({
-      fromAccount,
-      to: cleanTo,
-      cc: cc.trim(),
-      bcc: bcc.trim(),
-      replyTo: replyTo.trim(),
-      priority,
-      subject: subject.trim() || '(Nessun oggetto)',
-      body: bodyText(),
-      attachments,
-      scheduledLabel,
+      ...base,
+      subject: base.subject || '(Nessun oggetto)',
+      scheduledAt: later?.at.getTime(),
+      scheduledLabel: later?.label,
     });
     // Se l'invio fallisce la finestra resta aperta e il testo non va perso.
     if (typeof result === 'string') {
@@ -194,22 +271,55 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     }
   };
 
-  const handleAttachFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-    const added: Attachment[] = Array.from(files).map((f) => {
-      const lower = f.name.toLowerCase();
-      const type: Attachment['type'] = lower.endsWith('.pdf')
-        ? 'pdf'
-        : /\.(png|jpe?g|gif|webp|svg)$/.test(lower)
-        ? 'image'
-        : /\.(zip|tar|gz)$/.test(lower)
-        ? 'zip'
-        : 'doc';
-      return { name: f.name, size: formatBytes(f.size), type };
-    });
-    setAttachments((prev) => [...prev, ...added]);
+  const [askDraft, setAskDraft] = useState(false);
+
+  const requestClose = () => {
+    const raw = markdownMode ? markdownText : editorRef.current?.innerText ?? '';
+    const dirty =
+      to !== initialTo ||
+      cc !== initialCc ||
+      bcc !== initialBcc ||
+      subject !== initialSubject ||
+      attachments.length !== (initialAttachments?.length ?? 0) ||
+      raw.trim() !== (markdownMode ? initialBody.trim() : pristine.current);
+    // Demo e finestra intatta: si chiude senza domande.
+    if (dirty && fromAccount && !fromAccount.demo) setAskDraft(true);
+    else onClose();
+  };
+
+  const storeDraft = async () => {
+    if (pgp.encrypt) {
+      setAskDraft(false);
+      setSendError(
+        'La bozza verrebbe salvata in chiaro sul server: togli “Cifra” per salvarla, oppure scartala.'
+      );
+      return;
+    }
+    setSending(true);
+    setSendError('');
+    const result = await onSaveDraft(payload());
+    if (typeof result === 'string') {
+      setAskDraft(false);
+      setSendError(result);
+      setSending(false);
+    }
+  };
+
+  const handleAttachFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
+    const current = attachments.reduce((n, a) => n + decodedSize(a.data ?? ''), 0);
+    if (files.reduce((n, f) => n + f.size, current) > ATTACHMENT_LIMIT) {
+      setSendError('Gli allegati superano i 25 MB.');
+      return;
+    }
+    try {
+      const added = await Promise.all(files.map(fromFile));
+      setAttachments((prev) => [...prev, ...added]);
+      setSendError('');
+    } catch {
+      setSendError('Impossibile leggere il file.');
+    }
   };
 
   const applyFormat = (cmd: string) => {
@@ -283,7 +393,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           <WindowControls
             variant={windowControlsStyle}
             onAction={(action) => {
-              if (action === 'close') onClose();
+              if (action === 'close') requestClose();
               else if (action === 'maximize') setMaximized((v) => !v);
             }}
           />
@@ -437,7 +547,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 onClick={() =>
                   setOpenPopover((p) => (p === 'sendLater' ? null : 'sendLater'))
                 }
-                title="Salva in Bozze con un orario (l’invio automatico non è disponibile)"
+                title="Invia più tardi"
                 style={{ gap: 2, padding: '0 8px' }}
               >
                 <Clock size={14} />
@@ -445,13 +555,9 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               </button>
               {openPopover === 'sendLater' && (
                 <div className="mac-select-menu" style={{ right: 0 }}>
-                  {[
-                    'Stasera (21:00)',
-                    'Domani mattina (08:00)',
-                    'Lunedì mattina (08:00)',
-                  ].map((opt) => (
+                  {laterOptions().map((opt) => (
                     <button
-                      key={opt}
+                      key={opt.label}
                       type="button"
                       className="mac-select-option"
                       onClick={() => {
@@ -460,7 +566,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                       }}
                     >
                       <span className="mac-select-check" />
-                      <span>{opt}</span>
+                      <span>{opt.label}</span>
                     </button>
                   ))}
                 </div>
@@ -481,6 +587,34 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           </button>
         </div>
 
+        {askDraft && (
+          <div
+            role="alertdialog"
+            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', fontSize: 12 }}
+          >
+            <span style={{ flex: 1 }}>Vuoi salvare questo messaggio come bozza?</span>
+            <button type="button" className="mac-btn" disabled={sending} onClick={onClose}>
+              Non salvare
+            </button>
+            <button type="button" className="mac-btn" disabled={sending} onClick={() => setAskDraft(false)}>
+              Annulla
+            </button>
+            <button type="button" className="mac-btn primary" disabled={sending} onClick={storeDraft}>
+              Salva bozza
+            </button>
+          </div>
+        )}
+
+        {fromEncrypted && !pgp.encrypt && (
+          <div
+            role="alert"
+            style={{ padding: '6px 14px', fontSize: 12, color: '#ff453a', lineHeight: 1.4 }}
+          >
+            Il messaggio originale era cifrato: senza “Cifra”, testo e allegati decifrati partono in
+            chiaro.
+          </div>
+        )}
+
         {sendError && (
           <div
             role="alert"
@@ -490,12 +624,33 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           </div>
         )}
 
+        {(
+          [
+            ['contacts-to', to],
+            ['contacts-cc', cc],
+            ['contacts-bcc', bcc],
+          ] as const
+        ).map(([id, value]) => {
+          // Si completa l'ultimo indirizzo, tenendo quelli già scritti.
+          const prefix = value.slice(0, value.lastIndexOf(',') + 1);
+          return (
+            <datalist id={id} key={id}>
+              {contacts.map((c) => (
+                <option key={c.email} value={`${prefix}${prefix ? ' ' : ''}${c.email}`}>
+                  {c.name}
+                </option>
+              ))}
+            </datalist>
+          );
+        })}
+
         {/* Header Fields */}
         <div className="compose-field" style={{ justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
             <label>A:</label>
             <input
               value={to}
+              list="contacts-to"
               onChange={(e) => setTo(e.target.value)}
               placeholder="nome@esempio.com"
               autoFocus
@@ -539,13 +694,13 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
         {showCc && (
           <div className="compose-field">
             <label>Cc:</label>
-            <input value={cc} onChange={(e) => setCc(e.target.value)} />
+            <input value={cc} list="contacts-cc" onChange={(e) => setCc(e.target.value)} />
           </div>
         )}
         {showBcc && (
           <div className="compose-field">
             <label>Ccn:</label>
-            <input value={bcc} onChange={(e) => setBcc(e.target.value)} />
+            <input value={bcc} list="contacts-bcc" onChange={(e) => setBcc(e.target.value)} />
           </div>
         )}
         {showReplyTo && (
@@ -575,6 +730,26 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 }))}
               />
             </div>
+            {!fromAccount.demo && (
+              <>
+                <label className="settings-check">
+                  <input
+                    type="checkbox"
+                    checked={pgp.sign}
+                    onChange={(e) => setPgp({ ...pgp, sign: e.target.checked })}
+                  />
+                  <span>Firma PGP</span>
+                </label>
+                <label className="settings-check">
+                  <input
+                    type="checkbox"
+                    checked={pgp.encrypt}
+                    onChange={(e) => setPgp({ ...pgp, encrypt: e.target.checked })}
+                  />
+                  <span>Cifra</span>
+                </label>
+              </>
+            )}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <label style={{ minWidth: 'auto' }}>Firma:</label>
               <MacSelect
@@ -663,9 +838,11 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
         {attachments.length > 0 && (
           <div className="compose-attachments-bar">
-            <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-              Demo: i file non vengono caricati
-            </span>
+            {fromAccount?.demo && (
+              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                Demo: i file non vengono inviati
+              </span>
+            )}
             {attachments.map((att, idx) => (
               <span key={`${att.name}-${idx}`} className="attachment-chip">
                 <Paperclip size={12} />

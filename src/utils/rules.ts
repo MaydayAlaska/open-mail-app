@@ -1,0 +1,69 @@
+import type { EmailMessage, MailboxId } from '../types';
+
+export type ConditionField = 'from' | 'to' | 'subject' | 'body' | 'attachment';
+
+export interface Condition {
+  field: ConditionField;
+  value: string;
+}
+
+export interface Criteria {
+  match: 'all' | 'any';
+  conditions: Condition[];
+}
+
+export interface MailRule extends Criteria {
+  id: string;
+  name: string;
+  /** Casella di destinazione; assente se il messaggio resta dov'è. */
+  moveTo?: MailboxId;
+  markRead: boolean;
+  flag: boolean;
+}
+
+export interface SmartMailbox extends Criteria {
+  id: string;
+  name: string;
+}
+
+export const FIELDS: { value: ConditionField; label: string }[] = [
+  { value: 'from', label: 'Mittente' },
+  { value: 'to', label: 'Destinatario' },
+  { value: 'subject', label: 'Oggetto' },
+  { value: 'body', label: 'Testo' },
+  { value: 'attachment', label: 'Nome allegato' },
+];
+
+const text = (m: EmailMessage, field: ConditionField) => {
+  switch (field) {
+    case 'from':
+      return `${m.fromName} ${m.fromEmail}`;
+    case 'to':
+      return [...m.to, ...(m.cc ?? [])].join(' ');
+    case 'subject':
+      return m.subject;
+    case 'body':
+      return m.body;
+    case 'attachment':
+      return (m.attachments ?? []).map((a) => a.name).join(' ');
+  }
+};
+
+/** Le condizioni vuote si ignorano; senza condizioni non corrisponde nulla. */
+export function matches(m: EmailMessage, { match, conditions }: Criteria): boolean {
+  const used = conditions.filter((c) => c.value.trim());
+  if (used.length === 0) return false;
+  const test = (c: Condition) =>
+    text(m, c.field).toLowerCase().includes(c.value.trim().toLowerCase());
+  return match === 'all' ? used.every(test) : used.some(test);
+}
+
+export const addressKey = (email: string) => email.trim().toLowerCase();
+
+/** Identifica un messaggio anche dopo che è stato spostato. */
+export const reminderKey = (m: EmailMessage) => m.messageId || m.id;
+
+export interface Reminder {
+  at: number;
+  done: boolean;
+}

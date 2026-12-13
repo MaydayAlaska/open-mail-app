@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Flag, ListFilter, MoreHorizontal, PanelLeft, Paperclip, SquarePen } from 'lucide-react';
 import { EmailMessage } from '../types';
 import { WindowControls } from './WindowControls';
@@ -24,7 +24,11 @@ interface MessageListProps {
   onOpenCompose: () => void;
   onSelectMessage: (msg: EmailMessage) => void;
   onMessageContextMenu: (e: React.MouseEvent, msg: EmailMessage) => void;
+  onOpenMessage: (msg: EmailMessage) => void;
 }
+
+/** Righe aggiunte ogni volta che si arriva in fondo. */
+const PAGE = 200;
 
 export const MessageList: React.FC<MessageListProps> = ({
   title,
@@ -46,7 +50,11 @@ export const MessageList: React.FC<MessageListProps> = ({
   onOpenCompose,
   onSelectMessage,
   onMessageContextMenu,
+  onOpenMessage,
 }) => {
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [title]);
+
   return (
     <section className="message-list-pane">
       <div className="pane-topbar" data-tauri-drag-region>
@@ -101,20 +109,29 @@ export const MessageList: React.FC<MessageListProps> = ({
           role="alert"
           style={{ padding: '8px 14px', fontSize: 12, lineHeight: 1.4, color: '#ff453a' }}
         >
-          Sincronizzazione non riuscita: {syncError}{' '}
+          {syncError}{' '}
           <button type="button" className="mac-btn" onClick={onRetrySync}>
             Riprova
           </button>
         </div>
       )}
-      <div className="list-scroll">
-        {messages.map((msg) => {
+      <div
+        className="list-scroll"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (limit < messages.length && el.scrollTop + el.clientHeight > el.scrollHeight - 300) {
+            setLimit((n) => n + PAGE);
+          }
+        }}
+      >
+        {messages.slice(0, limit).map((msg) => {
           const isSelected = selectedId === msg.id;
           return (
             <div
               key={msg.id}
               className={`msg-row ${isSelected ? 'selected' : ''}`}
               onClick={() => onSelectMessage(msg)}
+              onDoubleClick={() => onOpenMessage(msg)}
               onContextMenu={(e) => onMessageContextMenu(e, msg)}
             >
               {msg.unread && <span className="unread-dot" />}
@@ -137,7 +154,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                   {msg.threadCount && msg.threadCount > 1 && (
                     <span className="thread-pill">{msg.threadCount}</span>
                   )}
-                  <span className="msg-date">{msg.scheduledLabel ? 'Programmata' : listLabel(msg.date)}</span>
+                  <span className="msg-date">{msg.scheduledLabel ?? listLabel(msg.date)}</span>
                 </span>
               </div>
               <div className="msg-subject">{msg.subject}</div>

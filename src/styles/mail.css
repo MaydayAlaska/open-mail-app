@@ -1987,3 +1987,141 @@ body,
   font-size: 12px;
   z-index: 50;
 }
+
+/* Messaggi HTML, allegati e conversazioni */
+.viewer-html {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.remote-content-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 26px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.remote-content-bar .mac-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.attachment-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.attachment-open:disabled {
+  cursor: default;
+}
+
+.thread-message + .thread-message {
+  border-top: 1px solid var(--border-strong);
+}
+
+.undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  background: var(--bg-window);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-modal);
+  z-index: 40;
+}
+
+/* Condizioni di regole e caselle smart */
+.condition-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.condition-row .mac-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rule-card {
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 12px;
+}
+
+.unsubscribe-btn {
+  margin-top: 8px;
+}
+
+/* Stampa: solo il messaggio aperto, in nero su bianco */
+@media print {
+  .sidebar,
+  .message-list-pane,
+  .viewer-topbar,
+  .demo-badge,
+  .undo-bar,
+  .remote-content-bar,
+  .unsubscribe-btn,
+  .compose-overlay {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  .mail-shell,
+  .main-area,
+  .content-panes,
+  .viewer-pane,
+  .viewer-scroll {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .mail-shell,
+  .mail-shell * {
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+}
+
+.opened-file {
+  width: min(720px, 90vw);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.message-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 26px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.message-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}

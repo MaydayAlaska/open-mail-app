@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { MailAccount } from '../AddAccountModal';
+import { MailAccount, REMOVE_AFTER } from '../AddAccountModal';
+import { MacSelect } from '../MacSelect';
+import { backendAvailable, ConnectionCheck, diagnose } from '../../utils/mailBackend';
 import type { SyncStatus } from '../../hooks/useMailSync';
 
 interface AccountsTabProps {
   accounts: MailAccount[];
   onOpenAddAccount: () => void;
   onRemoveAccount: (id: string) => void;
+  onUpdateAccount: (account: MailAccount) => void;
   status?: Record<string, SyncStatus>;
 }
 
@@ -22,10 +25,20 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
   accounts,
   onOpenAddAccount,
   onRemoveAccount,
+  onUpdateAccount,
   status = {},
 }) => {
   const [selectedId, setSelectedId] = useState(accounts[0]?.id ?? '');
   const selected = accounts.find((a) => a.id === selectedId) ?? accounts[0];
+  const [checks, setChecks] = useState<{ id: string; list: ConnectionCheck[] | string } | null>(null);
+  const runDiagnosis = async (acc: MailAccount) => {
+    setChecks({ id: acc.id, list: 'Verifica in corso…' });
+    try {
+      setChecks({ id: acc.id, list: await diagnose(acc) });
+    } catch (err) {
+      setChecks({ id: acc.id, list: err instanceof Error ? err.message : String(err) });
+    }
+  };
 
   return (
     <div className="accounts-split">
@@ -93,6 +106,36 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
               <span className="settings-label">Server in uscita:</span>
               <span style={{ color: 'var(--text-secondary)' }}>{selected.outgoingServer}</span>
             </div>
+            {!selected.demo && backendAvailable() && (
+              <div className="settings-row">
+                <button type="button" className="mac-btn" onClick={() => runDiagnosis(selected)}>
+                  Verifica connessione
+                </button>
+              </div>
+            )}
+            {checks?.id === selected.id &&
+              (typeof checks.list === 'string' ? (
+                <div style={{ color: 'var(--text-secondary)' }}>{checks.list}</div>
+              ) : (
+                checks.list.map((c) => (
+                  <div className="settings-row" key={c.name}>
+                    <span className="settings-label">
+                      {c.ok ? '✓' : '✗'} {c.name}:
+                    </span>
+                    <span style={{ color: 'var(--text-secondary)' }}>{c.detail}</span>
+                  </div>
+                ))
+              ))}
+            {selected.accountType === 'POP' && (
+              <div className="settings-row">
+                <span className="settings-label">Rimuovi dal server:</span>
+                <MacSelect
+                  value={selected.removeAfter ?? 'never'}
+                  onChange={(removeAfter) => onUpdateAccount({ ...selected, removeAfter })}
+                  options={REMOVE_AFTER}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

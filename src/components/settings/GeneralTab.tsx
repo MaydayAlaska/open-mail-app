@@ -49,6 +49,14 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
           ]}
         />
       </div>
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={settings.notifications}
+          onChange={(e) => update('notifications', e.target.checked)}
+        />
+        <span>Notifica la posta in arrivo</span>
+      </label>
       <div className="settings-row">
         <span className="settings-label">Aspetto interfaccia:</span>
         <MacSelect

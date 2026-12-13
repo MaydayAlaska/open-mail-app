@@ -6,17 +6,17 @@ import {
   Flag,
   FolderInput,
   Forward,
-  Paperclip,
   Reply,
   ReplyAll,
   Trash2,
   XOctagon,
 } from 'lucide-react';
-import { EmailMessage, MailboxId } from '../types';
+import { EmailMessage, MailboxId, MailFolder } from '../types';
 import { MAILBOXES } from '../data/mailboxes';
 import { SearchBar, SearchToken } from './SearchBar';
 import { FLAG_COLORS } from './ContextMenu';
-import { fullDate } from '../utils/dates';
+import { ThreadMessage } from './ThreadMessage';
+import type { MessageServices } from './MessageExtras';
 
 interface MessageViewerProps {
   selectedMessage: EmailMessage | null;
@@ -32,7 +32,17 @@ interface MessageViewerProps {
   onReply: (all: boolean) => void;
   onForward: () => void;
   onMoveTo: (target: MailboxId) => void;
+  /** Le cartelle dell’account del messaggio selezionato. */
+  folders: MailFolder[];
   onToggleFlag: () => void;
+  /** La conversazione del messaggio selezionato, dal più vecchio. */
+  thread: EmailMessage[];
+  /** Manca dove non c’è un server da cui scaricare. */
+  onAttachment?: (msg: EmailMessage, index: number, save: boolean) => void;
+  onLink: (url: string) => void;
+  onUnsubscribe: (url: string) => void;
+  services?: MessageServices;
+  onExpand: (msg: EmailMessage) => void;
   onSetFlagColor: (hex: string | null) => void;
 }
 
@@ -50,11 +60,22 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   onReply,
   onForward,
   onMoveTo,
+  folders,
   onToggleFlag,
   onSetFlagColor,
+  thread,
+  onAttachment,
+  onLink,
+  onUnsubscribe,
+  services,
+  onExpand,
 }) => {
   const [openMenu, setOpenMenu] = useState<'flag' | 'move' | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
+
+  // Nella conversazione è aperto il messaggio selezionato; gli altri si aprono a richiesta.
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  useEffect(() => setExpanded({}), [selectedMessage?.id]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -74,7 +95,13 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
     };
   }, [openMenu]);
 
-  const moveTargets: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
+  const standard: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
+  const moveTargets = [
+    ...standard.map((id) => ({ id, label: MAILBOXES.find((b) => b.id === id)?.label ?? id })),
+    ...folders
+      .filter((f) => !f.kind && f.selectable)
+      .map((f) => ({ id: f.mailbox, label: f.path })),
+  ].filter((t) => t.id !== selectedMessage?.mailbox);
   return (
     <main className="viewer-pane">
       <div className="pane-topbar viewer-topbar" data-tauri-drag-region>
@@ -148,7 +175,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
             </button>
             {openMenu === 'move' && selectedMessage && (
               <div className="mac-select-menu toolbar-dropdown-menu">
-                {moveTargets.map((id) => (
+                {moveTargets.map(({ id, label }) => (
                   <button
                     key={id}
                     type="button"
@@ -159,7 +186,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                     }}
                   >
                     <span className="mac-select-check" />
-                    <span>{MAILBOXES.find((b) => b.id === id)?.label || id}</span>
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
@@ -246,48 +273,34 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
 
       {selectedMessage ? (
         <div className="viewer-scroll">
-          <div className="viewer-header">
-            <div className="viewer-header-top">
-              <div className="avatar-circle">
-                {selectedMessage.fromName.slice(0, 1).toUpperCase()}
-              </div>
-              <div className="viewer-sender-block">
-                <div className="viewer-sender-row">
-                  <span className="viewer-sender-name">
-                    {selectedMessage.fromName}{' '}
-                    <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>
-                      &lt;{selectedMessage.fromEmail}&gt;
-                    </span>
-                  </span>
-                  <span className="viewer-date">{selectedMessage.scheduledLabel ?? fullDate(selectedMessage.date)}</span>
-                </div>
-                <div className="viewer-to">
-                  A: {selectedMessage.to.join(', ')}
-                  {selectedMessage.cc && selectedMessage.cc.length > 0
-                    ? ` • Cc: ${selectedMessage.cc.join(', ')}`
-                    : ''}
-                  {selectedMessage.bcc?.length ? ` • Ccn: ${selectedMessage.bcc.join(', ')}` : ''}
-                  {selectedMessage.replyTo ? ` • Rispondi a: ${selectedMessage.replyTo}` : ''}
-                  {selectedMessage.priority
-                    ? ` • Priorità ${selectedMessage.priority === 'high' ? 'alta' : 'bassa'}`
-                    : ''}
-                </div>
-              </div>
-            </div>
-            <div className="viewer-subject">{selectedMessage.subject}</div>
-            {selectedMessage.attachments && selectedMessage.attachments.length > 0 && (
-              <div className="viewer-attachments">
-                {selectedMessage.attachments.map((att) => (
-                  <div key={att.name} className="attachment-chip">
-                    <Paperclip size={13} />
-                    <span>{att.name}</span>
-                    <span style={{ color: 'var(--text-muted)' }}>({att.size})</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="viewer-body">{selectedMessage.body}</div>
+          {thread.map((m, i) => {
+            const selected = m.id === selectedMessage.id;
+            const open = expanded[m.id] ?? selected;
+            return (
+              <ThreadMessage
+                key={m.id}
+                message={m}
+                open={open}
+                showSubject={i === 0}
+                onToggle={
+                  thread.length > 1
+                    ? () => {
+                        setExpanded((e) => ({ ...e, [m.id]: !open }));
+                        if (!open) onExpand(m);
+                      }
+                    : undefined
+                }
+                onAttachment={
+                  onAttachment && m.folder
+                    ? (index, save) => onAttachment(m, index, save)
+                    : undefined
+                }
+                onLink={onLink}
+                onUnsubscribe={onUnsubscribe}
+                services={m.folder ? services : undefined}
+              />
+            );
+          })}
         </div>
       ) : (
         <div className="viewer-empty">

@@ -58,8 +58,12 @@ export async function loadProfile(): Promise<Profile> {
   try {
     if (inTauri()) {
       const store = await getStore();
-      const raw = await store.get<unknown>('profile');
-      return migrate(raw);
+      const profile = migrate(await store.get<unknown>('profile'));
+      // La rubrica sta nell'archivio cifrato; nel profilo resta solo quella di versioni precedenti.
+      const { invoke } = await import('@tauri-apps/api/core');
+      const saved = await invoke<string | null>('contacts_load').catch(() => null);
+      if (saved) profile.settings.contacts = JSON.parse(saved);
+      return profile;
     }
     const text = localStorage.getItem(LS_KEY);
     return migrate(text ? JSON.parse(text) : null);
@@ -73,7 +77,9 @@ export async function saveProfile(profile: Profile): Promise<void> {
   try {
     if (inTauri()) {
       const store = await getStore();
-      await store.set('profile', profile);
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('contacts_save', { json: JSON.stringify(profile.settings.contacts) });
+      await store.set('profile', { ...profile, settings: { ...profile.settings, contacts: [] } });
       await store.save();
     } else {
       localStorage.setItem(LS_KEY, JSON.stringify(profile));

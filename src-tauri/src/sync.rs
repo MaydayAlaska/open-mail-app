@@ -1,0 +1,1013 @@
+//! Sincronizzazione IMAP. Ogni modifica va prima al server e solo dopo nell'archivio locale.
+
+use std::collections::{HashMap, HashSet};
+use std::future::Future;
+
+use async_imap::types::{Capabilities, Fetch, Flag, NameAttribute};
+use futures::TryStreamExt;
+use serde::{Deserialize, Serialize};
+use tokio::time::{timeout, Duration};
+
+use crate::mail::{classify_mailbox, imap_login, parse_message, Endpoint, ImapSession, RemoteMessage};
+use crate::store::Store;
+use crate::utf7;
+
+/// Quanti messaggi nuovi scaricare prima di mostrarli.
+const BATCH: usize = 50;
+/// Oltre questa dimensione si scarica solo l'intestazione. Nei test è piccola, per provarlo.
+const DOWNLOAD_LIMIT: usize = if cfg!(test) { 64 * 1024 } else { crate::pop3::MAX_MESSAGE };
+const TOO_BIG: &str = "Messaggio troppo grande: il contenuto è rimasto sul server. Aprilo dalla webmail.";
+/// Oltre questo tempo un singolo comando è considerato bloccato.
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Folder {
+    /// Nome come lo conosce il server.
+    pub name: String,
+    /// Percorso leggibile, con "/" tra i livelli.
+    pub path: String,
+    pub delimiter: Option<String>,
+    /// inbox, sent, drafts, trash, junk, archive, all; assente per le cartelle dell'utente.
+    pub kind: Option<String>,
+    /// La casella dell'interfaccia in cui compaiono i suoi messaggi.
+    pub mailbox: String,
+    pub selectable: bool,
+}
+
+impl Folder {
+    /// "Tutti i messaggi" di Gmail ripeterebbe ogni messaggio: non si scarica.
+    fn synced(&self) -> bool {
+        self.selectable && self.kind.as_deref() != Some("all")
+    }
+}
+
+#[derive(Serialize, Debug, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Delta {
+    pub account_id: String,
+    pub upserted: Vec<RemoteMessage>,
+    pub removed: Vec<String>,
+    /// Tra gli `upserted`, la posta appena arrivata (non quella del primo scaricamento).
+    pub arrived: Vec<String>,
+    pub folders: Option<Vec<Folder>>,
+}
+
+impl Delta {
+    pub fn new(account_id: &str) -> Self {
+        Delta { account_id: account_id.to_string(), ..Default::default() }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.upserted.is_empty() && self.removed.is_empty() && self.folders.is_none()
+    }
+}
+
+pub struct Creds<'a> {
+    pub account_id: &'a str,
+    pub ep: &'a Endpoint,
+    pub username: &'a str,
+    pub password: &'a str,
+    /// La "password" è un token OAuth2.
+    pub oauth: bool,
+}
+
+impl Creds<'_> {
+    async fn login(&self) -> Result<ImapSession, String> {
+        limit("Accesso", async { imap_login(self.ep, self.username, self.password, self.oauth).await }).await
+    }
+}
+
+async fn limit<T>(what: &str, fut: impl Future<Output = Result<T, String>>) -> Result<T, String> {
+    timeout(COMMAND_TIMEOUT, fut)
+        .await
+        .map_err(|_| format!("{what}: il server non risponde."))?
+}
+
+fn failed(what: &str) -> impl Fn(async_imap::error::Error) -> String + '_ {
+    move |e| format!("{what} non riuscito: {e}")
+}
+
+fn quoted(name: &str) -> String {
+    name.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+/// La libreria lascia le sequenze di escape nei nomi tra virgolette.
+fn unquoted(name: &str) -> String {
+    let mut out = String::new();
+    let mut chars = name.chars();
+    while let Some(c) = chars.next() {
+        out.push(if c == '\\' { chars.next().unwrap_or(c) } else { c });
+    }
+    out
+}
+
+fn uid_set(uids: &[u32]) -> String {
+    uids.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
+}
+
+// ───────────────────────── Cartelle ─────────────────────────
+
+async fn list_folders(session: &mut ImapSession, account_id: &str) -> Result<Vec<Folder>, String> {
+    let names: Vec<_> = limit("Elenco cartelle", async {
+        session
+            .list(Some(""), Some("*"))
+            .await
+            .map_err(failed("Elenco cartelle"))?
+            .try_collect()
+            .await
+            .map_err(failed("Elenco cartelle"))
+    })
+    .await?;
+
+    // Le viste virtuali "Contrassegnati" e "Importanti" ripetono messaggi di altre cartelle.
+    let names: Vec<_> = names
+        .into_iter()
+        .filter(|n| {
+            !n.attributes().iter().any(|a| match a {
+                NameAttribute::Flagged => true,
+                NameAttribute::Extension(x) => x.eq_ignore_ascii_case("\\Important"),
+                _ => false,
+            })
+        })
+        .collect();
+
+    // Prima chi dichiara il proprio ruolo (SPECIAL-USE), poi si indovina dal nome.
+    let mut kinds: Vec<Option<&'static str>> = vec![None; names.len()];
+    let mut taken = HashSet::new();
+    for by_name in [false, true] {
+        for (i, n) in names.iter().enumerate() {
+            let found = if by_name {
+                classify_mailbox(n.name(), &[])
+            } else {
+                classify_mailbox("", n.attributes())
+            };
+            if let Some(k) = found {
+                if kinds[i].is_none() && taken.insert(k) {
+                    kinds[i] = Some(k);
+                }
+            }
+        }
+    }
+
+    Ok(names
+        .iter()
+        .zip(kinds)
+        .map(|(n, kind)| {
+            let name = unquoted(n.name());
+            let delimiter = n.delimiter().map(str::to_string);
+            let path = match delimiter.as_deref() {
+                Some(d) if !d.is_empty() => name.split(d).map(utf7::decode).collect::<Vec<_>>().join("/"),
+                _ => utf7::decode(&name),
+            };
+            let mailbox = kind
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("folder:{account_id}:{name}"));
+            Folder {
+                name,
+                path,
+                delimiter,
+                kind: kind.map(str::to_string),
+                mailbox,
+                selectable: !n.attributes().iter().any(|a| matches!(a, NameAttribute::NoSelect)),
+            }
+        })
+        .collect())
+}
+
+async fn refresh_folders(
+    session: &mut ImapSession,
+    store: &Store,
+    account_id: &str,
+    sink: &(dyn Fn(Delta) + Send + Sync),
+) -> Result<Vec<Folder>, String> {
+    let folders = list_folders(session, account_id).await?;
+    let removed = store.set_folders(account_id, &folders)?;
+    sink(Delta { removed, folders: Some(folders.clone()), ..Delta::new(account_id) });
+    Ok(folders)
+}
+
+// ───────────────────────── Scaricamento ─────────────────────────
+
+async fn fetch_uids(session: &mut ImapSession, set: &str, query: &str) -> Result<Vec<Fetch>, String> {
+    limit("Lettura", async {
+        session
+            .uid_fetch(set, query)
+            .await
+            .map_err(failed("Lettura"))?
+            .try_collect()
+            .await
+            .map_err(failed("Lettura"))
+    })
+    .await
+}
+
+fn flags_of(f: &Fetch) -> (bool, bool, bool) {
+    let (mut unread, mut flagged, mut deleted) = (true, false, false);
+    for flag in f.flags() {
+        match flag {
+            Flag::Seen => unread = false,
+            Flag::Flagged => flagged = true,
+            Flag::Deleted => deleted = true,
+            _ => {}
+        }
+    }
+    (unread, flagged, deleted)
+}
+
+async fn sync_folder(
+    session: &mut ImapSession,
+    store: &Store,
+    account_id: &str,
+    folder: &Folder,
+    sink: &(dyn Fn(Delta) + Send + Sync),
+) -> Result<(), String> {
+    let what = format!("Apertura di “{}”", folder.path);
+    let selected = limit(&what, async { session.examine(&folder.name).await.map_err(failed(&what)) }).await?;
+    let validity = selected.uid_validity.unwrap_or(0);
+
+    let mut delta = Delta::new(account_id);
+    if store.uidvalidity(account_id, &folder.name)? != Some(validity) {
+        // Gli UID noti non valgono più: si riparte da zero.
+        delta.removed = store.clear_folder(account_id, &folder.name)?;
+        store.set_uidvalidity(account_id, &folder.name, validity)?;
+    }
+
+    let previous_next = store.next_uid(account_id, &folder.name)?;
+    let next = selected.uid_next.unwrap_or(0);
+    let mut known = store.in_folder(account_id, &folder.name)?;
+    let mut new = Vec::new();
+    if selected.exists > 0 {
+        for f in fetch_uids(session, "1:*", "(UID FLAGS)").await? {
+            let Some(uid) = f.uid else { continue };
+            let (unread, flagged, deleted) = flags_of(&f);
+            if deleted {
+                continue;
+            }
+            match known.remove(&uid) {
+                Some(mut m) => {
+                    if m.unread != unread || m.flagged != flagged || m.mailbox != folder.mailbox {
+                        m.unread = unread;
+                        m.flagged = flagged;
+                        m.mailbox = folder.mailbox.clone();
+                        store.upsert(&m)?;
+                        delta.upserted.push(m);
+                    }
+                }
+                None => new.push(uid),
+            }
+        }
+    }
+    // Quel che resta non c'è più sul server.
+    for m in known.into_values() {
+        store.remove(account_id, &m.id)?;
+        delta.removed.push(m.id);
+    }
+    if !delta.is_empty() {
+        sink(delta);
+    }
+
+    new.sort_unstable_by(|a, b| b.cmp(a));
+    // Se il server non dice UIDNEXT, lo si ricava dagli UID visti.
+    let fetch_next = new.first().map_or(previous_next.unwrap_or(1), |u| u + 1);
+    for chunk in new.chunks(BATCH) {
+        // Prima le dimensioni: un messaggio enorme non deve riempire memoria e archivio.
+        let big: HashSet<u32> = fetch_uids(session, &uid_set(chunk), "(UID RFC822.SIZE)")
+            .await?
+            .into_iter()
+            .filter(|f| f.size.is_some_and(|s| s as usize > DOWNLOAD_LIMIT))
+            .filter_map(|f| f.uid)
+            .collect();
+        let (large, small): (Vec<u32>, Vec<u32>) = chunk.iter().copied().partition(|u| big.contains(u));
+        let mut fetched = Vec::new();
+        if !small.is_empty() {
+            fetched = fetch_uids(session, &uid_set(&small), "(UID FLAGS INTERNALDATE BODY.PEEK[])").await?;
+        }
+        if !large.is_empty() {
+            fetched.extend(
+                fetch_uids(session, &uid_set(&large), "(UID FLAGS INTERNALDATE BODY.PEEK[HEADER])").await?,
+            );
+        }
+        let mut delta = Delta::new(account_id);
+        for f in fetched {
+            let Some(uid) = f.uid else { continue };
+            let Some(raw) = f.body().or_else(|| f.header()) else { continue };
+            let (unread, flagged, _) = flags_of(&f);
+            let fallback = f.internal_date().map(|d| d.to_rfc3339());
+            if let Some(mut m) =
+                parse_message(raw, account_id, &folder.mailbox, uid, unread, flagged, fallback)
+            {
+                if big.contains(&uid) {
+                    m.body = TOO_BIG.into();
+                    m.preview = TOO_BIG.into();
+                    m.html = None;
+                    m.attachments = vec![];
+                    m.invite = None;
+                    m.pgp = None;
+                }
+                m.id = format!("{account_id}:{validity}:{uid}:{}", folder.name);
+                m.folder = folder.name.clone();
+                store.upsert(&m)?;
+                if folder.mailbox == "inbox" && previous_next.is_some_and(|n| uid >= n) {
+                    delta.arrived.push(m.id.clone());
+                }
+                delta.upserted.push(m);
+            }
+        }
+        if !delta.is_empty() {
+            sink(delta);
+        }
+    }
+    let highest = fetch_next.max(next);
+    if highest > 0 {
+        store.set_next_uid(account_id, &folder.name, highest)?;
+    }
+    Ok(())
+}
+
+async fn sync_all(
+    session: &mut ImapSession,
+    store: &Store,
+    account_id: &str,
+    sink: &(dyn Fn(Delta) + Send + Sync),
+) -> Result<(), String> {
+    let mut folders = refresh_folders(session, store, account_id, sink).await?;
+    folders.sort_by_key(|f| f.kind.as_deref() != Some("inbox"));
+    // Una cartella che non si apre non deve fermare le altre.
+    let mut first_error = None;
+    for f in folders.iter().filter(|f| f.synced()) {
+        if let Err(e) = sync_folder(session, store, account_id, f, sink).await {
+            first_error.get_or_insert(e);
+        }
+    }
+    first_error.map_or(Ok(()), Err)
+}
+
+pub async fn sync_account(
+    creds: &Creds<'_>,
+    store: &Store,
+    sink: &(dyn Fn(Delta) + Send + Sync),
+) -> Result<(), String> {
+    let mut session = creds.login().await?;
+    let result = sync_all(&mut session, store, creds.account_id, sink).await;
+    let _ = session.logout().await;
+    result
+}
+
+// ───────────────────────── Modifiche ─────────────────────────
+
+/// UID dei messaggi indicati, raggruppati per cartella.
+fn group(store: &Store, account_id: &str, ids: &[String]) -> Result<HashMap<String, Vec<(u32, u32, String)>>, String> {
+    let mut out: HashMap<String, Vec<(u32, u32, String)>> = HashMap::new();
+    for id in ids {
+        let loc = store
+            .location(account_id, id)?
+            .ok_or("Il messaggio non è più dove risultava: aggiorna la posta e riprova.")?;
+        out.entry(loc.folder).or_default().push((loc.uidvalidity, loc.uid, id.clone()));
+    }
+    Ok(out)
+}
+
+/// Apre in scrittura una cartella, controllando che gli UID salvati valgano ancora.
+async fn select_for_write(session: &mut ImapSession, folder: &str, items: &[(u32, u32, String)]) -> Result<(), String> {
+    let selected = limit("Apertura cartella", async {
+        session.select(folder).await.map_err(failed("Apertura cartella"))
+    })
+    .await?;
+    let validity = selected.uid_validity.unwrap_or(0);
+    if items.iter().any(|(v, ..)| *v != validity) {
+        return Err("La casella è cambiata sul server: aggiorna la posta e riprova.".into());
+    }
+    Ok(())
+}
+
+async fn store_flags(session: &mut ImapSession, set: &str, query: &str) -> Result<(), String> {
+    limit("Modifica", async {
+        session
+            .uid_store(set, query)
+            .await
+            .map_err(failed("Modifica"))?
+            .try_collect::<Vec<_>>()
+            .await
+            .map(drop)
+            .map_err(failed("Modifica"))
+    })
+    .await
+}
+
+pub async fn set_flags(
+    creds: &Creds<'_>,
+    store: &Store,
+    ids: &[String],
+    seen: Option<bool>,
+    flagged: Option<bool>,
+) -> Result<Delta, String> {
+    let groups = group(store, creds.account_id, ids)?;
+    let mut session = creds.login().await?;
+    let mut delta = Delta::new(creds.account_id);
+    for (folder, items) in groups {
+        select_for_write(&mut session, &folder, &items).await?;
+        for chunk in items.chunks(500) {
+            let set = uid_set(&chunk.iter().map(|i| i.1).collect::<Vec<_>>());
+            for (value, name) in [(seen, "\\Seen"), (flagged, "\\Flagged")] {
+                if let Some(on) = value {
+                    let sign = if on { '+' } else { '-' };
+                    store_flags(&mut session, &set, &format!("{sign}FLAGS.SILENT ({name})")).await?;
+                }
+            }
+            for (.., id) in chunk {
+                if let Some(mut m) = store.message(creds.account_id, id)? {
+                    m.unread = seen.map_or(m.unread, |s| !s);
+                    m.flagged = flagged.unwrap_or(m.flagged);
+                    store.upsert(&m)?;
+                    delta.upserted.push(m);
+                }
+            }
+        }
+    }
+    let _ = session.logout().await;
+    Ok(delta)
+}
+
+/// Toglie definitivamente dalla cartella aperta i messaggi indicati.
+async fn expunge(session: &mut ImapSession, caps: &Capabilities, set: &str) -> Result<(), String> {
+    store_flags(session, set, "+FLAGS.SILENT (\\Deleted)").await?;
+    limit("Eliminazione", async {
+        // Senza UIDPLUS si usa EXPUNGE, che toglie anche ciò che altri hanno già segnato eliminato.
+        if caps.has_str("UIDPLUS") {
+            session
+                .uid_expunge(set)
+                .await
+                .map_err(failed("Eliminazione"))?
+                .try_collect::<Vec<_>>()
+                .await
+                .map(drop)
+                .map_err(failed("Eliminazione"))
+        } else {
+            session
+                .expunge()
+                .await
+                .map_err(failed("Eliminazione"))?
+                .try_collect::<Vec<_>>()
+                .await
+                .map(drop)
+                .map_err(failed("Eliminazione"))
+        }
+    })
+    .await
+}
+
+async fn capabilities(session: &mut ImapSession) -> Result<Capabilities, String> {
+    limit("Capacità del server", async {
+        session.capabilities().await.map_err(failed("Lettura capacità"))
+    })
+    .await
+}
+
+/// La cartella che corrisponde a una casella dell'interfaccia, creandola se serve.
+async fn destination(session: &mut ImapSession, account_id: &str, mailbox: &str) -> Result<Folder, String> {
+    let folders = list_folders(session, account_id).await?;
+    let by_kind = |k: &str| folders.iter().find(|f| f.kind.as_deref() == Some(k));
+    if let Some(f) = folders.iter().find(|f| f.mailbox == mailbox) {
+        return Ok(f.clone());
+    }
+    // In Gmail archiviare significa lasciare il messaggio solo in "Tutti i messaggi".
+    if mailbox == "archive" {
+        if let Some(f) = by_kind("all") {
+            return Ok(f.clone());
+        }
+    }
+    let default = match mailbox {
+        "sent" => "Sent",
+        "drafts" => "Drafts",
+        "trash" => "Trash",
+        "junk" => "Junk",
+        "archive" => "Archive",
+        _ => return Err("La cartella di destinazione non esiste più.".into()),
+    };
+    // Alcuni server vogliono tutte le cartelle sotto INBOX.
+    let others: Vec<_> = folders.iter().filter(|f| f.kind.as_deref() != Some("inbox")).collect();
+    let prefix = others
+        .first()
+        .and_then(|f| f.delimiter.clone())
+        .map(|d| format!("INBOX{d}"))
+        .filter(|p| others.iter().all(|f| f.name.starts_with(p.as_str())))
+        .unwrap_or_default();
+    let name = format!("{prefix}{default}");
+    limit("Creazione cartella", async {
+        session.create(&name).await.map_err(failed("Creazione cartella"))
+    })
+    .await?;
+    let _ = session.subscribe(&name).await;
+    Ok(Folder {
+        name,
+        path: default.into(),
+        delimiter: None,
+        kind: Some(mailbox.into()),
+        mailbox: mailbox.into(),
+        selectable: true,
+    })
+}
+
+/// Aggiorna la cartella di destinazione dopo avervi aggiunto qualcosa.
+async fn refresh_destination(
+    session: &mut ImapSession,
+    store: &Store,
+    account_id: &str,
+    dest: &Folder,
+) -> Result<Delta, String> {
+    let collected = std::sync::Mutex::new(Delta::new(account_id));
+    let sink = |d: Delta| {
+        let mut all = collected.lock().unwrap_or_else(|p| p.into_inner());
+        all.upserted.extend(d.upserted);
+        all.removed.extend(d.removed);
+        all.arrived.extend(d.arrived);
+        all.folders = d.folders.or(all.folders.take());
+    };
+    if !store.folders(account_id)?.iter().any(|f| f.name == dest.name) {
+        refresh_folders(session, store, account_id, &sink).await?;
+    }
+    if dest.synced() {
+        sync_folder(session, store, account_id, dest, &sink).await?;
+    }
+    Ok(collected.into_inner().unwrap_or_else(|p| p.into_inner()))
+}
+
+/// Sposta (o copia) i messaggi nella casella indicata.
+pub async fn transfer(
+    creds: &Creds<'_>,
+    store: &Store,
+    ids: &[String],
+    mailbox: &str,
+    copy: bool,
+) -> Result<Delta, String> {
+    let groups = group(store, creds.account_id, ids)?;
+    let mut session = creds.login().await?;
+    let caps = capabilities(&mut session).await?;
+    let dest = destination(&mut session, creds.account_id, mailbox).await?;
+    let mut removed = Vec::new();
+    for (folder, items) in groups {
+        if folder == dest.name {
+            continue;
+        }
+        select_for_write(&mut session, &folder, &items).await?;
+        for chunk in items.chunks(500) {
+            let set = uid_set(&chunk.iter().map(|i| i.1).collect::<Vec<_>>());
+            if !copy && caps.has_str("MOVE") {
+                limit("Spostamento", async {
+                    session.uid_mv(&set, &dest.name).await.map_err(failed("Spostamento"))
+                })
+                .await?;
+            } else {
+                limit("Copia", async {
+                    session
+                        .uid_copy(&set, format!("\"{}\"", quoted(&dest.name)))
+                        .await
+                        .map_err(failed("Copia"))
+                })
+                .await?;
+                if !copy {
+                    expunge(&mut session, &caps, &set).await?;
+                }
+            }
+            if !copy {
+                for (.., id) in chunk {
+                    store.remove(creds.account_id, id)?;
+                    removed.push(id.clone());
+                }
+            }
+        }
+    }
+    let mut delta = refresh_destination(&mut session, store, creds.account_id, &dest).await?;
+    delta.removed.extend(removed);
+    let _ = session.logout().await;
+    Ok(delta)
+}
+
+/// Eliminazione definitiva.
+pub async fn delete(creds: &Creds<'_>, store: &Store, ids: &[String]) -> Result<Delta, String> {
+    let groups = group(store, creds.account_id, ids)?;
+    let mut session = creds.login().await?;
+    let caps = capabilities(&mut session).await?;
+    let mut delta = Delta::new(creds.account_id);
+    for (folder, items) in groups {
+        select_for_write(&mut session, &folder, &items).await?;
+        for chunk in items.chunks(500) {
+            let set = uid_set(&chunk.iter().map(|i| i.1).collect::<Vec<_>>());
+            expunge(&mut session, &caps, &set).await?;
+            for (.., id) in chunk {
+                store.remove(creds.account_id, id)?;
+                delta.removed.push(id.clone());
+            }
+        }
+    }
+    let _ = session.logout().await;
+    Ok(delta)
+}
+
+/// Deposita un messaggio in Inviati o Bozze. `replace` è la bozza che il nuovo testo sostituisce:
+/// viene tolta solo dopo che il server ha accettato la nuova.
+pub async fn append(
+    creds: &Creds<'_>,
+    store: &Store,
+    mailbox: &str,
+    raw: Option<&[u8]>,
+    replace: Option<&str>,
+) -> Result<Delta, String> {
+    let old = match replace {
+        Some(id) => store.location(creds.account_id, id)?.map(|l| (l, id.to_string())),
+        None => None,
+    };
+    let mut session = creds.login().await?;
+    let mut delta = Delta::new(creds.account_id);
+    if let Some(raw) = raw {
+        let dest = destination(&mut session, creds.account_id, mailbox).await?;
+        let flags = if mailbox == "drafts" { "(\\Seen \\Draft)" } else { "(\\Seen)" };
+        limit("Salvataggio sul server", async {
+            session
+                .append(quoted(&dest.name), Some(flags), None, raw)
+                .await
+                .map_err(failed("Salvataggio sul server"))
+        })
+        .await?;
+        delta = refresh_destination(&mut session, store, creds.account_id, &dest).await?;
+    }
+    if let Some((loc, id)) = old {
+        let caps = capabilities(&mut session).await?;
+        let items = [(loc.uidvalidity, loc.uid, id.clone())];
+        select_for_write(&mut session, &loc.folder, &items).await?;
+        expunge(&mut session, &caps, &loc.uid.to_string()).await?;
+        store.remove(creds.account_id, &id)?;
+        delta.removed.push(id);
+    }
+    let _ = session.logout().await;
+    Ok(delta)
+}
+
+// ───────────────────────── Gestione cartelle ─────────────────────────
+
+#[derive(Deserialize, Debug)]
+#[serde(tag = "op", rename_all = "camelCase")]
+pub enum FolderOp {
+    Create { name: String },
+    Rename { folder: String, name: String },
+    Delete { folder: String },
+}
+
+fn leaf_name(name: &str, delimiter: Option<&str>) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("Indica il nome della casella.".into());
+    }
+    if name.chars().any(char::is_control) || delimiter.is_some_and(|d| !d.is_empty() && name.contains(d)) {
+        return Err("Il nome contiene caratteri non ammessi.".into());
+    }
+    Ok(utf7::encode(name))
+}
+
+/// Le caselle di sistema non si rinominano né si eliminano.
+fn user_folder<'a>(folders: &'a [Folder], name: &str) -> Result<&'a Folder, String> {
+    folders
+        .iter()
+        .find(|f| f.name == name && f.kind.is_none())
+        .ok_or_else(|| "Questa casella non si può modificare.".into())
+}
+
+pub async fn folder_op(
+    creds: &Creds<'_>,
+    store: &Store,
+    op: FolderOp,
+    sink: &(dyn Fn(Delta) + Send + Sync),
+) -> Result<(), String> {
+    let mut session = creds.login().await?;
+    let folders = list_folders(&mut session, creds.account_id).await?;
+    match op {
+        FolderOp::Create { name } => {
+            let delimiter = folders.iter().find_map(|f| f.delimiter.clone());
+            let name = leaf_name(&name, delimiter.as_deref())?;
+            limit("Creazione casella", async {
+                session.create(&name).await.map_err(failed("Creazione casella"))
+            })
+            .await?;
+            let _ = session.subscribe(&name).await;
+        }
+        FolderOp::Rename { folder, name } => {
+            let old = user_folder(&folders, &folder)?;
+            let delimiter = old.delimiter.as_deref().filter(|d| !d.is_empty());
+            let leaf = leaf_name(&name, delimiter)?;
+            let new = match delimiter.and_then(|d| old.name.rsplit_once(d).map(|(p, _)| format!("{p}{d}"))) {
+                Some(parent) => format!("{parent}{leaf}"),
+                None => leaf,
+            };
+            limit("Rinomina casella", async {
+                session.rename(&old.name, &new).await.map_err(failed("Rinomina casella"))
+            })
+            .await?;
+            let _ = session.subscribe(&new).await;
+        }
+        FolderOp::Delete { folder } => {
+            let old = user_folder(&folders, &folder)?;
+            limit("Eliminazione casella", async {
+                session.delete(&old.name).await.map_err(failed("Eliminazione casella"))
+            })
+            .await?;
+        }
+    }
+    let result = sync_all(&mut session, store, creds.account_id, sink).await;
+    let _ = session.logout().await;
+    result
+}
+
+/// Più messaggi interi con una sola connessione, per l'esportazione.
+pub async fn fetch_raws(creds: &Creds<'_>, store: &Store, ids: &[String]) -> Result<Vec<Vec<u8>>, String> {
+    let mut session = creds.login().await?;
+    let mut out = Vec::new();
+    for (folder, items) in group(store, creds.account_id, ids)? {
+        let selected = limit("Apertura cartella", async {
+            session.examine(&folder).await.map_err(failed("Apertura cartella"))
+        })
+        .await?;
+        if items.iter().any(|(validity, _, _)| selected.uid_validity.unwrap_or(0) != *validity) {
+            return Err("La casella è cambiata sul server: aggiorna la posta e riprova.".into());
+        }
+        // Uno alla volta: ognuno ha il suo tempo massimo.
+        for (_, uid, _) in &items {
+            let fetched = fetch_uids(&mut session, &uid.to_string(), "(UID BODY.PEEK[])").await?;
+            out.extend(fetched.first().and_then(|f| f.body()).map(<[u8]>::to_vec));
+        }
+    }
+    let _ = session.logout().await;
+    Ok(out)
+}
+
+/// Aggiunge messaggi a una casella, per l'importazione.
+pub async fn append_many(
+    creds: &Creds<'_>,
+    store: &Store,
+    mailbox: &str,
+    messages: &[Vec<u8>],
+) -> Result<Delta, String> {
+    let mut session = creds.login().await?;
+    let dest = destination(&mut session, creds.account_id, mailbox).await?;
+    for (i, raw) in messages.iter().enumerate() {
+        limit("Importazione", async {
+            session
+                .append(quoted(&dest.name), Some("(\\Seen)"), None, raw)
+                .await
+                .map_err(failed("Importazione"))
+        })
+        .await
+        .map_err(|e| format!("Importati {i} messaggi su {}. {e}", messages.len()))?;
+    }
+    let delta = refresh_destination(&mut session, store, creds.account_id, &dest).await?;
+    let _ = session.logout().await;
+    Ok(delta)
+}
+
+/// Spazio occupato e massimo, in KB, se il server ha le quote.
+pub async fn quota(creds: &Creds<'_>) -> Result<Option<(u64, u64)>, String> {
+    use async_imap::types::QuotaResourceName;
+    let mut session = creds.login().await?;
+    if !capabilities(&mut session).await?.has_str("QUOTA") {
+        let _ = session.logout().await;
+        return Ok(None);
+    }
+    let (_, quotas) = limit("Spazio", async {
+        session.get_quota_root("INBOX").await.map_err(failed("Spazio"))
+    })
+    .await?;
+    let _ = session.logout().await;
+    Ok(quotas
+        .iter()
+        .flat_map(|q| &q.resources)
+        .find(|r| matches!(r.name, QuotaResourceName::Storage))
+        .map(|r| (r.usage, r.limit)))
+}
+
+/// Il messaggio intero, per leggerne gli allegati.
+pub async fn fetch_raw(creds: &Creds<'_>, store: &Store, id: &str) -> Result<Vec<u8>, String> {
+    let groups = group(store, creds.account_id, &[id.to_string()])?;
+    let (folder, items) = groups.into_iter().next().ok_or("Messaggio non trovato.")?;
+    let mut session = creds.login().await?;
+    let selected = limit("Apertura cartella", async {
+        session.examine(&folder).await.map_err(failed("Apertura cartella"))
+    })
+    .await?;
+    let (validity, uid, _) = &items[0];
+    if selected.uid_validity.unwrap_or(0) != *validity {
+        return Err("La casella è cambiata sul server: aggiorna la posta e riprova.".into());
+    }
+    let fetched = fetch_uids(&mut session, &uid.to_string(), "(UID BODY.PEEK[])").await?;
+    let _ = session.logout().await;
+    fetched
+        .first()
+        .and_then(|f| f.body())
+        .map(<[u8]>::to_vec)
+        .ok_or_else(|| "Il messaggio non è più sul server.".into())
+}
+
+// ───────────────────────── IDLE ─────────────────────────
+
+/// Resta in ascolto sulla posta in arrivo e chiama `changed` quando il server segnala novità.
+/// Torna `Ok` se il server non sa fare IDLE, altrimenti solo per un errore.
+pub async fn watch(creds: &Creds<'_>, changed: &(dyn Fn() + Send + Sync)) -> Result<(), String> {
+    use async_imap::extensions::idle::IdleResponse;
+    use async_imap::imap_proto::{MailboxDatum, Response};
+
+    let mut session = creds.login().await?;
+    if !capabilities(&mut session).await?.has_str("IDLE") {
+        let _ = session.logout().await;
+        return Ok(());
+    }
+    limit("Posta in arrivo", async {
+        session.examine("INBOX").await.map_err(failed("Posta in arrivo"))
+    })
+    .await?;
+    // Quel che è arrivato mentre non si ascoltava.
+    changed();
+    loop {
+        let mut idle = session.idle();
+        limit("IDLE", async { idle.init().await.map_err(failed("IDLE")) }).await?;
+        // I server chiudono l'IDLE dopo 30 minuti: si rinnova prima.
+        let (wait, stop) = idle.wait_with_timeout(Duration::from_secs(28 * 60));
+        let response = wait.await.map_err(failed("IDLE"))?;
+        drop(stop);
+        let news = matches!(
+            &response,
+            IdleResponse::NewData(data) if matches!(
+                data.parsed(),
+                Response::Expunge(_)
+                    | Response::Fetch(..)
+                    | Response::MailboxData(MailboxDatum::Exists(_))
+            )
+        );
+        session = limit("IDLE", async { idle.done().await.map_err(failed("IDLE")) }).await?;
+        if news {
+            changed();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    fn nothing(_: Delta) {}
+
+    /// Quel che un archivio vuoto trova sul server: la verifica che la modifica è arrivata.
+    async fn server_view(creds: &Creds<'_>) -> Store {
+        let store = Store::in_memory().unwrap();
+        sync_account(creds, &store, &nothing).await.unwrap();
+        store
+    }
+
+    fn in_box(store: &Store, mailbox: &str) -> Vec<RemoteMessage> {
+        let mut v: Vec<_> = store.messages("acc").unwrap().into_iter().filter(|m| m.mailbox == mailbox).collect();
+        v.sort_by_key(|m| m.uid);
+        v
+    }
+
+    fn subject(store: &Store, mailbox: &str, subject: &str) -> Option<RemoteMessage> {
+        in_box(store, mailbox).into_iter().find(|m| m.subject == subject)
+    }
+
+    /// Da eseguire con `tests/imap.sh`.
+    #[tokio::test]
+    #[ignore]
+    async fn live_sync() {
+        let Ok(target) = std::env::var("OMA_IMAP_TEST") else { return };
+        let (host, port) = target.split_once(':').unwrap();
+        let ep = Endpoint { host: host.into(), port: port.parse().unwrap() };
+        let creds = Creds { account_id: "acc", ep: &ep, username: "mario@esempio.com", password: "segreta", oauth: false };
+        let wrong = Creds { password: "sbagliata", ..creds };
+        let store = Store::in_memory().unwrap();
+
+        let err = sync_account(&wrong, &store, &nothing).await.unwrap_err();
+        assert!(err.contains("rifiutato") && !err.contains("sbagliata"), "{err}");
+
+        let token = Creds { password: "gettone", oauth: true, ..creds };
+        assert_eq!(quota(&token).await.unwrap(), Some((2048, 10240)));
+        assert!(quota(&Creds { password: "scaduto", ..token }).await.is_err());
+
+        // Tutti i messaggi, non solo gli ultimi 50, a blocchi.
+        let batches = Mutex::new(0);
+        sync_account(&creds, &store, &|d| *batches.lock().unwrap() += usize::from(!d.upserted.is_empty()))
+            .await
+            .unwrap();
+        assert_eq!(in_box(&store, "inbox").len(), 120);
+        assert_eq!(*batches.lock().unwrap(), 3);
+
+        // Un secondo giro non riscarica nulla.
+        sync_account(&creds, &store, &|d| assert!(d.upserted.is_empty() && d.removed.is_empty()))
+            .await
+            .unwrap();
+
+        let first = subject(&store, "inbox", "Messaggio 1").unwrap().id;
+        let second = subject(&store, "inbox", "Messaggio 2").unwrap().id;
+        let d = set_flags(&creds, &store, &[first.clone()], Some(true), Some(true)).await.unwrap();
+        assert!(!d.upserted[0].unread && d.upserted[0].flagged);
+        let view = server_view(&creds).await;
+        let m = subject(&view, "inbox", "Messaggio 1").unwrap();
+        assert!(!m.unread && m.flagged);
+
+        // Il Cestino non esiste ancora: viene creato.
+        let d = transfer(&creds, &store, &[second.clone()], "trash", false).await.unwrap();
+        assert!(d.removed.contains(&second));
+        assert_eq!(d.upserted.len(), 1);
+        assert_eq!(d.upserted[0].mailbox, "trash");
+        let view = server_view(&creds).await;
+        assert_eq!(in_box(&view, "inbox").len(), 119);
+        assert!(subject(&view, "trash", "Messaggio 2").is_some());
+
+        transfer(&creds, &store, &[first.clone()], "archive", true).await.unwrap();
+        let view = server_view(&creds).await;
+        assert!(subject(&view, "inbox", "Messaggio 1").is_some());
+        assert!(subject(&view, "archive", "Messaggio 1").is_some());
+
+        let trashed = in_box(&store, "trash")[0].id.clone();
+        delete(&creds, &store, &[trashed]).await.unwrap();
+        assert!(in_box(&server_view(&creds).await, "trash").is_empty());
+
+        // Bozze: la nuova versione sostituisce la vecchia.
+        let draft = |s: &str| {
+            format!("From: mario@esempio.com\r\nSubject: {s}\r\n\r\ntesto\r\n").into_bytes()
+        };
+        append(&creds, &store, "drafts", Some(&draft("v1")), None).await.unwrap();
+        let v1 = in_box(&store, "drafts")[0].id.clone();
+        let d = append(&creds, &store, "drafts", Some(&draft("v2")), Some(&v1)).await.unwrap();
+        assert!(d.removed.contains(&v1));
+        let drafts = in_box(&server_view(&creds).await, "drafts");
+        assert_eq!(drafts.len(), 1);
+        assert_eq!(drafts[0].subject, "v2");
+        append(&creds, &store, "sent", Some(&draft("spedito")), None).await.unwrap();
+        assert!(!subject(&server_view(&creds).await, "sent", "spedito").unwrap().unread);
+
+        // Cartelle con nomi non ASCII e virgolette.
+        folder_op(&creds, &store, FolderOp::Create { name: "Attività \"2026\"".into() }, &nothing)
+            .await
+            .unwrap();
+        let folder = store.folders("acc").unwrap().into_iter().find(|f| f.kind.is_none()).unwrap();
+        assert_eq!(folder.path, "Attività \"2026\"");
+        transfer(&creds, &store, &[first.clone()], &folder.mailbox, false).await.unwrap();
+        assert!(subject(&server_view(&creds).await, &folder.mailbox, "Messaggio 1").is_some());
+        append(&creds, &store, "sent", Some(&draft("in più")), None).await.unwrap();
+
+        folder_op(&creds, &store, FolderOp::Rename { folder: folder.name, name: "Lavoro".into() }, &nothing)
+            .await
+            .unwrap();
+        let renamed = store.folders("acc").unwrap().into_iter().find(|f| f.kind.is_none()).unwrap();
+        assert_eq!(renamed.path, "Lavoro");
+        assert_eq!(in_box(&store, &renamed.mailbox).len(), 1);
+
+        assert!(folder_op(&creds, &store, FolderOp::Delete { folder: "INBOX".into() }, &nothing).await.is_err());
+        folder_op(&creds, &store, FolderOp::Delete { folder: renamed.name }, &nothing).await.unwrap();
+        assert!(in_box(&store, &renamed.mailbox).is_empty());
+        assert!(store.folders("acc").unwrap().iter().all(|f| f.kind.is_some()));
+
+        // Le modifiche fatte altrove arrivano alla sincronizzazione successiva.
+        let other = Store::in_memory().unwrap();
+        sync_account(&creds, &other, &nothing).await.unwrap();
+        let third = subject(&other, "inbox", "Messaggio 3").unwrap().id;
+        let fourth = subject(&other, "inbox", "Messaggio 4").unwrap().id;
+        delete(&creds, &other, &[third]).await.unwrap();
+        set_flags(&creds, &other, &[fourth], Some(true), None).await.unwrap();
+        sync_account(&creds, &store, &nothing).await.unwrap();
+        assert!(subject(&store, "inbox", "Messaggio 3").is_none());
+        assert!(!subject(&store, "inbox", "Messaggio 4").unwrap().unread);
+
+        // Allegati: si riscaricano dal server quando servono.
+        let with_file = b"From: a@b.it\r\nSubject: f\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\n\r\ntesto\r\n--b\r\nContent-Disposition: attachment; filename=n.txt\r\n\r\nciao\r\n--b--\r\n";
+        append(&creds, &store, "sent", Some(with_file), None).await.unwrap();
+        let id = subject(&store, "sent", "f").unwrap().id;
+        let raw = fetch_raw(&creds, &store, &id).await.unwrap();
+        assert_eq!(crate::mail::extract_attachments(&raw).unwrap()[0].0, "n.txt");
+
+        // Oltre il limite arriva solo l'intestazione.
+        let huge = format!("Subject: enorme\r\n\r\n{}\r\n", "x".repeat(DOWNLOAD_LIMIT)).into_bytes();
+        append(&creds, &store, "sent", Some(&huge), None).await.unwrap();
+        assert_eq!(subject(&store, "sent", "enorme").unwrap().body, TOO_BIG);
+
+        // IDLE: un messaggio nuovo sveglia chi ascolta.
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let changed = move || {
+            let _ = tx.send(());
+        };
+        let listening = watch(&creds, &changed);
+        let trigger = async {
+            rx.recv().await.unwrap(); // primo avviso, all'apertura
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            let mut session = creds.login().await.unwrap();
+            session.append("INBOX", None, None, draft("nuovo")).await.unwrap();
+            rx.recv().await.unwrap();
+        };
+        timeout(Duration::from_secs(10), async {
+            tokio::select! {
+                r = listening => panic!("ascolto terminato: {r:?}"),
+                _ = trigger => {}
+            }
+        })
+        .await
+        .expect("nessun avviso da IDLE");
+    }
+}

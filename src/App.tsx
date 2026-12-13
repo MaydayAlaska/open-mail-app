@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
 import { DEFAULT_SETTINGS } from './data/defaults';
@@ -6,9 +6,40 @@ import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES } from './data/demoMail';
 import { loadProfile, Profile } from './utils/storage';
 import { useMailSync } from './hooks/useMailSync';
-import { backendAvailable, forgetPassword, sendMail } from './utils/mailBackend';
+import {
+  backendAvailable,
+  cancelOutbox,
+  deleteMail,
+  exportMail,
+  importMail,
+  inviteReply,
+  pgpOpen,
+  notify,
+  FolderAction,
+  folderOp,
+  forgetPassword,
+  storeWarning,
+  loadContent,
+  openAttachment,
+  openLink,
+  queueMail,
+  retryOutbox,
+  saveDraft,
+  sendJob,
+  SendJob,
+  sendMail,
+} from './utils/mailBackend';
+import { useOutbox } from './hooks/useOutbox';
+import { useDesktop, useShortcuts } from './hooks/useDesktop';
+import { ThreadMessage } from './components/ThreadMessage';
+import { threadKeys } from './utils/threads';
+import { addressKey, matches, reminderKey, SmartMailbox } from './utils/rules';
+import { junkClassifier } from './utils/spam';
+import { SmartMailboxDialog } from './components/SmartMailboxDialog';
+import { fromFile, fromRemote } from './utils/attachments';
+import { Prompt, PromptDialog } from './components/PromptDialog';
 import { usePersistedProfile } from './hooks/usePersistedProfile';
-import { EmailMessage, MailboxId } from './types';
+import { Attachment, EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
 import { SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
 import { ContextMenu, ContextMenuEntry } from './components/ContextMenu';
@@ -21,11 +52,13 @@ import { useActivity } from './hooks/useActivity';
 import { useTheme } from './hooks/useTheme';
 import { useMailFilter } from './hooks/useMailFilter';
 import { useMailActions } from './hooks/useMailActions';
-import { fullDate } from './utils/dates';
+import { fullDate, isToday } from './utils/dates';
 import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
 } from './utils/contextMenuBuilders';
+
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 const handleWindowControl = (action: 'close' | 'minimize' | 'maximize') => {
   try {
@@ -77,42 +110,286 @@ function MailApp({ initial }: { initial: Profile }) {
     to?: string;
     subject?: string;
     body?: string;
+    cc?: string;
+    bcc?: string;
+    draftId?: string;
+    accountId?: string;
+    html?: string;
+    attachments?: Attachment[];
+    replyTo?: string;
+    inReplyTo?: string;
+    references?: string[];
+    pgp?: { sign: boolean; encrypt: boolean };
+    /** Inoltro di un messaggio cifrato: gli allegati sono stati decifrati. */
+    fromEncrypted?: boolean;
+    /** La firma è già nel testo. */
+    signed?: boolean;
   }>({ open: false });
+  const [pendingUndo, setPendingUndo] = useState<{ id: string; until: number } | null>(null);
+  React.useEffect(() => {
+    if (!pendingUndo) return;
+    const t = window.setTimeout(() => setPendingUndo(null), pendingUndo.until - Date.now());
+    return () => window.clearTimeout(t);
+  }, [pendingUndo]);
+  const [actionError, setActionError] = useState('');
+  React.useEffect(() => {
+    if (backendAvailable()) void storeWarning().then((w) => w && setActionError(w), () => {});
+  }, []);
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
+  const outbox = useOutbox(accounts, setActionError);
+  const [smartDraft, setSmartDraft] = useState<SmartMailbox | null>(null);
 
-  const { status: syncStatus, syncNow } = useMailSync({
+  const arrivedRef = useRef<(incoming: EmailMessage[]) => void>(() => {});
+  const vip = useMemo(() => new Set(settings.vipSenders), [settings.vipSenders]);
+
+  const {
+    status: syncStatus,
+    folders,
+    syncNow,
+    apply: applyDelta,
+    reload,
+  } = useMailSync({
     accounts,
     setMessages,
     frequency: settings.checkFrequency,
+    onArrived: (incoming) => arrivedRef.current(incoming),
   });
-  const syncError = Object.values(syncStatus).find((s) => s.state === 'error')?.message;
+  const syncFailure = Object.values(syncStatus).find((s) => s.state === 'error')?.message;
+  const banner =
+    actionError || (syncFailure ? `Sincronizzazione non riuscita: ${syncFailure}` : undefined);
 
-  const { unreadCounts, visibleMessages } = useMailFilter({
-    messages,
+  /** Rubrica e persone con cui si è già scritto, senza doppioni. */
+  const contacts = useMemo(() => {
+    const found = new Map<string, { name: string; email: string }>();
+    const add = (name: string, email: string) => {
+      const key = addressKey(email);
+      if (key.includes('@') && !found.has(key)) found.set(key, { name, email });
+    };
+    settings.contacts.forEach((c) => add(c.name, c.email));
+    messages.forEach((m) => {
+      // Solo chi si è scelto di contattare, non ogni mittente.
+      if (m.mailbox === 'sent') [...m.to, ...(m.cc ?? [])].forEach((a) => add('', a.replace(/^.*<|>$/g, '')));
+    });
+    return [...found.values()];
+  }, [messages, settings.contacts]);
+
+  const allMessages = useMemo(
+    () => [
+      ...messages.map((m) => (vip.has(addressKey(m.fromEmail)) ? { ...m, isVip: true } : m)),
+      ...outbox.messages,
+    ],
+    [messages, outbox.messages, vip]
+  );
+  const { unreadCounts, visibleMessages, isSearching } = useMailFilter({
+    messages: allMessages,
     activeMailbox,
     activeAccountId,
     filterUnread,
     searchQuery,
     searchTokens,
     searchScope,
+    smartMailboxes: settings.smartMailboxes,
   });
 
   const {
     selectMessage,
-    moveMessage,
+    setRead,
+    deleteForever,
+    moveMessages,
     copyMessage,
     toggleUnread,
     toggleMuted,
     toggleFlag,
     setFlagColor,
     sendMessage,
-  } = useMailActions({ setMessages, setSelectedId, runActivity });
+  } = useMailActions({
+    accounts,
+    setMessages,
+    setSelectedId,
+    runActivity,
+    applyDelta,
+    reload,
+    onError: setActionError,
+  });
+
+  /**
+   * Cosa fare della posta: mittenti bloccati, poi regole, poi filtro antispam.
+   * Contrassegni e letto vanno al server prima dello spostamento, che cambia gli id.
+   */
+  const organize = async (incoming: EmailMessage[], filterJunk: boolean) => {
+    const blocked = new Set(settings.blockedSenders);
+    const isJunk = filterJunk ? junkClassifier(messages) : () => false;
+    const moves = new Map<MailboxId, EmailMessage[]>();
+    const move = (target: MailboxId, m: EmailMessage) =>
+      moves.set(target, [...(moves.get(target) ?? []), m]);
+    const read: EmailMessage[] = [];
+    const flag: EmailMessage[] = [];
+
+    for (const m of incoming) {
+      if (blocked.has(addressKey(m.fromEmail))) {
+        move('junk', m);
+        continue;
+      }
+      let ruled = false;
+      for (const rule of settings.rules) {
+        if (!matches(m, rule)) continue;
+        ruled = true;
+        if (rule.markRead && m.unread) read.push(m);
+        if (rule.flag && !m.flagged) flag.push(m);
+        // Una casella personale esiste solo nel suo account.
+        const target = rule.moveTo;
+        if (target && (!target.startsWith('folder:') || target.startsWith(`folder:${m.accountId}:`))) {
+          move(target, m);
+          break;
+        }
+      }
+      if (!ruled && !vip.has(addressKey(m.fromEmail)) && isJunk(m)) move('junk', m);
+    }
+
+    await Promise.all([
+      read.length > 0 ? setRead(read, true) : undefined,
+      ...flag.map((m) => setFlagColor({ ...m, unread: m.unread && !read.includes(m) }, '#ff9f0a')),
+    ]);
+    moves.forEach((msgs, target) => moveMessages(msgs, target));
+  };
+  const announce = (msgs: EmailMessage[]) => {
+    if (!settings.notifications || msgs.length === 0 || !backendAvailable()) return;
+    const [first] = msgs;
+    const [title, body] =
+      msgs.length === 1
+        ? [first.fromName, first.subject]
+        : [`${msgs.length} nuovi messaggi`, msgs.map((m) => m.fromName).slice(0, 4).join(', ')];
+    void notify(title, body).catch(() => {});
+  };
+
+  arrivedRef.current = (incoming) => {
+    // Chi è bloccato non si annuncia.
+    announce(
+      incoming.filter(
+        (m) => !m.muted && !settings.blockedSenders.includes(addressKey(m.fromEmail))
+      )
+    );
+    void organize(incoming, settings.junkFilter);
+  };
+
+  // Alla scadenza il messaggio torna non letto e in cima.
+  React.useEffect(() => {
+    const check = () => {
+      const due = messages.filter((m) => {
+        const r = settings.reminders[reminderKey(m)];
+        return r && !r.done && r.at <= Date.now();
+      });
+      if (due.length === 0) return;
+      void setRead(due, false);
+      if (settings.notifications && backendAvailable()) {
+        void notify('Ricordamelo', due.map((m) => m.subject).join(', ')).catch(() => {});
+      }
+      setSettings((s) => ({
+        ...s,
+        reminders: {
+          ...s.reminders,
+          ...Object.fromEntries(
+            due.map((m) => [reminderKey(m), { ...s.reminders[reminderKey(m)], done: true }])
+          ),
+        },
+      }));
+    };
+    check();
+    const timer = window.setInterval(check, 30_000);
+    return () => window.clearInterval(timer);
+  }, [messages, settings.reminders, settings.notifications, setRead]);
+
+  const remind = (msg: EmailMessage, at: number | null) =>
+    setSettings((s) => {
+      const reminders = { ...s.reminders };
+      if (at === null) delete reminders[reminderKey(msg)];
+      else reminders[reminderKey(msg)] = { at, done: false };
+      return { ...s, reminders };
+    });
+
+  const toggleAddress = (list: 'vipSenders' | 'blockedSenders', email: string) =>
+    setSettings((s) => {
+      const key = addressKey(email);
+      const next = s[list].includes(key) ? s[list].filter((e) => e !== key) : [...s[list], key];
+      return { ...s, [list]: next };
+    });
+
+  const keys = useMemo(() => threadKeys(messages), [messages]);
+  const grouped = settings.threaded && !isSearching;
+
+  /** Il messaggio con gli altri della sua conversazione che stanno nella stessa casella. */
+  const members = (msg: EmailMessage) => {
+    const key = grouped ? keys.get(msg.id) : undefined;
+    return key
+      ? messages.filter((m) => keys.get(m.id) === key && m.mailbox === msg.mailbox)
+      : [msg];
+  };
+
+  /** Una riga per conversazione: il messaggio più recente, non letto se uno lo è. */
+  const grouping = useMemo(() => {
+    if (!grouped) return visibleMessages;
+    const size = new Map<string, number>();
+    for (const m of messages) {
+      const key = keys.get(m.id)!;
+      if (m.mailbox !== 'trash' && m.mailbox !== 'junk') size.set(key, (size.get(key) ?? 0) + 1);
+    }
+    const seen = new Map<string, EmailMessage>();
+    for (const m of visibleMessages) {
+      const key = keys.get(m.id) ?? m.id;
+      const row = seen.get(key);
+      if (!row) {
+        const count = m.mailbox === 'trash' || m.mailbox === 'junk' ? 1 : size.get(key) ?? 1;
+        seen.set(key, { ...m, threadCount: m.folder ? count : m.threadCount });
+      } else if (m.unread) {
+        row.unread = true;
+      }
+    }
+    return [...seen.values()];
+  }, [grouped, visibleMessages, messages, keys]);
+
+  /** I promemoria scaduti stanno in cima. */
+  const rows = useMemo(() => {
+    const due = (m: EmailMessage) => {
+      const r = settings.reminders[reminderKey(m)];
+      return r?.done ? r.at : 0;
+    };
+    return grouping
+      .map((m) => (due(m) ? { ...m, scheduledLabel: 'Ricordamelo' } : m))
+      .sort((a, b) => due(b) - due(a));
+  }, [grouping, settings.reminders]);
 
   const selectedMessage = useMemo(
-    () => visibleMessages.find((m) => m.id === selectedId) ?? visibleMessages[0] ?? null,
-    [visibleMessages, selectedId]
+    () => rows.find((m) => m.id === selectedId) ?? rows[0] ?? null,
+    [rows, selectedId]
   );
 
-  const activeMailboxItem = MAILBOXES.find((b) => b.id === activeMailbox)!;
+  /** La conversazione da mostrare, dal messaggio più vecchio. */
+  const thread = useMemo(() => {
+    if (!selectedMessage) return [];
+    const key = keys.get(selectedMessage.id);
+    const found = settings.threaded && key
+      ? messages.filter(
+          (m) =>
+            keys.get(m.id) === key &&
+            (m.mailbox === selectedMessage.mailbox ||
+              (m.mailbox !== 'trash' && m.mailbox !== 'junk' && m.mailbox !== 'drafts'))
+        )
+      : [];
+    if (found.length === 0) return [selectedMessage];
+    return found.sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));
+  }, [selectedMessage, settings.threaded, messages, keys]);
+
+  const allFolders = Object.values(folders).flat();
+  const activeFolder = allFolders.find((f) => f.mailbox === activeMailbox);
+  const activeSmart = settings.smartMailboxes.find((b) => `smart:${b.id}` === activeMailbox);
+  const activeMailboxItem = MAILBOXES.find((b) => b.id === activeMailbox) ?? {
+    id: activeMailbox,
+    label:
+      activeMailbox === 'outbox'
+        ? 'In uscita'
+        : activeSmart?.name ?? activeFolder?.path ?? 'Casella',
+    section: 'icloud' as const,
+  };
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
   const activeMailboxTitle = activeAccount
     ? `${activeMailboxItem.label} – ${activeAccount.description}`
@@ -184,7 +461,7 @@ function MailApp({ initial }: { initial: Profile }) {
     setSettingsOpen(false);
   };
 
-  const openCompose = (state: { to?: string; subject?: string; body?: string } = {}) => {
+  const openCompose = (state: Omit<typeof composeState, 'open'> = {}) => {
     if (accounts.length === 0) {
       setAddAccountOpen(true);
       return;
@@ -197,23 +474,260 @@ function MailApp({ initial }: { initial: Profile }) {
     const acc = payload.fromAccount;
     if (!acc.demo) {
       if (!backendAvailable()) return 'L’invio è disponibile solo nell’app desktop.';
-      if (payload.attachments.length > 0)
-        return 'Gli allegati non sono ancora supportati nell’invio: rimuovili per inviare.';
-      if (payload.scheduledLabel) return 'L’invio programmato non è ancora supportato.';
+      const { draftId, accountId } = composeState;
+      const sameAccount = accountId === acc.id;
+      const job = sendJob(payload, sameAccount ? draftId : undefined);
+      const delay = (parseInt(settings.undoSendDelay, 10) || 0) * 1000;
       try {
-        await sendMail(payload);
+        if (payload.scheduledAt || delay > 0) {
+          const until = payload.scheduledAt ?? Date.now() + delay;
+          const id = await queueMail(job, until);
+          if (!payload.scheduledAt) setPendingUndo({ id, until });
+        } else {
+          const result = await sendMail(job);
+          if (result.delta) applyDelta(result.delta);
+          if (result.warning) setActionError(result.warning);
+          if (!sameAccount) dropDraft(accountId, draftId);
+        }
       } catch (err) {
-        return err instanceof Error ? err.message : String(err);
+        return errorText(err);
       }
+    } else {
+      sendMessage(payload);
     }
-    sendMessage(payload);
     setComposeState({ open: false });
     return null;
   };
 
+  /** Riapre nella finestra di scrittura un messaggio tolto da "In uscita". */
+  const composeFrom = (job: SendJob) => {
+    const { mail } = job;
+    openCompose({
+      accountId: job.account.accountId,
+      draftId: job.draftId ?? undefined,
+      to: mail.to.join(', '),
+      cc: mail.cc.join(', '),
+      bcc: mail.bcc.join(', '),
+      replyTo: mail.replyTo ?? '',
+      subject: mail.subject === '(Nessun oggetto)' ? '' : mail.subject,
+      body: mail.body,
+      html: mail.html ?? undefined,
+      attachments: mail.attachments.map(fromRemote),
+      inReplyTo: mail.inReplyTo ?? undefined,
+      references: mail.references,
+      pgp: mail.pgp ?? undefined,
+      signed: true,
+    });
+  };
+
+  const takeBack = (id: string, edit: boolean) => {
+    setPendingUndo(null);
+    cancelOutbox(id).then(
+      (job) => edit && composeFrom(job),
+      (err) => setActionError(errorText(err))
+    );
+  };
+
+  /** Toglie la bozza rimasta nell'account da cui era stata aperta. */
+  const dropDraft = (accountId?: string, draftId?: string) => {
+    const acc = accounts.find((a) => a.id === accountId);
+    if (!acc || !draftId) return;
+    deleteMail(acc, [draftId]).then(applyDelta, (err) => setActionError(errorText(err)));
+  };
+
+  const handleSaveDraft: React.ComponentProps<typeof ComposeModal>['onSaveDraft'] = async (
+    payload
+  ) => {
+    const { draftId, accountId } = composeState;
+    const sameAccount = accountId === payload.fromAccount.id;
+    try {
+      applyDelta(await saveDraft(payload, sameAccount ? draftId : undefined));
+    } catch (err) {
+      return errorText(err);
+    }
+    if (!sameAccount) dropDraft(accountId, draftId);
+    setComposeState({ open: false });
+    return null;
+  };
+
+  const realAccount = (id?: string) => accounts.find((a) => a.id === id && !a.demo);
+
+  /** Doppio clic o "Modifica": riapre una bozza o un messaggio in uscita. */
+  const editDraft = (msg: EmailMessage) => {
+    if (msg.mailbox === 'outbox') {
+      takeBack(msg.id, true);
+      return;
+    }
+    const acc = realAccount(msg.accountId);
+    if (msg.mailbox !== 'drafts' || !msg.folder || !acc) return;
+    loadContent(acc, msg.id).then(
+      (content) =>
+        openCompose({
+          to: msg.to.join(', '),
+          cc: msg.cc?.join(', '),
+          bcc: msg.bcc?.join(', '),
+          subject: msg.subject === '(nessun oggetto)' ? '' : msg.subject,
+          body: msg.body,
+          html: content.html ?? undefined,
+          attachments: content.attachments.map(fromRemote),
+          inReplyTo: msg.inReplyTo ?? undefined,
+          references: msg.references,
+          draftId: msg.id,
+          accountId: msg.accountId,
+          signed: true,
+        }),
+      (err) => setActionError(errorText(err))
+    );
+  };
+
+  const handleAttachment = (msg: EmailMessage, index: number, save: boolean) => {
+    const acc = realAccount(msg.accountId);
+    if (!acc) return;
+    runActivity('Scarico allegato…', 2);
+    openAttachment(acc, msg.id, index, save).then(
+      (path) => save && setPrompt({
+        title: 'Allegato salvato',
+        message: path,
+        confirmLabel: 'OK',
+        onConfirm: () => {},
+      }),
+      (err) => setActionError(errorText(err))
+    );
+  };
+
+  const messageServices = {
+    open: (m: EmailMessage) => {
+      const acc = realAccount(m.accountId);
+      return acc ? pgpOpen(acc, m.id) : Promise.reject(new Error('Account non disponibile.'));
+    },
+    reply: async (m: EmailMessage, status: 'ACCEPTED' | 'TENTATIVE' | 'DECLINED') => {
+      const acc = realAccount(m.accountId);
+      if (!acc) throw new Error('Account non disponibile.');
+      const result = await inviteReply(acc, m.id, status);
+      if (result.delta) applyDelta(result.delta);
+      if (result.warning) setActionError(result.warning);
+    },
+  };
+
+  const handleLink = (url: string) => {
+    if (url.toLowerCase().startsWith('mailto:')) {
+      const [to, query = ''] = url.slice(7).split('?');
+      const params = new Map(
+        query.split('&').map((pair) => {
+          const [key, value = ''] = pair.split('=');
+          return [key.toLowerCase(), decodeURIComponent(value)] as const;
+        })
+      );
+      openCompose({
+        to: decodeURIComponent(to),
+        cc: params.get('cc'),
+        bcc: params.get('bcc'),
+        subject: params.get('subject'),
+        body: params.get('body'),
+      });
+    } else if (/^https?:/i.test(url)) {
+      openLink(url).catch((err) => setActionError(errorText(err)));
+    }
+  };
+
+  const [openedFile, setOpenedFile] = useState<EmailMessage | null>(null);
+  const showSaved = (path: string) =>
+    setPrompt({ title: 'File salvato', message: path, confirmLabel: 'OK', onConfirm: () => {} });
+
+  const saveEml = (msg: EmailMessage) => {
+    const acc = realAccount(msg.accountId);
+    if (!acc) return;
+    exportMail(acc, [msg.id], msg.subject, false).then(showSaved, (err) =>
+      setActionError(errorText(err))
+    );
+  };
+
+  const exportBox = async (msgs: EmailMessage[], name: string) => {
+    try {
+      const paths: string[] = [];
+      for (const acc of accounts.filter((a) => !a.demo)) {
+        const ids = msgs.filter((m) => m.accountId === acc.id && m.folder).map((m) => m.id);
+        if (ids.length === 0) continue;
+        runActivity('Esporto casella di posta…', 2);
+        paths.push(await exportMail(acc, ids, `${name} ${acc.description}`, true));
+      }
+      if (paths.length === 0) setActionError('La casella è vuota: non c’è nulla da esportare.');
+      else showSaved(paths.join('\n'));
+    } catch (err) {
+      setActionError(errorText(err));
+    }
+  };
+
+  const importInto = (acc: MailAccount, mailbox: MailboxId) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.eml,.mbox';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      runActivity('Importo messaggi…', 2);
+      try {
+        const { data } = await fromFile(file);
+        applyDelta(await importMail(acc, mailbox, data!));
+      } catch (err) {
+        setActionError(errorText(err));
+      }
+    };
+    input.click();
+  };
+
+  /** Sposta la riga selezionata, cioè tutta la sua parte di conversazione. */
+  const moveRow = (msg: EmailMessage, target: MailboxId, label?: string) => {
+    if (msg.mailbox === 'outbox') {
+      if (target === 'trash') takeBack(msg.id, false);
+      return;
+    }
+    moveMessages(members(msg), target, label);
+  };
+
+  const runFolderOp = (acc: MailAccount, action: FolderAction) => {
+    folderOp(acc, action).catch((err) => setActionError(errorText(err)));
+  };
+
+  const newFolder = (accountId: string) => {
+    const acc = accounts.find((a) => a.id === accountId);
+    if (!acc || acc.demo) return;
+    setPrompt({
+      title: `Nuova casella in “${acc.description}”`,
+      input: '',
+      confirmLabel: 'Crea',
+      onConfirm: (name) => runFolderOp(acc, { op: 'create', name }),
+    });
+  };
+
+  const confirmEmpty = (box: 'junk' | 'trash', accountId: string | null) => {
+    const doomed = messages.filter(
+      (m) => m.mailbox === box && (!accountId || m.accountId === accountId)
+    );
+    if (doomed.length === 0) return;
+    setPrompt({
+      title: box === 'junk' ? 'Cancellare la posta indesiderata?' : 'Svuotare il Cestino?',
+      message: `${doomed.length} ${doomed.length === 1 ? 'messaggio verrà eliminato' : 'messaggi verranno eliminati'} definitivamente, anche dal server.`,
+      confirmLabel: 'Elimina',
+      onConfirm: () => {
+        runActivity(box === 'junk' ? 'Elimino posta indesiderata…' : 'Elimino Cestino…', 2);
+        deleteForever(doomed);
+      },
+    });
+  };
+
+  const quoteHeaders = (msg: EmailMessage) => ({
+    accountId: msg.accountId,
+    inReplyTo: msg.messageId ?? undefined,
+    references: msg.messageId ? [...(msg.references ?? []), msg.messageId] : msg.references,
+  });
+
   const handleReply = (all: boolean) => {
     if (!selectedMessage) return;
     openCompose({
+      ...quoteHeaders(selectedMessage),
+      // A un messaggio cifrato si risponde cifrando.
+      pgp: selectedMessage.pgp === 'encrypted' ? { sign: true, encrypt: true } : undefined,
       to: all
         ? [selectedMessage.fromEmail, ...(selectedMessage.cc ?? [])].join(', ')
         : selectedMessage.fromEmail,
@@ -225,62 +739,223 @@ function MailApp({ initial }: { initial: Profile }) {
   };
 
   const handleForward = () => {
-    if (!selectedMessage) return;
-    openCompose({
-      to: '',
-      subject: `Fwd: ${selectedMessage.subject}`,
-      body: `\n\n---------- Messaggio inoltrato ----------\nDa: ${selectedMessage.fromName} <${selectedMessage.fromEmail}>\nOggetto: ${selectedMessage.subject}\n\n${selectedMessage.body}`,
-    });
+    const msg = selectedMessage;
+    if (!msg) return;
+    const forward = (attachments?: Attachment[]) =>
+      openCompose({
+        accountId: msg.accountId,
+        to: '',
+        // Gli allegati di un messaggio cifrato arrivano decifrati: di norma si ricifrano.
+        ...(msg.pgp === 'encrypted' ? { pgp: { sign: true, encrypt: true }, fromEncrypted: true } : {}),
+        subject: `Fwd: ${msg.subject}`,
+        body: `\n\n---------- Messaggio inoltrato ----------\nDa: ${msg.fromName} <${msg.fromEmail}>\nOggetto: ${msg.subject}\n\n${msg.body}`,
+        attachments,
+      });
+    const acc = realAccount(msg.accountId);
+    if (acc && msg.folder && msg.attachments?.length) {
+      loadContent(acc, msg.id).then(
+        (content) => forward(content.attachments.map(fromRemote)),
+        (err) => setActionError(errorText(err))
+      );
+    } else {
+      forward();
+    }
+  };
+
+  const openRow = (msg: EmailMessage) => {
+    selectMessage(msg);
+    const unread = members(msg).filter((m) => m.unread && m.id !== msg.id);
+    if (msg.folder && unread.length > 0) setRead(unread, true);
   };
 
   const openMessageContextMenu = (e: React.MouseEvent, msg: EmailMessage) => {
     e.preventDefault();
     setSelectedId(msg.id);
+    if (msg.mailbox === 'outbox') {
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        items: [
+          ...(outbox.items.find((i) => i.id === msg.id)?.state === 'failed'
+            ? [{
+                label: 'Riprova invio',
+                onClick: () => void retryOutbox(msg.id).catch((err) => setActionError(errorText(err))),
+              }]
+            : []),
+          { label: 'Modifica', onClick: () => takeBack(msg.id, true) },
+          { label: 'Annulla invio', danger: true, onClick: () => takeBack(msg.id, false) },
+        ],
+      });
+      return;
+    }
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
       items: buildMessageContextMenu(msg, {
-        onOpen: selectMessage,
+        onOpen: openRow,
         onReply: handleReply,
         onForward: handleForward,
-        onToggleUnread: toggleUnread,
+        onToggleUnread: (m) => (m.unread ? setRead(members(m), true) : toggleUnread(m)),
         onToggleMuted: toggleMuted,
         onSetFlag: setFlagColor,
-        onMove: moveMessage,
+        onMove: moveRow,
         onCopy: copyMessage,
-        onApplyRules: () => runActivity('Applico regole…', 3),
-      }),
+        onApplyRules: () => void organize([msg], false),
+        onEditDraft: editDraft,
+        onRemind: remind,
+        hasReminder: Boolean(settings.reminders[reminderKey(msg)]),
+        onToggleVip: (m) => toggleAddress('vipSenders', m.fromEmail),
+        isVip: vip.has(addressKey(msg.fromEmail)),
+        onPrint: (m) => {
+          openRow(m);
+          window.setTimeout(() => window.print(), 300);
+        },
+        onSaveEml: msg.folder && realAccount(msg.accountId) ? saveEml : undefined,
+        onToggleBlocked: (m) => {
+          const blocking = !settings.blockedSenders.includes(addressKey(m.fromEmail));
+          toggleAddress('blockedSenders', m.fromEmail);
+          if (blocking) moveRow(m, 'junk', 'Sposto in Indesiderati');
+        },
+        isBlocked: settings.blockedSenders.includes(addressKey(msg.fromEmail)),
+      }, folders[msg.accountId ?? '']),
     });
   };
 
-  const openMailboxContextMenu = (e: React.MouseEvent, boxId: MailboxId) => {
+  const openMailboxContextMenu = (
+    e: React.MouseEvent,
+    boxId: MailboxId,
+    accountId: string | null
+  ) => {
     e.preventDefault();
+    const smart = settings.smartMailboxes.find((b) => `smart:${b.id}` === boxId);
+    if (smart) {
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        items: [
+          { label: 'Modifica casella smart…', onClick: () => setSmartDraft(smart) },
+          {
+            label: 'Elimina casella smart',
+            danger: true,
+            onClick: () => {
+              setSettings((s) => ({
+                ...s,
+                smartMailboxes: s.smartMailboxes.filter((b) => b.id !== smart.id),
+              }));
+              if (activeMailbox === boxId) setActiveMailbox('inbox');
+            },
+          },
+        ],
+      });
+      return;
+    }
+    const acc = accounts.find((a) => a.id === accountId && !a.demo);
+    const folder = acc && folders[acc.id]?.find((f) => f.mailbox === boxId && !f.kind);
+    const inBox = (m: EmailMessage) => {
+      if (accountId && m.accountId !== accountId) return false;
+      if (boxId === 'vip') return Boolean(m.isVip);
+      if (boxId === 'flagged') return m.flagged;
+      if (boxId === 'smart_today') return isToday(m.date);
+      return m.mailbox === boxId;
+    };
+    // Si importa in una casella vera; in quella unificata, nel primo account.
+    const importTarget =
+      boxId.startsWith('folder:') || ['inbox', 'archive', 'sent', 'junk', 'trash', 'drafts'].includes(boxId)
+        ? accounts.find((a) => !a.demo && (!accountId || a.id === accountId))
+        : undefined;
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
       items: buildMailboxContextMenu(boxId, {
-        onMarkAllRead: (id) =>
-          setMessages((prev) =>
-            prev.map((m) => (m.mailbox === id ? { ...m, unread: false } : m))
-          ),
+        onMarkAllRead: () => setRead(messages.filter((m) => m.unread && inBox(m)), true),
         onSync: () => {
-          runActivity(`Sincronizzo “${accounts.find((a) => a.id === activeAccountId)?.description ?? 'tutti gli account'}”`, 4);
-          syncNow(activeAccountId);
+          const name = accounts.find((a) => a.id === accountId)?.description ?? 'tutti gli account';
+          runActivity(`Sincronizzo “${name}”`, 4);
+          setActionError('');
+          syncNow(accountId);
         },
-        onExport: () => runActivity('Esporto casella di posta…', 4),
-        onEmptyJunk: () => {
-          runActivity('Elimino posta indesiderata…', 2);
-          setMessages((prev) => prev.filter((m) => m.mailbox !== 'junk'));
-        },
-        onEmptyTrash: () => {
-          runActivity('Elimino Cestino…', 3);
-          setMessages((prev) => prev.filter((m) => m.mailbox !== 'trash'));
-        },
+        onExport: () =>
+          void exportBox(
+            messages.filter(inBox),
+            MAILBOXES.find((b) => b.id === boxId)?.label ?? folder?.name ?? 'Posta'
+          ),
+        onImport: importTarget && (() => importInto(importTarget, boxId)),
+        onEmptyJunk: () => confirmEmpty('junk', accountId),
+        onEmptyTrash: () => confirmEmpty('trash', accountId),
         onOpenSettings: () => setSettingsOpen(true),
         onOpenAddAccount: () => setAddAccountOpen(true),
+        onNewFolder: acc && (() => newFolder(acc.id)),
+        onRenameFolder:
+          acc && folder
+            ? () =>
+                setPrompt({
+                  title: `Rinomina “${folder.path}”`,
+                  input: folder.path.split('/').pop() ?? '',
+                  confirmLabel: 'Rinomina',
+                  onConfirm: (name) => {
+                    setActiveMailbox('inbox');
+                    runFolderOp(acc, { op: 'rename', folder: folder.name, name });
+                  },
+                })
+            : undefined,
+        onDeleteFolder:
+          acc && folder
+            ? () =>
+                setPrompt({
+                  title: `Eliminare “${folder.path}”?`,
+                  message:
+                    'La casella e i messaggi che contiene verranno eliminati definitivamente dal server.',
+                  confirmLabel: 'Elimina',
+                  onConfirm: () => {
+                    setActiveMailbox('inbox');
+                    runFolderOp(acc, { op: 'delete', folder: folder.name });
+                  },
+                })
+            : undefined,
       }),
     });
   };
+
+  const step = (by: number) => {
+    const index = rows.findIndex((m) => m.id === selectedMessage?.id);
+    const next = rows[Math.min(rows.length - 1, Math.max(0, index + by))];
+    if (next) openRow(next);
+  };
+  const onSelected = (run: (m: EmailMessage) => void) => () => {
+    if (selectedMessage) run(selectedMessage);
+  };
+
+  useShortcuts(
+    {
+      'ctrl+n': () => openCompose(),
+      'ctrl+r': () => handleReply(false),
+      'ctrl+shift+r': () => handleReply(true),
+      'ctrl+shift+f': handleForward,
+      delete: onSelected((m) => moveRow(m, 'trash')),
+      backspace: onSelected((m) => moveRow(m, 'trash')),
+      'ctrl+shift+a': onSelected((m) => moveRow(m, 'archive')),
+      'ctrl+shift+j': onSelected((m) => moveRow(m, 'junk')),
+      'ctrl+shift+u': onSelected(toggleUnread),
+      'ctrl+shift+l': onSelected(toggleFlag),
+      'ctrl+shift+n': () => syncNow(),
+      'ctrl+p': onSelected(() => window.print()),
+      'ctrl+,': () => setSettingsOpen(true),
+      'ctrl+f': () => document.querySelector<HTMLInputElement>('.search-box input')?.focus(),
+      arrowdown: () => step(1),
+      arrowup: () => step(-1),
+    },
+    onboardingCompleted
+  );
+
+  useDesktop(
+    unreadCounts.inbox ?? 0,
+    (target) => {
+      if (target.mailto) handleLink(`mailto:${target.mailto.slice(7)}`);
+      else if (target.message) setOpenedFile(target.message);
+      else if (target.error) setActionError(target.error);
+    },
+    onboardingCompleted
+  );
 
   if (!onboardingCompleted) {
     return (
@@ -326,6 +1001,18 @@ function MailApp({ initial }: { initial: Profile }) {
             setActiveAccountId(accountId);
           }}
           onMailboxContextMenu={openMailboxContextMenu}
+          folders={folders}
+          onNewFolder={newFolder}
+          outboxCount={outbox.messages.length}
+          smartMailboxes={settings.smartMailboxes}
+          onNewSmartMailbox={() =>
+            setSmartDraft({
+              id: `${Date.now()}`,
+              name: '',
+              match: 'all',
+              conditions: [{ field: 'from', value: '' }],
+            })
+          }
           onRunActivity={runActivity}
         />
       )}
@@ -334,7 +1021,7 @@ function MailApp({ initial }: { initial: Profile }) {
         <div className="content-panes">
           <MessageList
             title={activeMailboxTitle}
-            messages={visibleMessages}
+            messages={rows}
             selectedId={selectedMessage?.id ?? null}
             sidebarOpen={sidebarOpen}
             windowControlsStyle={settings.windowControlsStyle}
@@ -346,16 +1033,33 @@ function MailApp({ initial }: { initial: Profile }) {
             onToggleFilter={() => setFilterUnread((v) => !v)}
             onOpenSettings={() => setSettingsOpen(true)}
             hasAccounts={accounts.length > 0}
-            syncError={syncError}
-            onRetrySync={() => syncNow()}
+            syncError={banner}
+            onRetrySync={() => {
+              setActionError('');
+              syncNow();
+            }}
+            onOpenMessage={editDraft}
             onAddAccount={() => setAddAccountOpen(true)}
             onOpenCompose={() => openCompose()}
-            onSelectMessage={selectMessage}
+            onSelectMessage={openRow}
             onMessageContextMenu={openMessageContextMenu}
           />
 
           <MessageViewer
             selectedMessage={selectedMessage}
+            thread={thread}
+            onAttachment={handleAttachment}
+            onLink={handleLink}
+            onUnsubscribe={(url) =>
+              setPrompt({
+                title: 'Annullare l’iscrizione?',
+                message: url,
+                confirmLabel: 'Continua',
+                onConfirm: () => handleLink(url),
+              })
+            }
+            services={backendAvailable() ? messageServices : undefined}
+            onExpand={(m) => m.unread && setRead([m], true)}
             allMessages={messages}
             searchQuery={searchQuery}
             searchTokens={searchTokens}
@@ -370,7 +1074,8 @@ function MailApp({ initial }: { initial: Profile }) {
             }}
             onReply={handleReply}
             onForward={handleForward}
-            onMoveTo={(target) => selectedMessage && moveMessage(selectedMessage, target)}
+            folders={folders[selectedMessage?.accountId ?? ''] ?? []}
+            onMoveTo={(target) => selectedMessage && moveRow(selectedMessage, target)}
             onToggleFlag={() => selectedMessage && toggleFlag(selectedMessage)}
             onSetFlagColor={(hex) => selectedMessage && setFlagColor(selectedMessage, hex)}
           />
@@ -382,15 +1087,30 @@ function MailApp({ initial }: { initial: Profile }) {
           accounts={accounts}
           signatures={settings.signatures}
           defaultSignatureId={
-            settings.defaultSignatureMode === 'random' && settings.signatures.length > 0
+            // Una bozza ha già la firma nel testo.
+            composeState.signed
+              ? 'none'
+              : settings.defaultSignatureMode === 'random' && settings.signatures.length > 0
               ? settings.signatures[0].id
               : settings.defaultSignatureMode
           }
-          defaultAccountId={activeAccountId}
+          defaultAccountId={composeState.accountId ?? activeAccountId}
           windowControlsStyle={settings.windowControlsStyle}
           initialTo={composeState.to}
           initialSubject={composeState.subject}
           initialBody={composeState.body}
+          initialCc={composeState.cc}
+          initialHtml={composeState.html}
+          initialAttachments={composeState.attachments}
+          initialReplyTo={composeState.replyTo}
+          inReplyTo={composeState.inReplyTo}
+          references={composeState.references}
+          richText={settings.composeFormat !== 'plain'}
+          contacts={contacts}
+          initialPgp={composeState.pgp}
+          fromEncrypted={composeState.fromEncrypted}
+          initialBcc={composeState.bcc}
+          onSaveDraft={handleSaveDraft}
           onOpenSignaturesSettings={() => {
             setSettingsTab('firme');
             setSettingsOpen(true);
@@ -407,7 +1127,32 @@ function MailApp({ initial }: { initial: Profile }) {
           onChange={setSettings}
           accounts={accounts}
           onOpenAddAccount={() => setAddAccountOpen(true)}
-          onRemoveAccount={removeAccount}
+          onRemoveAccount={(id) => {
+            const acc = accounts.find((a) => a.id === id);
+            if (acc?.accountType !== 'POP' || acc.demo) return removeAccount(id);
+            // La posta POP può esistere solo qui: serve una conferma.
+            setPrompt({
+              title: `Rimuovere “${acc.description}”?`,
+              message:
+                'I messaggi di un account POP sono conservati su questo computer e verranno eliminati. Quelli già tolti dal server non si potranno recuperare.',
+              confirmLabel: 'Rimuovi',
+              onConfirm: () => removeAccount(id),
+            });
+          }}
+          moveTargets={[
+            ...(['inbox', 'archive', 'junk', 'trash'] as const).map((id) => ({
+              value: id as MailboxId,
+              label: MAILBOXES.find((b) => b.id === id)?.label ?? id,
+            })),
+            ...accounts.flatMap((a) =>
+              (folders[a.id] ?? [])
+                .filter((f) => !f.kind && f.selectable)
+                .map((f) => ({ value: f.mailbox, label: `${a.description}: ${f.path}` }))
+            ),
+          ]}
+          onUpdateAccount={(acc) =>
+            setAccounts((prev) => prev.map((a) => (a.id === acc.id ? acc : a)))
+          }
           onResetData={resetAllData}
           syncStatus={syncStatus}
           onClose={() => {
@@ -427,6 +1172,52 @@ function MailApp({ initial }: { initial: Profile }) {
           }}
         />
       )}
+
+      {pendingUndo && (
+        <div className="undo-bar" role="status">
+          <span>Il messaggio sta per essere inviato.</span>
+          <button type="button" className="mac-btn" onClick={() => takeBack(pendingUndo.id, true)}>
+            Annulla invio
+          </button>
+        </div>
+      )}
+
+      {openedFile && (
+        <div className="compose-overlay" onMouseDown={() => setOpenedFile(null)}>
+          <div className="assistant-window opened-file" onMouseDown={(e) => e.stopPropagation()}>
+            <ThreadMessage
+              message={openedFile}
+              open
+              showSubject
+              onLink={handleLink}
+              onUnsubscribe={handleLink}
+            />
+            <div className="assistant-footer">
+              <button type="button" className="mac-btn primary" onClick={() => setOpenedFile(null)}>
+                Chiudi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {smartDraft && (
+        <SmartMailboxDialog
+          mailbox={smartDraft}
+          onClose={() => setSmartDraft(null)}
+          onSave={(box) => {
+            setSettings((s) => ({
+              ...s,
+              smartMailboxes: s.smartMailboxes.some((b) => b.id === box.id)
+                ? s.smartMailboxes.map((b) => (b.id === box.id ? box : b))
+                : [...s.smartMailboxes, box],
+            }));
+            setSmartDraft(null);
+          }}
+        />
+      )}
+
+      {prompt && <PromptDialog {...prompt} onClose={() => setPrompt(null)} />}
 
       {contextMenu && (
         <ContextMenu
