@@ -1,14 +1,14 @@
 {
   ".github/workflows/release.yml": {
-    "mtime": 1797248839.8111098,
-    "seen": 1797248868.1396546,
-    "ast_hash": "09fadd660a155ad06fcab186c650d7b2",
+    "mtime": 1797249573.9777834,
+    "seen": 1797249861.333017,
+    "ast_hash": "c2026e47e8b809224c0650c227cecb3c",
     "semantic_hash": ""
   },
   "flatpak/com.loris.OpenMailApp.yml": {
-    "mtime": 1797248353.6163428,
-    "seen": 1797248488.3516848,
-    "ast_hash": "604269ed84abba4794a338c51ccb5301",
+    "mtime": 1797249573.977556,
+    "seen": 1797249861.3330247,
+    "ast_hash": "10ce92799c6a74662d0ce43c55599775",
     "semantic_hash": ""
   },
   "package.json": {

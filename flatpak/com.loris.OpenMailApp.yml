@@ -3,9 +3,6 @@ runtime: org.gnome.Platform
 runtime-version: '50'
 sdk: org.gnome.Sdk
 command: mail-linux
-# Il flatpak-builder di Ubuntu 22.04 cerca `appstream-compose`, che l'SDK non ha più:
-# le informazioni per gli store si compongono qui sotto, con lo strumento attuale.
-appstream-compose: false
 finish-args:
   - --share=ipc
   - --share=network
@@ -28,7 +25,6 @@ modules:
       - install -Dm644 com.loris.OpenMailApp.desktop /app/share/applications/com.loris.OpenMailApp.desktop
       - install -Dm644 com.loris.OpenMailApp.metainfo.xml /app/share/metainfo/com.loris.OpenMailApp.metainfo.xml
       - install -Dm644 com.loris.OpenMailApp.png /app/share/icons/hicolor/256x256/apps/com.loris.OpenMailApp.png
-      - appstreamcli compose --prefix=/ --origin=com.loris.OpenMailApp --result-root=/app --data-dir=/app/share/app-info/xmls --icons-dir=/app/share/app-info/icons/flatpak --components=com.loris.OpenMailApp /app
     sources:
       - type: file
         path: mail-linux
