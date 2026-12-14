@@ -142,6 +142,11 @@ impl Store {
         self.1
     }
 
+    /// Falso se non c'è una chiave: ciò che si salva resta in chiaro.
+    pub fn is_encrypted(&self) -> bool {
+        self.2.has_key()
+    }
+
     fn init(conn: Connection, persistent: bool) -> Result<Self, String> {
         // secure_delete: i messaggi rimossi vengono sovrascritti nel file.
         conn.execute_batch(

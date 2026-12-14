@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1797204765.7792447,
-    "seen": 1797204999.9771986,
-    "ast_hash": "b7d1c927928f8636ffd8554bc9cce7cc",
+    "mtime": 1797236347.3692763,
+    "seen": 1797236501.6725662,
+    "ast_hash": "f5c1a4d0ad027909a1d6e4ace7873233",
     "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1797204765.7839427,
-    "seen": 1797204999.9772372,
-    "ast_hash": "41b34efbb5532de5c672cea82323a4b3",
+    "mtime": 1797236354.3250957,
+    "seen": 1797236501.6726043,
+    "ast_hash": "b4a0de097fa688a7845afd191f779422",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -1656,9 +1656,9 @@
     "semantic_hash": ""
   },
   "src/components/settings/GeneralTab.tsx": {
-    "mtime": 1797203583.681241,
-    "seen": 1797204226.2409484,
-    "ast_hash": "11f898c4899affcd4dd32cbd55eece3e",
+    "mtime": 1797236354.3265274,
+    "seen": 1797236501.6726556,
+    "ast_hash": "16f3ee4a696d61b109294d2e1dcde1d2",
     "semantic_hash": ""
   },
   "src/components/settings/McpTab.tsx": {
@@ -1758,9 +1758,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/store.rs": {
-    "mtime": 1797201721.6368704,
-    "seen": 1797201871.1878412,
-    "ast_hash": "390a3567f1c8e8e533a5ab2d230590ad",
+    "mtime": 1797236347.3661134,
+    "seen": 1797236501.672589,
+    "ast_hash": "ff423f523a766fbb242dff33230d5fee",
     "semantic_hash": ""
   },
   "src-tauri/src/sync.rs": {
@@ -1983,6 +1983,12 @@
     "mtime": 1797203593.120283,
     "seen": 1797204226.2409787,
     "ast_hash": "09158161d41f2c459996e8613bf75296",
+    "semantic_hash": ""
+  },
+  "src/utils/mailto.ts": {
+    "mtime": 1797236347.3697128,
+    "seen": 1797236501.6727107,
+    "ast_hash": "ac82fe6940b08d648bb997ea8fae375f",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

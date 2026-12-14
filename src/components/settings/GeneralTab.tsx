@@ -91,6 +91,12 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
           ]}
         />
       </div>
+      {settings.menuBar === 'hover' && /Linux/.test(navigator.userAgent) && (
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          Su Wayland la barra a comparsa usa XWayland: altre applicazioni possono leggere il contenuto
+          della finestra. Il cambio ha effetto al riavvio.
+        </div>
+      )}
       <div className="settings-row">
         <span className="settings-label">Set di icone:</span>
         <MacSelect

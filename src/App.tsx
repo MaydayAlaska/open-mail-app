@@ -62,6 +62,7 @@ import { MENUS, MenuNode } from './data/menus';
 import { Commands, fillMenus, menuShortcuts } from './utils/menu';
 import { useHoverMenu, useNativeMenu } from './hooks/useMenuBar';
 import { MenuBar } from './components/MenuBar';
+import { parseMailto } from './utils/mailto';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -616,20 +617,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const handleLink = (url: string) => {
     if (url.toLowerCase().startsWith('mailto:')) {
-      const [to, query = ''] = url.slice(7).split('?');
-      const params = new Map(
-        query.split('&').map((pair) => {
-          const [key, value = ''] = pair.split('=');
-          return [key.toLowerCase(), decodeURIComponent(value)] as const;
-        })
-      );
-      openCompose({
-        to: decodeURIComponent(to),
-        cc: params.get('cc'),
-        bcc: params.get('bcc'),
-        subject: params.get('subject'),
-        body: params.get('body'),
-      });
+      openCompose(parseMailto(url));
     } else if (/^https?:/i.test(url)) {
       openLink(url).catch((err) => setActionError(errorText(err)));
     }

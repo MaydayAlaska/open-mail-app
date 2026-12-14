@@ -600,9 +600,9 @@ fn safe_name(name: &str) -> String {
 
 /// Si aprono solo i documenti comuni; programmi e script si possono soltanto salvare.
 fn can_open(name: &str) -> bool {
-    const SAFE: [&str; 27] = [
+    const SAFE: [&str; 23] = [
         "pdf", "png", "jpg", "jpeg", "gif", "webp", "bmp", "txt", "md", "csv", "rtf", "odt", "ods", "odp",
-        "doc", "docx", "xls", "xlsx", "ppt", "pptx", "mp3", "ogg", "wav", "mp4", "webm", "zip", "ics",
+        "docx", "xlsx", "pptx", "mp3", "ogg", "wav", "mp4", "webm", "ics",
     ];
     name.rsplit_once('.').is_some_and(|(_, e)| SAFE.contains(&e.to_ascii_lowercase().as_str()))
 }
@@ -768,6 +768,9 @@ pub fn run() {
                     Store::in_memory()?
                 }
             };
+            if store.is_persistent() && !store.is_encrypted() {
+                warning = Some("Il portachiavi di sistema non è disponibile: la posta e la rubrica vengono salvate su questo computer senza cifratura. Attivalo e riavvia Mail.".into());
+            }
             app.manage(MailState {
                 store,
                 locks: Mutex::default(),
@@ -877,5 +880,8 @@ mod tests {
         assert_eq!(safe_name("foto\u{202E}gpj.exe"), "fotogpj.exe");
         assert_eq!(safe_name(""), "allegato");
         assert!(can_open("a.PDF") && !can_open("a.desktop") && !can_open("a.sh") && !can_open("a.html") && !can_open("senza"));
+        // Possono contenere macro o programmi: si salvano, non si aprono.
+        assert!(["a.doc", "a.XLS", "a.ppt", "a.zip"].iter().all(|n| !can_open(n)));
+        assert!(["a.docx", "a.xlsx", "a.pptx"].iter().all(|n| can_open(n)));
     }
 }
