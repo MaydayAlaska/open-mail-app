@@ -42,6 +42,12 @@ Stack: Tauri v2 (Rust), React, TypeScript, Vite.
 I limiti descritti nel README sono vincoli, non suggerimenti: icone `.zip` (max 5 MB, 512 KB per
 icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
 
+## Rami e release
+
+- Si lavora su `staging`. Su `main` arriva solo ciò che è pronto per una release stable.
+- Beta: tag `vX.Y.Zb` su `staging`. Stable: tag `vX.Y.Z` su `main`.
+- Non creare tag e non pubblicare release senza che venga chiesto.
+
 ## Prima di dire che è finito
 
 ```bash

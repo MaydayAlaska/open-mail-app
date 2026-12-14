@@ -40,6 +40,14 @@ pnpm build
 pnpm tauri build
 ```
 
+## Rami e release
+| Release | Tag | Ramo |
+|---|---|---|
+| Beta | `vX.Y.Zb` | `staging` |
+| Stable | `vX.Y.Z` | `main` |
+
+Si lavora su `staging`; quando una versione è pronta si porta su `main` e si crea il tag stable. La compilazione rifiuta un tag che non sta sul ramo giusto.
+
 ## Verificare un file scaricato
 Le release compilate da GitHub includono un'attestazione di provenienza. Con la [GitHub CLI](https://cli.github.com/):
 ```bash

@@ -1,6 +1,6 @@
 name: Release Open Mail App
 
-# Tags: vX.Y.Zb is a beta, vX.Y.Z is stable.
+# Tags: vX.Y.Zb is a beta, tagged on staging; vX.Y.Z is stable, tagged on main.
 # Publishing the draft removes the betas it replaces (release-cleanup.yml).
 
 on:
@@ -42,6 +42,14 @@ jobs:
           fi
           # The release is built from the tag, so the tag must already exist.
           gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent || { echo "Tag $TAG does not exist" >&2; exit 1; }
+          # Betas come from staging, stable releases from main: the tagged commit must be on that branch.
+          branch=main
+          [[ "$TAG" == *b ]] && branch=staging
+          position=$(gh api "repos/$GITHUB_REPOSITORY/compare/$branch...$TAG" --jq .status)
+          if [[ "$position" != identical && "$position" != behind ]]; then
+            echo "Tag $TAG is not on $branch: betas are tagged on staging, stable releases on main." >&2
+            exit 1
+          fi
           # Never touch a release that people can already download.
           published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
             --jq '.[] | select((.draft | not) and .tag_name == env.TAG) | .id')
