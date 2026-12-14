@@ -301,7 +301,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onLink={onLink}
                 onUnsubscribe={onUnsubscribe}
                 services={m.folder ? services : undefined}
-                pdf={m.folder ? pdf : undefined}
+                pdf={m.folder || pdf?.demo ? pdf : undefined}
               />
             );
           })}

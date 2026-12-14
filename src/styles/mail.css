@@ -2259,16 +2259,29 @@ body,
   top: calc(var(--strip, 0px) + 30px);
 }
 
+/* Con la barra dei menu aperta l'angolo è il suo: sotto, la barra laterale resta squadrata. */
+.mail-shell.menu-grow > .sidebar,
+.mail-shell.menu-push > .sidebar {
+  transition: border-top-left-radius var(--menu-motion);
+}
+
+.mail-shell.menu-in > .sidebar {
+  border-top-left-radius: 0;
+}
+
 /* Dentro la cornice della finestra, così ne segue gli angoli arrotondati. */
 .menubar {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 0;
+  /* Sempre alta 30px e scoperta dall'alto: se fosse bassa pochi pixel perderebbe gli angoli tondi
+     e sporgerebbe dalla finestra come una linea. */
+  height: 30px;
   overflow: hidden;
   border-radius: 13px 13px 0 0;
-  transition: height var(--menu-motion);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path var(--menu-motion);
   z-index: 200;
   display: flex;
   align-items: flex-end;
@@ -2291,13 +2304,29 @@ body,
 }
 
 .menu-in .menubar {
-  height: 30px;
+  clip-path: inset(0 0 0 0);
+}
+
+/* Con una tendina aperta il ritaglio va tolto, altrimenti la nasconderebbe. */
+.menu-in .menubar.dropped {
+  clip-path: none;
+}
+
+/* I titoli scendono insieme alla barra. */
+.menubar-title {
+  translate: 0 -30px;
+  transition: translate var(--menu-motion);
+}
+
+.menu-in .menubar-title {
+  translate: 0 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mail-shell.menu-grow,
   .mail-shell.menu-push,
-  .menubar {
+  .menubar,
+  .menubar-title {
     transition: none;
   }
 }

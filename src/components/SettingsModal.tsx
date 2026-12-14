@@ -78,7 +78,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.8b';
+export const APP_VERSION = '0.0.9b';
 
 export type PrefTab =
   | 'generali'

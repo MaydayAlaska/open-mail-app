@@ -6,6 +6,8 @@ import { PDF_MAX_PAGES, renderPdf } from '../utils/pdf';
 export interface PdfPreviews<T> {
   expanded: boolean;
   onToggle: () => void;
+  /** Nella demo i messaggi non stanno su un server: l'anteprima vale anche per loro. */
+  demo?: boolean;
   load: (source: T, index: number) => Promise<ArrayBuffer>;
 }
 

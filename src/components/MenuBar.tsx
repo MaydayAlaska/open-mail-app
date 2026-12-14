@@ -25,7 +25,9 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   const current = openMenu === null ? null : menus[openMenu];
 
   return (
-    <div className="menubar" role="menubar" onMouseDown={(e) => e.preventDefault()}>
+    <div
+      className={`menubar ${current ? 'dropped' : ''}`}
+      role="menubar" onMouseDown={(e) => e.preventDefault()}>
       {menus.map((menu, i) => {
         if (menu === '-') return null;
         const show = (el: HTMLElement) => {

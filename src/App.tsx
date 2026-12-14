@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
-import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES } from './data/demoMail';
+import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoPdf } from './data/demoMail';
 import { loadProfile, Profile } from './utils/storage';
 import { useMailSync } from './hooks/useMailSync';
 import {
@@ -425,6 +425,8 @@ function MailApp({ initial }: { initial: Profile }) {
     setSettings((s) => ({
       ...s,
       signatures: DEMO_SIGNATURES,
+      // Nella demo l'anteprima si vede subito: i file sono i nostri.
+      pdfExpanded: true,
       defaultSignatureMode: DEMO_SIGNATURES[0].id,
     }));
     setOnboardingCompleted(true);
@@ -608,12 +610,13 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const pdfPreviews = {
     expanded: settings.pdfExpanded,
+    demo: demoMode,
     onToggle: () => setSettings((s) => ({ ...s, pdfExpanded: !s.pdfExpanded })),
     load: (m: EmailMessage, index: number) => {
       const acc = realAccount(m.accountId);
-      return acc
-        ? attachmentPdf(acc, m.id, index)
-        : Promise.reject(new Error('Account non disponibile.'));
+      if (acc) return attachmentPdf(acc, m.id, index);
+      const name = m.attachments?.[index]?.name;
+      return demoMode && name ? loadDemoPdf(name) : Promise.reject(new Error('Account non disponibile.'));
     },
   };
 
@@ -1259,7 +1262,7 @@ function MailApp({ initial }: { initial: Profile }) {
               })
             }
             services={backendAvailable() ? messageServices : undefined}
-            pdf={backendAvailable() ? pdfPreviews : undefined}
+            pdf={backendAvailable() || demoMode ? pdfPreviews : undefined}
             onExpand={(m) => m.unread && setRead([m], true)}
             allMessages={messages}
             searchQuery={searchQuery}

@@ -60,7 +60,7 @@ Giulia`,
     flagged: true,
     isVip: true,
     threadCount: 2,
-    attachments: [{ name: 'Programma-weekend.pdf', size: '320 KB', type: 'pdf' }],
+    attachments: [{ name: 'Programma-weekend.pdf', size: '2 KB', type: 'pdf' }],
   },
   {
     id: 'msg-2',
@@ -109,6 +109,7 @@ Sara`,
     date: '2026-12-10T16:08:00',
     unread: false,
     flagged: false,
+    attachments: [{ name: 'Ordine-del-giorno.pdf', size: '2 KB', type: 'pdf' }],
   },
   {
     id: 'msg-4',
@@ -166,3 +167,10 @@ Chi si occupa delle bevande?`,
     flagged: false,
   },
 ];
+
+/** I PDF di esempio stanno in `public/demo/`: l'anteprima li legge senza bisogno di un account. */
+export async function loadDemoPdf(name: string): Promise<ArrayBuffer> {
+  const response = await fetch(new URL(`demo/${encodeURIComponent(name)}`, document.baseURI));
+  if (!response.ok) throw new Error('PDF di esempio non disponibile.');
+  return response.arrayBuffer();
+}
