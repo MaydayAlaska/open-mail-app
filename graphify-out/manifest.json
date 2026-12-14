@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
-    "mtime": 1797200461.4969325,
-    "seen": 1797201420.6259277,
-    "ast_hash": "22054b33f1b3bd4559c9acf6706d5164",
+    "mtime": 1797237183.105367,
+    "seen": 1797237317.394313,
+    "ast_hash": "9326e877b38401379088cdbba02baf54",
     "semantic_hash": ""
   },
   "src/components/ComposeModal.tsx": {
@@ -1791,12 +1791,6 @@
     "mtime": 1797197180.7366283,
     "seen": 1797197291.5037045,
     "ast_hash": "90cd05b50b0c6419756c16e423e48741",
-    "semantic_hash": ""
-  },
-  "docs/analisi-mail2.md": {
-    "mtime": 1797199678.4969537,
-    "seen": 1797199816.9050488,
-    "ast_hash": "de083111a8f5d1935abf0d080f778996",
     "semantic_hash": ""
   },
   "src-tauri/src/html.rs": {

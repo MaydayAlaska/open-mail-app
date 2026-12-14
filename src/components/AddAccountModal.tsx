@@ -69,7 +69,7 @@ const PROVIDERS: {
     defaultIncoming: 'outlook.office365.com',
     defaultOutgoing: 'smtp.office365.com',
     defaultOutgoingPort: 587,
-    hint: 'Microsoft 365 spesso disattiva l’accesso con password e richiede OAuth2, non ancora supportato: il collegamento potrebbe essere rifiutato.',
+    hint: 'Microsoft 365 spesso disattiva l’accesso con password: in quel caso scegli OAuth2, che richiede un ID client creato da te.',
   },
   {
     id: 'google',
