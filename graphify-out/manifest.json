@@ -1,8 +1,8 @@
 {
   ".github/workflows/release.yml": {
-    "mtime": 1797250075.9217298,
-    "seen": 1797250110.8182712,
-    "ast_hash": "ba5f0964d45e61eb23490052a8984806",
+    "mtime": 1797250534.5224051,
+    "seen": 1797250566.1281772,
+    "ast_hash": "444146daf891a7c5287d8b8f51b3cea6",
     "semantic_hash": ""
   },
   "flatpak/com.loris.OpenMailApp.yml": {
@@ -2064,9 +2064,9 @@
     "semantic_hash": ""
   },
   "scripts/publish-release.sh": {
-    "mtime": 1797248839.8125536,
-    "seen": 1797248868.1396825,
-    "ast_hash": "16d2b81a58b5fe76207bbdbb39038ccc",
+    "mtime": 1797250534.5227492,
+    "seen": 1797250566.128196,
+    "ast_hash": "c576ced7b4b51d9fbf05197089860f34",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

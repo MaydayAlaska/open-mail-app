@@ -17,4 +17,4 @@ if [[ "$TAG" == beta ]]; then
   done
 fi
 
-gh api --method PATCH "repos/$repo/releases/$draft" -F draft=false --jq '"\(.name): \(.html_url)"'
+gh api --method PATCH "repos/$repo/releases/$draft" -f tag_name="$TAG" -F draft=false --jq '"\(.name): \(.html_url)"'

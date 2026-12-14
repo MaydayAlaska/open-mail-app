@@ -107,7 +107,7 @@ jobs:
               -F prerelease="$prerelease" \
               --jq .id)
           else
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="Open Mail App $version" --silent
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f tag_name="$TAG" -f name="Open Mail App $version" --silent
             # Start clean: files from an earlier build must not end up in this release.
             for asset in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets" --jq '.[].id'); do
               gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset"
@@ -192,13 +192,12 @@ jobs:
           cp "$BIN_PATH" flatpak/mail-linux
           cp src-tauri/icons/128x128@2x.png flatpak/com.loris.OpenMailApp.png
           cd flatpak
-          # The flatpak-builder of Ubuntu 22.04 calls a tool the SDK no longer has: use Flathub's.
-          builder=(flatpak-builder)
+          # The flatpak-builder of Ubuntu 22.04 composes the store information with a tool the SDK no
+          # longer has: skip that step there (the metainfo file is installed all the same).
           if [[ "$PLATFORM" == linux-x86_64 ]]; then
-            flatpak install --user -y flathub org.flatpak.Builder
-            builder=(flatpak run org.flatpak.Builder)
+            sed -i '/^command:/a appstream-compose: false' com.loris.OpenMailApp.yml
           fi
-          "${builder[@]}" --user --force-clean --repo=repo build-dir com.loris.OpenMailApp.yml
+          flatpak-builder --user --force-clean --repo=repo build-dir com.loris.OpenMailApp.yml
           flatpak build-bundle repo "../dist-artifacts/open-mail-app-${VERSION}-${PLATFORM}.flatpak" com.loris.OpenMailApp
 
       # Upload by release ID: uploading by tag could reach a different release.
