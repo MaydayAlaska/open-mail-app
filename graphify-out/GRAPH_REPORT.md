@@ -1,17 +1,17 @@
 # Graph Report - mail-linux  (2026-12-14)
 
 ## Corpus Check
-- 112 files · ~107,115 words
+- 112 files · ~107,298 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: .xml 3, (none) 2, .desktop 2)
 
 ## Summary
-- 1185 nodes · 3047 edges · 63 communities (50 shown, 13 thin omitted)
+- 1199 nodes · 3064 edges · 60 communities (50 shown, 10 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 64 edges (avg confidence: 0.79)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `070d56c9`
+- Built from commit: `6fcd760e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -37,7 +37,7 @@
 - fake_imap.py
 - steps
 - tag
-- include
+- build-tauri
 - .parse
 - env
 - checksums
@@ -46,7 +46,7 @@
 - App.tsx
 - parse_message
 - pgp.rs
-- Delta
+- useMenuBar.ts
 - release-cleanup.yml
 - mailBackend.ts
 - html.rs
@@ -54,25 +54,22 @@
 - types.ts
 - ComposeModal.tsx
 - pop3.rs
-- store.rs
+- useMailActions.ts
 - react
-- invite.rs
-- SettingsModal
+- useOutbox.ts
+- packageLoader.ts
 - useMailSync.ts
 - SettingsModal.tsx
-- useMenuBar.ts
-- Sidebar.tsx
+- MenuBar.tsx
+- spam.ts
 - react
 - XOauth2
-- Endpoint
+- extras.rs
 - MailAccount
 - useDesktop.ts
 - tauri.macos.conf.json
-- main.tsx
 - compose
-- Vault
 - UpdatesTab.tsx
-- RemoteMessage
 - publish-release.sh
 
 ## God Nodes (most connected - your core abstractions)
@@ -90,14 +87,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Architettura SOLID` --references--> `MailAccount`  [INFERRED]
   README.md → src/components/AddAccountModal.tsx
-- `SOLID` --references--> `ContextMenuEntry`  [INFERRED]
-  AGENTS.md → src/components/ContextMenu.tsx
 - `Architettura SOLID` --references--> `ContextMenuEntry`  [INFERRED]
   README.md → src/components/ContextMenu.tsx
-- `Architettura SOLID` --references--> `EmailMessage`  [INFERRED]
-  README.md → src/types.ts
+- `Architettura SOLID` --references--> `MacSelect()`  [INFERRED]
+  README.md → src/components/MacSelect.tsx
 - `Architettura SOLID` --references--> `MailSettings`  [INFERRED]
   README.md → src/components/SettingsModal.tsx
+- `Architettura SOLID` --references--> `EmailMessage`  [INFERRED]
+  README.md → src/types.ts
 
 ## Import Cycles
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/SignaturesTab.tsx -> src/components/SettingsModal.tsx`
@@ -107,39 +104,43 @@
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/UpdatesTab.tsx -> src/components/SettingsModal.tsx`
 - 2-file cycle: `src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs`
 - 2-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
-- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
+- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/lib.rs`
 - 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/lib.rs`
 
-## Communities (63 total, 13 thin omitted)
+## Communities (60 total, 10 thin omitted)
 
 ### Community 0 - "package.json"
-Cohesion: 0.07
-Nodes (35): dependencies, @fontsource-variable/inter@^5.0.0, jszip@^3.10.2, lucide-react@^0.460.0, pdfjs-dist@^6.5.438, react@^18.3.1, react-dom@^18.3.1, @tabler/icons-react@^3.57.0 (+27 more)
+Cohesion: 0.06
+Nodes (38): dependencies, @fontsource-variable/inter@^5.0.0, jszip@^3.10.2, lucide-react@^0.460.0, pdfjs-dist@^6.5.438, react@^18.3.1, react-dom@^18.3.1, @tabler/icons-react@^3.57.0 (+30 more)
 
 ### Community 1 - "build-tauri"
 Cohesion: 0.20
-Nodes (10): needs, permissions, runs-on, env, TAG, jobs, build-tauri, name (+2 more)
+Nodes (9): permissions, env, TAG, name, on, push, permissions, contents (+1 more)
 
 ### Community 2 - "oauth.rs"
-Cohesion: 0.09
-Nodes (21): KEY_ENTRY, MAGIC, oauth_login(), access_token(), allowed(), CACHE, callback(), challenge() (+13 more)
+Cohesion: 0.08
+Nodes (22): KEY_ENTRY, MAGIC, Vault, store_password(), access_token(), allowed(), CACHE, callback() (+14 more)
 
 ### Community 3 - "csp"
 Cohesion: 0.06
 Nodes (34): app, macOSPrivateApi, security, windows, build, beforeBuildCommand, beforeDevCommand, devUrl (+26 more)
 
 ### Community 4 - "create-release"
-Cohesion: 0.33
-Nodes (6): outputs, permissions, runs-on, create-release, release_id, version
+Cohesion: 0.17
+Nodes (12): if, outputs, permissions, runs-on, jobs, create-release, plan, matrix (+4 more)
 
 ### Community 5 - "with"
-Cohesion: 0.18
-Nodes (11): with, args, cache, node-version, persist-credentials, ref, releaseId, subject-path (+3 more)
+Cohesion: 0.12
+Nodes (16): with, args, cache, key, name, node-version, path, persist-credentials (+8 more)
 
 ### Community 6 - "storage.ts"
-Cohesion: 0.22
-Nodes (15): DEFAULT_SETTINGS, hasPrivate(), mergePrivate(), PRIVATE_KEYS, privatePart(), publicPart(), clearProfile(), emptyProfile() (+7 more)
+Cohesion: 0.21
+Nodes (16): DEFAULT_SETTINGS, usePersistedProfile(), hasPrivate(), mergePrivate(), PRIVATE_KEYS, privatePart(), publicPart(), clearProfile() (+8 more)
+
+### Community 7 - "Store"
+Cohesion: 0.05
+Nodes (33): append(), delete(), folder(), folder_op(), get(), next_id(), prepare(), raw() (+25 more)
 
 ### Community 8 - "compilerOptions"
 Cohesion: 0.11
@@ -151,7 +152,7 @@ Nodes (13): app-id, command, finish-args, modules, build-commands, buildsystem, 
 
 ### Community 10 - "mail.rs"
 Cohesion: 0.06
-Nodes (10): ATTACHMENT_LIMIT, classifies_folders_by_name(), classify_mailbox(), INLINE_LIMIT, KEYRING_SERVICE, NET_TIMEOUT, RAW, RemoteAttachment (+2 more)
+Nodes (16): ATTACHMENT_LIMIT, classifies_folders_by_name(), classify_mailbox(), entry(), find_password(), forget_password(), INLINE_LIMIT, KEYRING_SERVICE (+8 more)
 
 ### Community 11 - "Open Mail App"
 Cohesion: 0.10
@@ -166,36 +167,36 @@ Cohesion: 0.40
 Nodes (4): allowBuilds, esbuild, minimumReleaseAgeExclude, onlyBuiltDependencies
 
 ### Community 15 - "mcp.rs"
-Cohesion: 0.08
-Nodes (35): a_server_error_is_not_a_success(), answer(), command_line(), commands_are_shown_whole(), confirm(), endpoint(), event_answer(), http() (+27 more)
+Cohesion: 0.06
+Nodes (53): Contact, fetch(), MAX_RESPONSE, parse(), QUERY, invite_reply(), date(), event() (+45 more)
 
 ### Community 20 - "sync.rs"
 Cohesion: 0.12
-Nodes (48): ImapSession, append(), append_many(), BATCH, capabilities(), COMMAND_TIMEOUT, Creds, delete() (+40 more)
+Nodes (49): imap_login(), ImapSession, append(), append_many(), BATCH, capabilities(), COMMAND_TIMEOUT, Creds (+41 more)
 
 ### Community 21 - "fake_imap.py"
 Cohesion: 0.15
 Nodes (7): accept(), args(), Box, serve(), uids(), accept(), serve()
 
 ### Community 22 - "steps"
-Cohesion: 0.36
-Nodes (9): steps, steps, steps, id, if, name, run, shell (+1 more)
+Cohesion: 0.33
+Nodes (10): steps, steps, steps, steps, id, if, name, run (+2 more)
 
 ### Community 23 - "tag"
-Cohesion: 0.22
-Nodes (9): tag, on, push, workflow_dispatch, tags, default, description, required (+1 more)
+Cohesion: 0.20
+Nodes (10): prova, tag, workflow_dispatch, default, description, type, default, description (+2 more)
 
-### Community 24 - "include"
+### Community 24 - "build-tauri"
 Cohesion: 0.25
-Nodes (8): strategy, bundle_args, os, platform, target, include, fail-fast, matrix
+Nodes (8): if, needs, runs-on, strategy, build-tauri, include, fail-fast, matrix
 
 ### Community 25 - ".parse"
-Cohesion: 0.13
-Nodes (15): check_signed(), mail_store_password(), a_password_only_goes_to_its_servers(), entry(), find_password(), host_key(), internal_keyring_entries_are_never_sent(), is_multipart_encrypted() (+7 more)
+Cohesion: 0.19
+Nodes (11): check_signed(), mail_store_password(), a_password_only_goes_to_its_servers(), calendar_text(), host_key(), internal_keyring_entries_are_never_sent(), password_for(), seal_password() (+3 more)
 
 ### Community 26 - "env"
-Cohesion: 0.25
-Nodes (8): GH_TOKEN, GITHUB_TOKEN, PLATFORM, RELEASE_ID, TARGET, VERSION, VITE_ENABLE_SF_SYMBOLS, env
+Cohesion: 0.20
+Nodes (10): ALL, GH_TOKEN, GITHUB_TOKEN, ONLY, PLATFORM, RELEASE_ID, TARGET, VERSION (+2 more)
 
 ### Community 27 - "checksums"
 Cohesion: 0.29
@@ -203,95 +204,95 @@ Nodes (7): if, needs, permissions, runs-on, checksums, attestations, id-token
 
 ### Community 29 - "lib.rs"
 Cohesion: 0.06
-Nodes (66): is_from_line(), Launch, launched(), mail_export(), MAX_FILE, mbox_round_trip(), only_mail_links_and_eml_files_are_opened(), read_eml() (+58 more)
+Nodes (60): is_from_line(), Launch, launched(), mail_export(), mail_import(), MAX_FILE, mbox_round_trip(), only_mail_links_and_eml_files_are_opened() (+52 more)
 
 ### Community 30 - "App.tsx"
 Cohesion: 0.10
-Nodes (33): App(), errorText(), handleWindowControl(), MailApp(), AddAccountModal(), ContextMenu(), Prompt, PromptDialog() (+25 more)
+Nodes (29): App(), errorText(), handleWindowControl(), MailApp(), ContextMenu(), Prompt, PromptDialog(), PrefTab (+21 more)
 
 ### Community 31 - "parse_message"
-Cohesion: 0.16
-Nodes (15): addr_list(), attachment_kind(), calendar_text(), content_type(), extract_attachments(), find_signature(), human_size(), inline_type() (+7 more)
+Cohesion: 0.18
+Nodes (13): addr_list(), attachment_kind(), content_type(), extract_attachments(), find_signature(), human_size(), inline_type(), listed_parts() (+5 more)
 
 ### Community 32 - "pgp.rs"
-Cohesion: 0.12
-Nodes (20): pgp_round_trip(), address(), armored(), choose_key(), decrypt(), encrypted_block(), find(), gpg() (+12 more)
+Cohesion: 0.11
+Nodes (21): pgp_round_trip(), address(), an_unverified_key_is_used_only_when_it_is_the_only_one(), armored(), choose_key(), decrypt(), encrypted_block(), find() (+13 more)
 
-### Community 33 - "Delta"
-Cohesion: 0.19
-Nodes (20): mail_import(), append(), delete(), folder(), folder_op(), get(), next_id(), prepare() (+12 more)
+### Community 33 - "useMenuBar.ts"
+Cohesion: 0.35
+Nodes (10): @tauri-apps/api, inTauri(), MenuBarMode, MenuView, PREDEFINED, resized(), setStrip(), useHoverMenu() (+2 more)
 
 ### Community 34 - "release-cleanup.yml"
 Cohesion: 0.10
 Nodes (20): permissions, runs-on, steps, concurrency, group, GH_TOKEN, RELEASE_ID, TAG (+12 more)
 
 ### Community 35 - "mailBackend.ts"
-Cohesion: 0.17
-Nodes (28): sameMessage(), useMailActions(), Attachment, account(), attachmentPdf(), call(), deleteMail(), diagnose() (+20 more)
+Cohesion: 0.16
+Nodes (29): account(), attachmentPdf(), call(), cancelOutbox(), diagnose(), exportMail(), folderOp(), importMail() (+21 more)
 
 ### Community 36 - "html.rs"
 Cohesion: 0.22
 Nodes (9): sanitize_html(), base(), editing_variant_cannot_load_or_cover_anything(), embeds_inline_images(), for_editing(), for_reading(), HOSTILE, inline_images() (+1 more)
 
 ### Community 37 - "AddAccountModal.tsx"
-Cohesion: 0.14
-Nodes (20): AccountAssistant(), AccountAssistantProps, AddAccountModalProps, ARUBA_FREE_SERVERS, isArubaFreeAddress(), POP_SERVERS, PROVIDERS, RemoveAfter (+12 more)
+Cohesion: 0.18
+Nodes (14): AccountAssistant(), AccountAssistantProps, AddAccountModal(), AddAccountModalProps, ARUBA_FREE_SERVERS, isArubaFreeAddress(), POP_SERVERS, PROVIDERS (+6 more)
 
 ### Community 38 - "types.ts"
 Cohesion: 0.07
-Nodes (50): SOLID, ContextMenuEntry, ContextMenuProps, FLAG_COLORS, HtmlBody(), page(), policy(), errorText() (+42 more)
+Nodes (56): SOLID, ContextMenuEntry, ContextMenuProps, FLAG_COLORS, HtmlBody(), page(), policy(), errorText() (+48 more)
 
 ### Community 39 - "ComposeModal.tsx"
 Cohesion: 0.24
 Nodes (14): ComposeModal(), ComposeModalProps, laterOptions(), QUICK_EMOJIS, MailSignature, ATTACHMENT_LIMIT, attachmentType(), decodedSize() (+6 more)
 
 ### Community 40 - "pop3.rs"
-Cohesion: 0.16
-Nodes (10): inbox(), live_pop(), MAX_MESSAGE, Removal, AfterDays, Never, WhenRemovedFromInbox, Session (+2 more)
-
-### Community 43 - "store.rs"
 Cohesion: 0.12
-Nodes (10): an_unreadable_message_is_not_a_missing_one(), bytes(), CACHE_VERSION, CANARY, contents_are_encrypted_on_disk(), job(), Location, outbox_sends_once_and_only_when_due() (+2 more)
+Nodes (13): mail_test_connection(), Endpoint, test_imap(), tls_connector(), MAX_MESSAGE, Removal, AfterDays, Never (+5 more)
+
+### Community 43 - "useMailActions.ts"
+Cohesion: 0.31
+Nodes (9): sameMessage(), useMailActions(), UseMailActionsParams, Attachment, deleteMail(), MailDelta, SendPayload, setMailFlags() (+1 more)
 
 ### Community 44 - "react"
-Cohesion: 0.24
-Nodes (13): ConditionsEditor(), SmartMailboxDialog(), inSmart(), UseMailFilterParams, MailboxId, Condition, ConditionField, Criteria (+5 more)
+Cohesion: 0.22
+Nodes (13): ConditionsEditor(), AddressList(), JunkTab(), Props, RulesTab(), SmartMailboxDialog(), Condition, ConditionField (+5 more)
 
-### Community 45 - "invite.rs"
-Cohesion: 0.16
-Nodes (18): Contact, fetch(), MAX_RESPONSE, parse(), QUERY, contacts_fetch(), date(), event() (+10 more)
+### Community 45 - "useOutbox.ts"
+Cohesion: 0.60
+Nodes (4): useOutbox(), listenOutbox(), loadOutbox(), OutboxItem
 
-### Community 46 - "SettingsModal"
-Cohesion: 0.14
-Nodes (19): ComposeFormatBar(), ComposeFormatBarProps, MacSelect(), MacSelectOption, MacSelectProps, ComposeTab(), FontsTab(), TabProps (+11 more)
+### Community 46 - "packageLoader.ts"
+Cohesion: 0.27
+Nodes (9): GeneralTab(), GeneralTabProps, FontPackManifest, IconPackManifest, parseIconPackZip(), readEntry(), readManifest(), uint8ToDataUrl() (+1 more)
 
 ### Community 47 - "useMailSync.ts"
 Cohesion: 0.33
 Nodes (10): applyDelta(), errorText(), INTERVALS_MS, localFields(), Options, useMailSync(), listenMail(), loadMail() (+2 more)
 
 ### Community 48 - "SettingsModal.tsx"
-Cohesion: 0.21
-Nodes (16): McpTab(), McpTabProps, AddressList(), JunkTab(), Props, RulesTab(), MailSettings, PrefTab (+8 more)
-
-### Community 49 - "useMenuBar.ts"
 Cohesion: 0.19
-Nodes (18): @tauri-apps/api, MenuBar(), MenuBarProps, MenuPanel(), PanelProps, MenuNode, MENUS, inTauri() (+10 more)
+Nodes (18): ComposeTab(), FontsTab(), TabProps, ViewerTab(), ContactsSettings(), McpTab(), McpTabProps, UpdatesTabProps (+10 more)
 
-### Community 50 - "Sidebar.tsx"
-Cohesion: 0.19
-Nodes (12): Architettura SOLID, Sidebar(), SidebarProps, IconPack, LUCIDE_MAP, SidebarIcon(), SidebarIconProps, TABLER_MAP (+4 more)
+### Community 49 - "MenuBar.tsx"
+Cohesion: 0.29
+Nodes (10): MenuBar(), MenuBarProps, MenuPanel(), PanelProps, MenuNode, MENUS, Commands, fillMenus() (+2 more)
+
+### Community 50 - "spam.ts"
+Cohesion: 1.00
+Nodes (3): count(), junkClassifier(), words()
 
 ### Community 51 - "react"
-Cohesion: 0.25
-Nodes (10): react, MessageList(), Onboarding(), OnboardingProps, OnboardingResult, Step, WindowControls(), WindowControlsProps (+2 more)
-
-### Community 53 - "Endpoint"
 Cohesion: 0.27
-Nodes (11): Check, check(), mail_diagnose(), mail_test_connection(), Endpoint, imap_login(), live_smtp_roundtrip(), smtp_transport() (+3 more)
+Nodes (9): Architettura SOLID, react, MessageList(), OnboardingProps, Step, WindowControls(), WindowControlsProps, fills() (+1 more)
+
+### Community 53 - "extras.rs"
+Cohesion: 0.27
+Nodes (9): Check, check(), contacts_fetch(), mail_diagnose(), oauth_login(), open_protected(), Opened, pgp_open() (+1 more)
 
 ### Community 54 - "MailAccount"
-Cohesion: 0.23
-Nodes (11): lucide-react, MailAccount, REMOVE_AFTER, AccountsTab(), AccountsTabProps, describeStatus(), SignaturesTab(), SignaturesTabProps (+3 more)
+Cohesion: 0.18
+Nodes (16): lucide-react, MailAccount, ComposeFormatBar(), ComposeFormatBarProps, MacSelect(), MacSelectOption, MacSelectProps, OnboardingResult (+8 more)
 
 ### Community 55 - "useDesktop.ts"
 Cohesion: 0.31
@@ -301,37 +302,33 @@ Nodes (7): Shortcuts, typing(), useDesktop(), useShortcuts(), LaunchTarget, setB
 Cohesion: 0.50
 Nodes (3): app, windows, $schema
 
-### Community 57 - "main.tsx"
-Cohesion: 0.31
-Nodes (5): ThemePreference, useTheme(), active(), initVibrancy(), syncWindowTheme()
-
 ### Community 58 - "compose"
-Cohesion: 0.22
-Nodes (9): angled(), build_message(), builds_outgoing_message_and_rejects_bad_input(), compose(), content(), OutgoingAttachment, OutgoingMail, send_mail() (+1 more)
+Cohesion: 0.19
+Nodes (11): angled(), build_message(), build_stored_copy(), builds_outgoing_message_and_rejects_bad_input(), compose(), content(), OutgoingAttachment, OutgoingMail (+3 more)
 
 ### Community 60 - "UpdatesTab.tsx"
-Cohesion: 0.36
-Nodes (7): UpdatesTab(), UpdatesTabProps, APP_VERSION, compareVersions(), findUpdate(), GithubRelease, parseVersion()
+Cohesion: 0.29
+Nodes (9): UpdatesTab(), APP_VERSION, useSafePaste(), backendAvailable(), sanitizeHtml(), compareVersions(), findUpdate(), GithubRelease (+1 more)
 
 ## Knowledge Gaps
-- **7 isolated node(s):** `mail-linux`, `Never`, `WhenRemovedFromInbox`, `TAG`, `Create` (+2 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 311 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **7 isolated node(s):** `mail-linux`, `Create`, `Delete`, `Rename`, `Never` (+2 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 321 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Store` connect `Store` to `Delta`, `pop3.rs`, `store.rs`, `RemoteMessage`, `sync.rs`, `Vault`, `lib.rs`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **What connects `mail-linux`, `Never`, `WhenRemovedFromInbox` to the rest of the system?**
+- **Why does `Store` connect `Store` to `pop3.rs`, `oauth.rs`, `sync.rs`, `lib.rs`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **What connects `mail-linux`, `Create`, `Delete` to the rest of the system?**
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.06538461538461539 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `package.json`, `mailBackend.ts`, `AddAccountModal.tsx`, `types.ts`, `ComposeModal.tsx`, `storage.ts`, `react`, `SettingsModal`, `useMailSync.ts`, `SettingsModal.tsx`, `useMenuBar.ts`, `Sidebar.tsx`, `MailAccount`, `useDesktop.ts`, `main.tsx`, `UpdatesTab.tsx`, `App.tsx`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+  _Cohesion score 0.05735430157261795 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `react` to `package.json`, `useMenuBar.ts`, `AddAccountModal.tsx`, `types.ts`, `ComposeModal.tsx`, `storage.ts`, `useMailActions.ts`, `react`, `useOutbox.ts`, `packageLoader.ts`, `useMailSync.ts`, `SettingsModal.tsx`, `MenuBar.tsx`, `MailAccount`, `useDesktop.ts`, `UpdatesTab.tsx`, `App.tsx`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Should `oauth.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.08858858858858859 - nodes in this community are weakly interconnected._
-- **Why does `RemoteMessage` connect `RemoteMessage` to `Delta`, `Store`, `pop3.rs`, `mail.rs`, `store.rs`, `invite.rs`, `sync.rs`, `lib.rs`, `parse_message`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+  _Cohesion score 0.07862679955703211 - nodes in this community are weakly interconnected._
+- **Why does `Architettura SOLID` connect `react` to `types.ts`, `SettingsModal.tsx`, `Open Mail App`, `MailAccount`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `csp` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._

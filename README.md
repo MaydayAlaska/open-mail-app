@@ -48,6 +48,12 @@ pnpm tauri build
 
 Si lavora su `staging`; quando una versione è pronta si porta su `main` e si crea il tag stable. La compilazione rifiuta un tag che non sta sul ramo giusto. La versione di una beta (`X.Y.Zb`) è nel titolo della release; la bozza si pubblica con `scripts/publish-release.sh`.
 
+Per provare la compilazione di una sola piattaforma, senza tag né release:
+
+```bash
+gh workflow run release.yml --ref staging -f prova=linux-x86_64
+```
+
 ## Verificare un file scaricato
 Le release compilate da GitHub includono un'attestazione di provenienza. Con la [GitHub CLI](https://cli.github.com/):
 ```bash
