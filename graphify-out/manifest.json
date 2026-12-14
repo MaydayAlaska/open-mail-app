@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797245700.2330074,
-    "seen": 1797245834.060828,
-    "ast_hash": "d2ca9291d58a75f03904fd29c13f6558",
+    "mtime": 1797247144.759312,
+    "seen": 1797247306.519176,
+    "ast_hash": "c76d95055628b10205c9717970ef76fe",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1797245761.7535732,
-    "seen": 1797245834.0608344,
-    "ast_hash": "474fc561acb6d4416986738833868621",
+    "mtime": 1797247144.759917,
+    "seen": 1797247306.5191863,
+    "ast_hash": "3699a7d0e569ed21705cf8acd3bc403b",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1797245761.753271,
-    "seen": 1797245834.0609028,
-    "ast_hash": "c47cdbaa141398da50b5b55b607e0e12",
+    "mtime": 1797247144.759686,
+    "seen": 1797247306.519281,
+    "ast_hash": "2c7b34279385db07cfebd48e2f3d9001",
     "semantic_hash": ""
   },
   "src/App.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1797246593.5450385,
-    "seen": 1797246663.707114,
-    "ast_hash": "d55f4e8f069fcfb9fbe77ed062982565",
+    "mtime": 1797247266.0008461,
+    "seen": 1797247306.519343,
+    "ast_hash": "d05030c04cf10e039599a52d34e491ff",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {

@@ -7,11 +7,11 @@
 
 ## Summary
 - 1177 nodes · 3036 edges · 51 communities (42 shown, 9 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 63 edges (avg confidence: 0.79)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 63 edges (avg confidence: 0.77)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e58aca7c`
+- Built from commit: `486f7025`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -78,12 +78,12 @@
 ## Surprising Connections (you probably didn't know these)
 - `SOLID` --references--> `ContextMenuEntry`  [INFERRED]
   AGENTS.md → src/components/ContextMenu.tsx
-- `Architettura SOLID` --references--> `MailSettings`  [INFERRED]
-  README.md → src/components/SettingsModal.tsx
 - `Architettura SOLID` --references--> `MailAccount`  [INFERRED]
   README.md → src/components/AddAccountModal.tsx
 - `Architettura SOLID` --references--> `MacSelect()`  [INFERRED]
   README.md → src/components/MacSelect.tsx
+- `Architettura SOLID` --references--> `MailSettings`  [INFERRED]
+  README.md → src/components/SettingsModal.tsx
 - `Architettura SOLID` --references--> `WindowControls()`  [INFERRED]
   README.md → src/components/WindowControls.tsx
 
@@ -270,7 +270,7 @@ Cohesion: 0.18
 Nodes (14): Shortcuts, typing(), useDesktop(), useShortcuts(), useOutbox(), useSafePaste(), backendAvailable(), LaunchTarget (+6 more)
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `mail-linux`, `Never`, `WhenRemovedFromInbox`, `Create`, `Delete` (+1 more)
+- **6 isolated node(s):** `mail-linux`, `Never`, `WhenRemovedFromInbox`, `Create`, `Rename` (+1 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 307 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -278,16 +278,16 @@ Nodes (14): Shortcuts, typing(), useDesktop(), useShortcuts(), useOutbox(), useS
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Store` connect `Store` to `pop3.rs`, `oauth.rs`, `sync.rs`, `lib.rs`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **What connects `mail-linux`, `Never`, `WhenRemovedFromInbox` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.06827880512091039 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `SettingsModal.tsx` to `package.json`, `mailBackend.ts`, `AddAccountModal.tsx`, `types.ts`, `storage.ts`, `main.tsx`, `useMailSync.ts`, `useMenuBar.ts`, `backendAvailable`, `App.tsx`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `RemoteMessage` connect `Store` to `mail.rs`, `invite.rs`, `sync.rs`, `lib.rs`, `parse_message`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **Should `oauth.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.07862679955703211 - nodes in this community are weakly interconnected._
-- **Why does `MailState` connect `lib.rs` to `Store`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `react` connect `SettingsModal.tsx` to `package.json`, `mailBackend.ts`, `AddAccountModal.tsx`, `types.ts`, `storage.ts`, `main.tsx`, `useMailSync.ts`, `useMenuBar.ts`, `backendAvailable`, `App.tsx`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **Should `csp` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
