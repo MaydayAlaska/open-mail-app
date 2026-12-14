@@ -341,15 +341,17 @@ fn mail_store_warning(state: State<'_, MailState>) -> Option<String> {
     state.warning.clone()
 }
 
-/// La rubrica sta nell'archivio cifrato, non nel file del profilo.
+/// Rubrica, firme, regole e simili stanno nell'archivio cifrato, non nel file del profilo.
 #[tauri::command]
-fn contacts_load(state: State<'_, MailState>) -> Result<Option<String>, String> {
-    state.store.contacts()
+fn private_load(state: State<'_, MailState>) -> Result<Option<String>, String> {
+    state.store.private_data()
 }
 
 #[tauri::command]
-fn contacts_save(state: State<'_, MailState>, json: String) -> Result<(), String> {
-    state.store.set_contacts(json)
+/// `false` se si lavora in memoria: la pagina deve conservare i dati altrove.
+fn private_save(state: State<'_, MailState>, json: String) -> Result<bool, String> {
+    state.store.set_private_data(json)?;
+    Ok(state.store.is_persistent())
 }
 
 /// La copia locale, senza contattare il server.
@@ -795,8 +797,8 @@ pub fn run() {
             mail_store_warning,
             remove_app_menu,
             menu_strip,
-            contacts_load,
-            contacts_save,
+            private_load,
+            private_save,
             mail_load,
             mail_sync,
             mail_set_flags,
@@ -812,6 +814,7 @@ pub fn run() {
             mail_attachment,
             mail_content,
             open_link,
+            extras::sanitize_html,
             extras::oauth_login,
             extras::pgp_open,
             extras::invite_reply,

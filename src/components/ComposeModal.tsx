@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSafePaste } from '../hooks/useSafePaste';
 import {
   ArrowUp,
   Check,
@@ -176,6 +177,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   };
 
   const editorRef = useRef<HTMLDivElement>(null);
+  const safePaste = useSafePaste();
   const mdTextareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -904,6 +906,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             ref={editorRef}
             className="compose-editor"
             contentEditable
+            onPaste={safePaste.onPaste}
+            onDrop={safePaste.onDrop}
             suppressContentEditableWarning
             data-placeholder="Scrivi il messaggio..."
           />

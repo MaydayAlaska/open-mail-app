@@ -115,22 +115,25 @@ impl Store {
         String::from_utf8(self.2.open(bytes(value)).ok()?).ok()
     }
 
-    /// La rubrica scaricata, in JSON.
-    pub fn contacts(&self) -> Result<Option<String>, String> {
+    /// Rubrica, firme, regole e altri dati riservati della pagina, in JSON.
+    pub fn private_data(&self) -> Result<Option<String>, String> {
+        // Fino alla 0.0.7b la voce si chiamava "contacts" e conteneva la sola rubrica.
         let value = self
             .conn()
-            .query_row("SELECT data FROM kv WHERE key = 'contacts'", [], |r| r.get::<_, Value>(0))
+            .query_row("SELECT data FROM kv WHERE key IN ('private', 'contacts') ORDER BY key DESC LIMIT 1", [], |r| {
+                r.get::<_, Value>(0)
+            })
             .optional()
             .map_err(err)?;
         Ok(value.and_then(|v| self.unsealed(v)))
     }
 
-    pub fn set_contacts(&self, json: String) -> Result<(), String> {
+    pub fn set_private_data(&self, json: String) -> Result<(), String> {
         let data = self.sealed(json)?;
-        self.conn()
-            .execute("INSERT OR REPLACE INTO kv(key, data) VALUES('contacts', ?1)", params![data])
-            .map(drop)
-            .map_err(err)
+        let conn = self.conn();
+        conn.execute("INSERT OR REPLACE INTO kv(key, data) VALUES('private', ?1)", params![data]).map_err(err)?;
+        // La voce vecchia non deve sopravvivere, nemmeno a un ripristino.
+        conn.execute("DELETE FROM kv WHERE key = 'contacts'", []).map(drop).map_err(err)
     }
 
     pub fn in_memory() -> Result<Self, String> {
@@ -576,7 +579,7 @@ mod tests {
         let store = Store::open(&path, |_| Vault::plain()).unwrap();
         store.upsert(&mail).unwrap();
         store.set_raw(&mail.id, b"corpo riservato").unwrap();
-        store.set_contacts("[\"amico@nascosto.it\"]".into()).unwrap();
+        store.set_private_data("[\"amico@nascosto.it\"]".into()).unwrap();
         drop(store);
         assert!(on_disk("segretissimo") && on_disk("corpo riservato"));
 
@@ -598,7 +601,7 @@ mod tests {
         assert_eq!(store.messages("a").unwrap().len(), 1);
         assert_eq!(store.raw(&mail.id).unwrap().unwrap(), b"corpo riservato");
         assert_eq!(store.outbox().unwrap().len(), 1);
-        assert!(store.contacts().unwrap().unwrap().contains("amico"));
+        assert!(store.private_data().unwrap().unwrap().contains("amico"));
         drop(store);
 
         assert!(Store::open(&path, |_| Vault::plain()).is_err());
@@ -643,5 +646,16 @@ mod tests {
         store.finish("m1", None).unwrap();
         assert!(store.cancel("m2").is_ok());
         assert!(store.outbox().unwrap().is_empty());
+    }
+
+    #[test]
+    fn private_data_replaces_the_old_contacts_entry() {
+        let store = Store::in_memory().unwrap();
+        store.conn().execute("INSERT INTO kv(key, data) VALUES('contacts', '[1]')", []).unwrap();
+        assert_eq!(store.private_data().unwrap().as_deref(), Some("[1]"));
+        store.set_private_data("{}".into()).unwrap();
+        assert_eq!(store.private_data().unwrap().as_deref(), Some("{}"));
+        let rows: i64 = store.conn().query_row("SELECT count(*) FROM kv", [], |r| r.get(0)).unwrap();
+        assert_eq!(rows, 1);
     }
 }

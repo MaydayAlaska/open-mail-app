@@ -455,6 +455,8 @@ function MailApp({ initial }: { initial: Profile }) {
   const resetAllData = () => {
     if (backendAvailable()) {
       accounts.filter((a) => !a.demo).forEach((a) => void forgetPassword(a.id).catch(() => {}));
+      // La password della rubrica non appartiene a un account.
+      void forgetPassword('carddav').catch(() => {});
     }
     setAccounts([]);
     setMessages([]);

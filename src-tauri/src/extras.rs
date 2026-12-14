@@ -6,6 +6,12 @@ use tauri::State;
 use crate::mail::{self, parse_message, RemoteMessage};
 use crate::{contacts, deliver, invite, oauth, outbox, pgp, pop3, sync, AccountRef, MailState, SendResult};
 
+/// Ripulisce ciò che si incolla nell'editor, come ciò che si spedisce.
+#[tauri::command]
+pub fn sanitize_html(html: String) -> String {
+    crate::html::for_editing(&html)
+}
+
 #[tauri::command]
 pub async fn oauth_login(
     account_id: String,

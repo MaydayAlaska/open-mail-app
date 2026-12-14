@@ -220,6 +220,7 @@ export const loadContent = (a: MailAccount, id: string) =>
     id,
   });
 
+export const sanitizeHtml = (html: string) => call<string>('sanitize_html', { html });
 export const openLink = (url: string) => call<void>('open_link', { url });
 
 export async function listenOutbox(

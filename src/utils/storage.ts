@@ -1,6 +1,7 @@
 import type { MailAccount } from '../components/AddAccountModal';
 import type { MailSettings } from '../components/SettingsModal';
 import { DEFAULT_SETTINGS } from '../data/defaults';
+import { hasPrivate, mergePrivate, privatePart, publicPart } from './privateSettings';
 
 /** Versione corrente dello schema salvato su disco. Incrementala e aggiungi una migrazione. */
 export const SCHEMA_VERSION = 1;
@@ -47,6 +48,9 @@ export function migrate(raw: unknown): Profile {
   };
 }
 
+/** Se l'archivio non si legge, non va riscritto: cancellerebbe ciò che contiene. */
+let archiveReadable = true;
+
 const inTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 async function getStore() {
@@ -58,11 +62,18 @@ export async function loadProfile(): Promise<Profile> {
   try {
     if (inTauri()) {
       const store = await getStore();
-      const profile = migrate(await store.get<unknown>('profile'));
-      // La rubrica sta nell'archivio cifrato; nel profilo resta solo quella di versioni precedenti.
+      const stored = await store.get<unknown>('profile');
+      const profile = migrate(stored);
+      // I dati riservati stanno nell'archivio cifrato; nel profilo restano solo quelli di versioni precedenti.
       const { invoke } = await import('@tauri-apps/api/core');
-      const saved = await invoke<string | null>('contacts_load').catch(() => null);
-      if (saved) profile.settings.contacts = JSON.parse(saved);
+      try {
+        profile.settings = mergePrivate(profile.settings, await invoke<string | null>('private_load'));
+      } catch (err) {
+        archiveReadable = false;
+        console.error('Impossibile leggere l’archivio', err);
+      }
+      // I profili delle versioni precedenti si spostano subito, senza aspettare una modifica.
+      if (hasPrivate(stored)) await saveProfile(profile);
       return profile;
     }
     const text = localStorage.getItem(LS_KEY);
@@ -78,8 +89,12 @@ export async function saveProfile(profile: Profile): Promise<void> {
     if (inTauri()) {
       const store = await getStore();
       const { invoke } = await import('@tauri-apps/api/core');
-      await invoke('contacts_save', { json: JSON.stringify(profile.settings.contacts) });
-      await store.set('profile', { ...profile, settings: { ...profile.settings, contacts: [] } });
+      // Senza un archivio su disco (si lavora in memoria) restano nel profilo, per non perderli.
+      const archived =
+        archiveReadable &&
+        (await invoke<boolean>('private_save', { json: JSON.stringify(privatePart(profile.settings)) }));
+      const settings = archived ? publicPart(profile.settings) : profile.settings;
+      await store.set('profile', { ...profile, settings });
       await store.save();
     } else {
       localStorage.setItem(LS_KEY, JSON.stringify(profile));
