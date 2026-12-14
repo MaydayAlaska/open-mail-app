@@ -857,6 +857,16 @@ fn private_folders(app: &AppHandle) {
 mod tests {
     use super::*;
 
+    /// Shelly e altri gestori di AppImage leggono la versione da qui: va aggiornata a ogni release.
+    #[test]
+    fn desktop_file_carries_the_current_version() {
+        let line = format!("X-AppImage-Version={}", env!("CARGO_PKG_VERSION").replace('-', ""));
+        assert!(include_str!("../Mail.desktop").lines().any(|l| l == line), "aggiorna Mail.desktop: {line}");
+        let release = format!("<release version=\"{}\"", env!("CARGO_PKG_VERSION").replace('-', ""));
+        let metainfo = include_str!("../../flatpak/com.loris.OpenMailApp.metainfo.xml");
+        assert!(metainfo.contains(&release), "aggiorna il metainfo del Flatpak: {release}");
+    }
+
     #[test]
     fn mcp_commands_are_shown_whole() {
         assert_eq!(command_line("npx", &["server".into()]).unwrap(), "npx server");

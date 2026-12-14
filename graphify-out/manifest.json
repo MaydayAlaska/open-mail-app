@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "flatpak/com.loris.OpenMailApp.yml": {
-    "mtime": 1797201990.2085807,
-    "seen": 1797202275.3062718,
-    "ast_hash": "5f612d717602b3aba4f582ed165a7834",
+    "mtime": 1797240243.7093043,
+    "seen": 1797240255.4297826,
+    "ast_hash": "10ce92799c6a74662d0ce43c55599775",
     "semantic_hash": ""
   },
   "package.json": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1797236347.3692763,
-    "seen": 1797236501.6725662,
-    "ast_hash": "f5c1a4d0ad027909a1d6e4ace7873233",
+    "mtime": 1797240243.7096262,
+    "seen": 1797240255.429804,
+    "ast_hash": "6154b786728e0bcd34fbe9e3c5572d7b",
     "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {

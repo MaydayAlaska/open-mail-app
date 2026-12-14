@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.loris.OpenMailApp</id>
+  <name>Mail</name>
+  <summary>Client di posta ispirato a macOS Mail</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <description>
+    <p>Client di posta IMAP, POP3 e SMTP con l’interfaccia di macOS Mail.</p>
+  </description>
+  <launchable type="desktop-id">com.loris.OpenMailApp.desktop</launchable>
+  <url type="homepage">https://github.com/MaydayAlaska/open-mail-app</url>
+  <developer id="com.github.maydayalaska">
+    <name>MaydayAlaska</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.0.7b" date="2026-12-14"/>
+  </releases>
+</component>
