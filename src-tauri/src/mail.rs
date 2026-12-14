@@ -223,6 +223,10 @@ pub fn seal_password(account_id: &str, password: &str, incoming: &str, outgoing:
 
 /// La password, solo se i server a cui sta per andare sono quelli per cui è stata salvata.
 pub fn password_for(account_id: &str, incoming: Option<&str>, outgoing: Option<&str>) -> Result<String, String> {
+    // Le voci con ":" sono la chiave dell'archivio e i token OAuth2: non sono password da spedire.
+    if account_id.contains(':') {
+        return Err("Account non valido.".into());
+    }
     let mut sealed = Sealed::parse(read_password(account_id)?);
     if sealed.authorize(incoming, outgoing)? {
         store_password(account_id, &sealed.encode()?)?;
@@ -804,7 +808,7 @@ mod tests {
         let boundary = super::signed_boundary(&signed).unwrap();
         let (content, detached) = crate::pgp::signed_parts(&signed, &boundary).unwrap();
         let ok = crate::pgp::verify(content, detached, "mario@esempio.com").unwrap();
-        assert_eq!((ok.status, ok.matches_sender), ("valid", true));
+        assert_eq!((ok.status, ok.matches_sender, ok.trusted), ("valid", true, true));
         let mut tampered = content.to_vec();
         tampered.extend_from_slice(b"x");
         assert_eq!(crate::pgp::verify(&tampered, detached, "altro@e.it").unwrap().status, "invalid");
@@ -939,5 +943,12 @@ mod tests {
             .send(build_message(&mail).unwrap())
             .await
             .expect("invio riuscito");
+    }
+
+    #[test]
+    fn internal_keyring_entries_are_never_sent() {
+        for id in ["db:key", "oauth:account-1"] {
+            assert_eq!(password_for(id, Some("altrove.it"), None), Err("Account non valido.".to_string()));
+        }
     }
 }

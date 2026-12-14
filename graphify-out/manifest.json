@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797205062.2646265,
-    "seen": 1797205189.222853,
-    "ast_hash": "1864b561636f323443d10d466d2988f0",
+    "mtime": 1797239609.8283834,
+    "seen": 1797239666.1766682,
+    "ast_hash": "515f03177f397f02f1005370cd6aa695",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1797205062.2647986,
-    "seen": 1797205189.2228649,
-    "ast_hash": "290131eb3073b46741769983aa85b038",
+    "mtime": 1797239609.830737,
+    "seen": 1797239666.1766753,
+    "ast_hash": "ed45d785c89bbfd38689dd898c4561a6",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1797205062.2651362,
-    "seen": 1797205189.2229722,
-    "ast_hash": "7c42ac07f9be2d1fe00760ad097bf941",
+    "mtime": 1797239609.8303392,
+    "seen": 1797239666.1767323,
+    "ast_hash": "d3a9e96acdd1cb0e9100e484571ac971",
     "semantic_hash": ""
   },
   "src/App.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1797205062.2652948,
-    "seen": 1797205189.2230499,
-    "ast_hash": "6e212f919e21aa1a5e3cee3fd346a79d",
+    "mtime": 1797239609.8308778,
+    "seen": 1797239666.176784,
+    "ast_hash": "241e2119a848199c7fb1115d04f9834c",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -1698,9 +1698,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/mail.rs": {
-    "mtime": 1797201721.6279657,
-    "seen": 1797201871.187835,
-    "ast_hash": "8a4681d1a7959faac15f29da68fea2ed",
+    "mtime": 1797239293.507523,
+    "seen": 1797239518.950251,
+    "ast_hash": "748e5bf8fb75ca31f0bfd02cf0e73da7",
     "semantic_hash": ""
   },
   "src/components/Onboarding.tsx": {
@@ -1872,9 +1872,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/pgp.rs": {
-    "mtime": 1797200480.8437521,
-    "seen": 1797201420.625906,
-    "ast_hash": "cee8dae65a6ac9c2e6be85edf92f6ad0",
+    "mtime": 1797239412.7375548,
+    "seen": 1797239518.9502563,
+    "ast_hash": "b4afdc24744b128428cae97fa9535af5",
     "semantic_hash": ""
   },
   "src-tauri/src/pop3.rs": {
@@ -1926,9 +1926,9 @@
     "semantic_hash": ""
   },
   "src/utils/protected.ts": {
-    "mtime": 1797200480.8439162,
-    "seen": 1797201420.6260386,
-    "ast_hash": "7edd72053cb7d97fc2609a15bdba256e",
+    "mtime": 1797239180.7852035,
+    "seen": 1797239286.837226,
+    "ast_hash": "be894a1617548f1faa86c0a701c9a199",
     "semantic_hash": ""
   },
   "src/utils/rules.ts": {

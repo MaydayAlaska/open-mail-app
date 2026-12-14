@@ -2,16 +2,17 @@ export interface SignatureInfo {
   status: 'valid' | 'partial' | 'invalid' | 'unknown';
   signer: string;
   matchesSender: boolean;
+  trusted: boolean;
 }
 
 export function describeSignature(s: SignatureInfo): string {
   if (s.status === 'invalid') return 'Firma non valida: il messaggio è stato modificato.';
   if (s.status === 'unknown') return 'Firma non verificabile: chiave mancante, scaduta o revocata.';
+  const warning = s.trusted ? '' : ' La chiave non è verificata: non prova chi ha scritto.';
   if (s.status === 'partial')
-    return `Firma di ${s.signer} valida solo per una parte: il resto, allegati compresi, non è firmato.`;
-  return s.matchesSender
-    ? `Firma valida di ${s.signer}`
-    : `Firma valida, ma di ${s.signer}: non corrisponde al mittente.`;
+    return `Firma di ${s.signer} valida solo per una parte: il resto, allegati compresi, non è firmato.${warning}`;
+  if (!s.matchesSender) return `Firma valida, ma di ${s.signer}: non corrisponde al mittente.${warning}`;
+  return s.trusted ? `Firma valida di ${s.signer}` : `Firma integra di ${s.signer}.${warning}`;
 }
 
 /** Data di un invito: senza `Z` è l'ora dell'organizzatore, mostrata com'è. */

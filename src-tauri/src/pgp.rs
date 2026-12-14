@@ -1,6 +1,6 @@
 //! OpenPGP tramite il `gpg` di sistema (PGP/MIME e blocchi nel testo). Le chiavi restano a gpg.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 
 use lettre::message::header::{ContentTransferEncoding, ContentType};
@@ -21,12 +21,24 @@ pub struct Signature {
     pub signer: String,
     /// La chiave porta l'indirizzo del mittente: senza, una firma valida non dice chi scrive.
     pub matches_sender: bool,
+    /// La chiave è verificata (fiducia piena): altrimenti il nome può averlo scritto chiunque.
+    pub trusted: bool,
 }
 
 struct Output {
     ok: bool,
     stdout: Vec<u8>,
     status: String,
+}
+
+/// Oltre questa misura non si legge: pochi byte compressi possono diventarne miliardi.
+const MAX_OUTPUT: u64 = 100 * 1024 * 1024;
+
+/// `None` se i dati superano il limite.
+fn read_limited(source: impl Read, limit: u64) -> std::io::Result<Option<Vec<u8>>> {
+    let mut out = Vec::new();
+    source.take(limit + 1).read_to_end(&mut out)?;
+    Ok((out.len() as u64 <= limit).then_some(out))
 }
 
 fn gpg(args: &[&str], input: &[u8]) -> Result<Output, String> {
@@ -43,12 +55,30 @@ fn gpg(args: &[&str], input: &[u8]) -> Result<Output, String> {
     let data = input.to_vec();
     // In un thread: con messaggi grandi gpg scrive mentre ancora legge.
     let writer = std::thread::spawn(move || stdin.write_all(&data));
-    let out = child.wait_with_output().map_err(fail)?;
+    let (stdout, mut stderr) = (child.stdout.take(), child.stderr.take());
+    // Lo stato si legge a parte, altrimenti gpg si ferma quando il suo canale è pieno.
+    let errors = std::thread::spawn(move || {
+        let mut text = Vec::new();
+        if let Some(pipe) = stderr.as_mut() {
+            let _ = pipe.take(1 << 20).read_to_end(&mut text);
+            let _ = std::io::copy(pipe, &mut std::io::sink());
+        }
+        text
+    });
+    let data = match stdout {
+        Some(pipe) => read_limited(pipe, MAX_OUTPUT).map_err(fail)?,
+        None => return Err("Impossibile usare gpg.".into()),
+    };
+    if data.is_none() {
+        let _ = child.kill();
+    }
+    let exit = child.wait().map_err(fail)?;
     let _ = writer.join();
+    let status = errors.join().unwrap_or_default();
     Ok(Output {
-        ok: out.status.success(),
-        stdout: out.stdout,
-        status: String::from_utf8_lossy(&out.stderr).into_owned(),
+        ok: exit.success(),
+        stdout: data.ok_or("Il contenuto è troppo grande (oltre 100 MB).")?,
+        status: String::from_utf8_lossy(&status).into_owned(),
     })
 }
 
@@ -75,6 +105,7 @@ fn signature(status: &str, sender: &str) -> Option<Signature> {
     Some(Signature {
         status: state,
         matches_sender: signer_email.eq_ignore_ascii_case(sender),
+        trusted: tokens(status, "TRUST_FULLY").is_some() || tokens(status, "TRUST_ULTIMATE").is_some(),
         signer: if state == "unknown" && line.len() > 16 && !line.contains('@') { String::new() } else { signer },
     })
 }
@@ -140,6 +171,67 @@ fn armored(name: &str, kind: &str, body: Vec<u8>) -> Result<SinglePart, String> 
         .body(String::from_utf8(body).map_err(|_| "gpg ha prodotto dati non leggibili.".to_string())?))
 }
 
+/// La chiave con cui cifrare per `address`, dall'elenco `--with-colons`: tra quelle verificate la
+/// più recente; senza verifica solo se è l'unica. Errore se ce ne sono più e non si sa quale.
+fn choose_key(listing: &str, address: &str) -> Result<Option<String>, ()> {
+    struct Key {
+        usable: bool,
+        trusted: bool,
+        matches: bool,
+        created: u64,
+        fingerprint: String,
+    }
+    let wanted = address.to_lowercase();
+    let mut keys: Vec<Key> = Vec::new();
+    for line in listing.lines() {
+        let f: Vec<&str> = line.split(':').collect();
+        let field = |i: usize| f.get(i).copied().unwrap_or("");
+        let alive = !matches!(field(1), "r" | "e" | "d" | "i" | "n");
+        match field(0) {
+            "pub" => keys.push(Key {
+                usable: alive && field(11).contains('E'),
+                trusted: false,
+                matches: false,
+                created: field(5).parse().unwrap_or(0),
+                fingerprint: String::new(),
+            }),
+            // La prima impronta dopo `pub` è della chiave; le altre sono delle sottochiavi.
+            "fpr" => {
+                if let Some(key) = keys.last_mut().filter(|k| k.fingerprint.is_empty()) {
+                    key.fingerprint = field(9).to_string();
+                }
+            }
+            "uid" if alive => {
+                let uid = field(9).to_lowercase();
+                if uid == wanted || uid.contains(&format!("<{wanted}>")) {
+                    if let Some(key) = keys.last_mut() {
+                        key.matches = true;
+                        key.trusted |= matches!(field(1), "f" | "u");
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    keys.retain(|k| k.usable && k.matches && !k.fingerprint.is_empty());
+    if keys.iter().any(|k| k.trusted) {
+        keys.retain(|k| k.trusted);
+    } else if keys.len() > 1 {
+        return Err(());
+    }
+    Ok(keys.into_iter().max_by_key(|k| k.created).map(|k| k.fingerprint))
+}
+
+fn recipient_key(recipient: &str) -> Result<String, String> {
+    let email = address(recipient);
+    let listing = gpg(&["--with-colons", "--list-keys", &format!("<{email}>")], &[])?;
+    choose_key(&String::from_utf8_lossy(&listing.stdout), email)
+        .map_err(|_| {
+            format!("Impossibile cifrare: ci sono più chiavi per {email} e nessuna è verificata. Rimuovi quelle sbagliate o verifica quella giusta.")
+        })?
+        .ok_or_else(|| "Impossibile cifrare: manca la chiave pubblica di almeno un destinatario.".into())
+}
+
 /// Firma e/o cifra il contenuto di un messaggio. Cifrando, si firma dentro la cifratura.
 pub fn protect(
     content: MultiPart,
@@ -158,11 +250,11 @@ pub fn protect(
         }
         // Il mittente deve poter rileggere ciò che ha spedito.
         for r in to.iter().chain([&from.to_string()]) {
-            args.extend(["--recipient".into(), format!("<{}>", address(r))]);
+            args.extend(["--recipient".into(), recipient_key(r)?]);
         }
         // I destinatari nascosti non compaiono nemmeno tra le chiavi.
         for r in hidden {
-            args.extend(["--hidden-recipient".into(), format!("<{}>", address(r))]);
+            args.extend(["--hidden-recipient".into(), recipient_key(r)?]);
         }
         let out = gpg(&args.iter().map(String::as_str).collect::<Vec<_>>(), body)?;
         if !out.ok {
@@ -196,5 +288,33 @@ mod tests {
     fn a_bad_signature_does_not_replace_the_integrity_check() {
         assert!(super::intact("[GNUPG:] DECRYPTION_OKAY\n[GNUPG:] GOODMDC\n"));
         assert!(!super::intact("[GNUPG:] DECRYPTION_OKAY\n[GNUPG:] BADSIG 1 x\n"));
+    }
+
+    #[test]
+    fn only_a_verified_key_is_trusted() {
+        let good = "[GNUPG:] GOODSIG 1 Anna <anna@e.it>\n";
+        let trusted = |line: &str| super::signature(&format!("{good}{line}"), "anna@e.it").unwrap().trusted;
+        assert!(trusted("[GNUPG:] TRUST_FULLY 0 pgp\n") && trusted("[GNUPG:] TRUST_ULTIMATE 0 pgp\n"));
+        assert!(!trusted("[GNUPG:] TRUST_UNDEFINED 0 pgp\n") && !trusted("[GNUPG:] TRUST_MARGINAL 0 pgp\n") && !trusted(""));
+    }
+
+    #[test]
+    fn output_over_the_limit_is_refused() {
+        assert_eq!(super::read_limited(&b"abc"[..], 3).unwrap(), Some(b"abc".to_vec()));
+        assert_eq!(super::read_limited(&b"abcd"[..], 3).unwrap(), None);
+    }
+
+    #[test]
+    fn an_unverified_key_is_used_only_when_it_is_the_only_one() {
+        let key = |trust: &str, created: u32, id: &str| {
+            format!("pub:{trust}:255:22:{id}:{created}:::-:::scESC:\nfpr:::::::::{id}:\nuid:{trust}::::{created}::x::Anna <Anna@e.it>:\n")
+        };
+        let choose = |list: String| super::choose_key(&list, "anna@e.it");
+        assert_eq!(choose(key("-", 1, "A")), Ok(Some("A".into())));
+        assert_eq!(choose(key("-", 1, "A") + &key("-", 2, "B")), Err(()));
+        assert_eq!(choose(key("f", 1, "A") + &key("-", 2, "B")), Ok(Some("A".into())));
+        assert_eq!(choose(key("u", 1, "A") + &key("u", 2, "B")), Ok(Some("B".into())));
+        assert_eq!(choose(key("r", 1, "A") + &key("-", 2, "B")), Ok(Some("B".into())));
+        assert_eq!(choose(String::new()), Ok(None));
     }
 }
