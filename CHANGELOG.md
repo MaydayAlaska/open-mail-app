@@ -5,6 +5,9 @@ Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 
 ## 0.0.10b
 
+### Correzioni
+- Riaprendo un’anteprima compressa il file non viene riscaricato, e resta visibile anche senza rete.
+
 ### Menu
 - Molte più voci della barra dei menu funzionano, con le loro scorciatoie, anche mentre si scrive.
 - La barra di ricerca nel menu Aiuto trova una voce, apre il suo menu e la indica.

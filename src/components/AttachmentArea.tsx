@@ -135,6 +135,19 @@ export const AttachmentArea: React.FC<Props> = ({
   const [menu, setMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [quickLook, setQuickLook] = useState<number | null>(null);
   const boxes = useRef(new Map<number, HTMLElement>());
+  // Ciò che è già stato letto non si riscarica riaprendo l'anteprima, anche senza rete.
+  const files = useRef(new Map<string, Promise<ArrayBuffer>>());
+  const read = (index: number) => {
+    const key = `${index}-${attachments[index].name}`;
+    let file = files.current.get(key);
+    if (!file) {
+      file = load!(index);
+      files.current.set(key, file);
+      file.catch(() => files.current.delete(key));
+    }
+    // pdf.js si prende i byte che riceve: gli si dà una copia.
+    return file.then((data) => data.slice(0));
+  };
 
   const inline = new Set(
     attachments
@@ -232,7 +245,7 @@ export const AttachmentArea: React.FC<Props> = ({
                 }}
                 {...events(index)}
               >
-                <Preview attachment={att} load={() => load!(index)} onFail={() => showAsIcon(index)} />
+                <Preview attachment={att} load={() => read(index)} onFail={() => showAsIcon(index)} />
               </div>
             )}
           </div>
@@ -266,7 +279,7 @@ export const AttachmentArea: React.FC<Props> = ({
             <div className="quicklook-body">
               <Preview
                 attachment={attachments[quickLook]}
-                load={() => load(quickLook)}
+                load={() => read(quickLook)}
                 onFail={() => setQuickLook(null)}
               />
             </div>
