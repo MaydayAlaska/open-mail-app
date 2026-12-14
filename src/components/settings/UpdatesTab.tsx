@@ -1,49 +1,16 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { APP_VERSION, MailSettings } from '../SettingsModal';
-import { findUpdate, GithubRelease } from '../../utils/updates';
-import { backendAvailable, openLink } from '../../utils/mailBackend';
-
-const GITHUB_RELEASES_API =
-  'https://api.github.com/repos/MaydayAlaska/open-mail-app/releases';
+import type { Updater } from '../../hooks/useUpdater';
+import { UpdateActions } from '../UpdateActions';
 
 interface UpdatesTabProps {
   settings: MailSettings;
   onChange: (next: MailSettings) => void;
+  updater: Updater;
 }
 
-export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange }) => {
-  const [otaStatus, setOtaStatus] = useState<{
-    state: 'idle' | 'checking' | 'up-to-date' | 'available' | 'error';
-    message: string;
-    url?: string;
-  }>({ state: 'idle', message: '' });
-
-  const checkForUpdates = async () => {
-    setOtaStatus({ state: 'checking', message: 'Controllo aggiornamenti su GitHub…' });
-    try {
-      const res = await fetch(GITHUB_RELEASES_API);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const releases: GithubRelease[] = await res.json();
-      const latest = findUpdate(releases, APP_VERSION, settings.includeBetaUpdates);
-      if (!latest) {
-        setOtaStatus({
-          state: 'up-to-date',
-          message: `Open Mail App è aggiornata (versione ${APP_VERSION}).`,
-        });
-      } else {
-        setOtaStatus({
-          state: 'available',
-          message: `Nuova versione disponibile: ${latest.name?.split(' ').pop() ?? latest.tag_name}`,
-          url: latest.html_url,
-        });
-      }
-    } catch {
-      setOtaStatus({
-        state: 'error',
-        message: 'Impossibile contattare GitHub Releases. Verifica la connessione.',
-      });
-    }
-  };
+export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange, updater }) => {
+  const { phase, message, check, openRelease, release } = updater;
 
   return (
     <div className="settings-group">
@@ -66,47 +33,36 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange }) =>
       <div className="settings-row">
         <button
           type="button"
-          className="mac-btn primary"
-          onClick={checkForUpdates}
-          disabled={otaStatus.state === 'checking'}
+          className="mac-btn"
+          onClick={check}
+          disabled={phase === 'checking' || phase === 'downloading' || phase === 'installed'}
         >
-          {otaStatus.state === 'checking' ? 'Controllo…' : 'Controlla aggiornamenti'}
+          {phase === 'checking' ? 'Controllo…' : 'Controlla aggiornamenti'}
         </button>
-        {otaStatus.url && (
-          <a
-            href={otaStatus.url}
-            target="_blank"
-            rel="noreferrer"
-            style={{ color: 'var(--accent)', fontSize: 12.5, fontWeight: 500 }}
-            onClick={(e) => {
-              // Nell'app il collegamento va aperto dal browser di sistema.
-              if (!backendAvailable()) return;
-              e.preventDefault();
-              const url = otaStatus.url!;
-              openLink(url).catch(() =>
-                setOtaStatus((s) => ({ ...s, message: `Non riesco ad aprire il browser. Scarica da ${url}` }))
-              );
-            }}
-          >
-            Scarica release →
-          </a>
-        )}
+        <UpdateActions updater={updater} />
       </div>
 
-      {otaStatus.message && (
+      {message && (
         <div
+          role="status"
           style={{
             fontSize: 12.5,
             color:
-              otaStatus.state === 'error'
+              phase === 'error'
                 ? '#ff453a'
-                : otaStatus.state === 'available'
-                ? 'var(--accent)'
-                : 'var(--text-secondary)',
+                : phase === 'up-to-date' || phase === 'checking'
+                ? 'var(--text-secondary)'
+                : 'var(--accent)',
           }}
         >
-          {otaStatus.message}
+          {message}
         </div>
+      )}
+
+      {release && (
+        <button type="button" className="update-notes-link" onClick={openRelease}>
+          Pagina della release →
+        </button>
       )}
     </div>
   );

@@ -193,7 +193,7 @@ pub async fn login(
         ],
     )
     .map_err(|e| e.to_string())?;
-    open::that_detached(url.as_str()).map_err(|e| format!("Impossibile aprire il browser: {e}"))?;
+    crate::external::open(url.as_str()).map_err(|e| format!("Impossibile aprire il browser: {e}"))?;
     let code = tokio::time::timeout(Duration::from_secs(300), wait_for_code(listener, &state))
         .await
         .map_err(|_| "Tempo scaduto in attesa dell’autorizzazione.".to_string())??;

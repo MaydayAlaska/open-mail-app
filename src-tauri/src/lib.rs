@@ -9,6 +9,8 @@ mod invite;
 mod oauth;
 mod pgp;
 mod demo;
+mod external;
+mod updater;
 mod save_as;
 mod local;
 mod mail;
@@ -574,7 +576,7 @@ fn hand_over(app: &AppHandle, name: &str, data: &[u8], save: bool) -> Result<Str
     .map_err(|e| e.to_string())?;
     let path = write_new(&dir, &name, data)?;
     if !save {
-        open::that_detached(&path).map_err(|e| format!("Nessuna applicazione per aprire il file: {e}"))?;
+        external::open(&path).map_err(|e| format!("Nessuna applicazione per aprire il file: {e}"))?;
     }
     Ok(path.to_string_lossy().into_owned())
 }
@@ -641,7 +643,7 @@ fn open_link(url: String) -> Result<(), String> {
     if !(lower.starts_with("https://") || lower.starts_with("http://")) || url.chars().any(char::is_control) {
         return Err("Collegamento non ammesso.".into());
     }
-    open::that_detached(&url).map_err(|e| format!("Impossibile aprire il collegamento: {e}"))
+    external::open(&url).map_err(|e| format!("Impossibile aprire il collegamento: {e}"))
 }
 
 #[tauri::command]
@@ -739,6 +741,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             mcp::mcp_stdio_tools,
             mcp::mcp_http_tools,
+            updater::update_install_supported,
+            updater::update_install,
+            updater::update_restart,
             mail_test_connection,
             mail_store_password,
             mail_forget_password,

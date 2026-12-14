@@ -46,6 +46,8 @@ import { Prompt, PromptDialog } from './components/PromptDialog';
 import { usePersistedProfile } from './hooks/usePersistedProfile';
 import { Attachment, EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
+import { useUpdater } from './hooks/useUpdater';
+import { UpdateCard } from './components/UpdateCard';
 import { APP_VERSION, SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
 import { ContextMenu, ContextMenuEntry } from './components/ContextMenu';
 import { SearchToken } from './components/SearchBar';
@@ -185,6 +187,12 @@ function MailApp({ initial }: { initial: Profile }) {
     setMessages,
     frequency: settings.checkFrequency,
     onArrived: (incoming) => arrivedRef.current(incoming),
+  });
+  const updater = useUpdater({
+    currentVersion: APP_VERSION,
+    includeBeta: settings.includeBetaUpdates,
+    autoCheck: onboardingCompleted,
+    busy: composeState.open,
   });
   const syncFailure = Object.values(syncStatus).find((s) => s.state === 'error')?.message;
   const banner =
@@ -1462,6 +1470,7 @@ function MailApp({ initial }: { initial: Profile }) {
           onUpdateAccount={(acc) =>
             setAccounts((prev) => prev.map((a) => (a.id === acc.id ? acc : a)))
           }
+          updater={updater}
           onResetData={resetAllData}
           syncStatus={syncStatus}
           onClose={() => {
@@ -1560,6 +1569,8 @@ function MailApp({ initial }: { initial: Profile }) {
         onRemind={remind}
         onClose={() => setMenuDialog(null)}
       />
+
+      <UpdateCard updater={updater} />
 
       {prompt && <PromptDialog {...prompt} onClose={() => setPrompt(null)} />}
 

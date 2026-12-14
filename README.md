@@ -15,7 +15,7 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **Privacy**: l'HTML dei messaggi è ripulito e isolato, i contenuti remoti sono bloccati finché non li carichi
 - **Impostazioni** (`Ctrl+,`): Generali, Account, Indesiderata, Font e colori, Vista, Composizione, Firme, Regole, Privacy, IA / MCP, Aggiornamenti. Da *Generali* si può ripristinare l'app
 - **Primo avvio**: l'app parte vuota; la procedura guidata si può completare o saltare, e la **modalità demo** usa dati di esempio senza salvarli
-- **Aggiornamenti**: l'app avvisa quando c'è una nuova versione e apre la pagina per scaricarla; non la installa da sola
+- **Aggiornamenti**: all'avvio l'app controlla se c'è una nuova versione e la propone in una card in basso a destra; AppImage, Windows e macOS la installano con un clic (il file viene verificato con l'impronta SHA-256 di GitHub), deb, rpm, Flatpak e tar.gz aprono la pagina per scaricarla
 
 ### Limiti noti
 - I messaggi oltre 50 MB restano sul server: si scarica solo l'intestazione

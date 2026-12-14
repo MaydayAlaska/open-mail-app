@@ -1,3 +1,4 @@
+import type { Updater } from '../hooks/useUpdater';
 import type { SortKey } from '../utils/sortRows';
 import type { Category, Priority } from '../utils/categories';
 import type { TypingPrefs } from '../utils/substitutions';
@@ -110,7 +111,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.10b';
+export const APP_VERSION = '0.0.11b';
 
 export type PrefTab =
   | 'generali'
@@ -152,6 +153,7 @@ interface SettingsModalProps {
   onResetData: () => void;
   syncStatus?: Record<string, SyncStatus>;
   onClose: () => void;
+  updater: Updater;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -166,6 +168,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onResetData,
   syncStatus,
   onClose,
+  updater,
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>(initialTab);
   const currentTab = TABS.find((t) => t.id === activeTab)!;
@@ -219,7 +222,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <SignaturesTab settings={settings} accounts={accounts} onChange={onChange} />
           )}
           {activeTab === 'mcp' && <McpTab settings={settings} onChange={onChange} />}
-          {activeTab === 'aggiornamenti' && <UpdatesTab settings={settings} onChange={onChange} />}
+          {activeTab === 'aggiornamenti' && <UpdatesTab settings={settings} onChange={onChange} updater={updater} />}
           {activeTab === 'indesiderata' && <JunkTab settings={settings} onChange={onChange} />}
           {activeTab === 'regole' && (
             <RulesTab settings={settings} onChange={onChange} targets={moveTargets} />

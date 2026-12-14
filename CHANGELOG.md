@@ -3,6 +3,15 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.11b
+
+### Aggiornamenti
+- All’avvio l’app controlla se c’è una nuova versione e la propone in basso a destra: «Installa ora» o «Installa dopo».
+- AppImage, Windows e macOS la installano da soli, dopo aver controllato l’impronta del file; deb, rpm, Flatpak e tar.gz aprono la pagina per scaricarla.
+
+### Correzioni
+- Nell’AppImage i collegamenti, gli allegati e il browser per l’accesso si aprono di nuovo.
+
 ## 0.0.10b
 
 ### Correzioni

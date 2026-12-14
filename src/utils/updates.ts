@@ -1,4 +1,7 @@
+export const RELEASES_API = 'https://api.github.com/repos/MaydayAlaska/open-mail-app/releases';
+
 export interface GithubRelease {
+  id: number;
   tag_name: string;
   /** Titolo, es. "Open Mail App v0.0.8b": per le beta è lì che sta la versione. */
   name?: string;
@@ -48,3 +51,7 @@ export function findUpdate(
   }
   return best;
 }
+
+/** Il nome della versione da mostrare: per le beta sta nel titolo, non nel tag. */
+export const versionLabel = (release: GithubRelease) =>
+  release.name?.split(' ').pop() ?? release.tag_name;

@@ -2885,3 +2885,55 @@ body,
 .favorites-bar {
   scrollbar-width: none;
 }
+
+/* Avviso di aggiornamento, in basso a destra. */
+.update-card {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-toolbar);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  /* Sopra la finestra di composizione e le impostazioni. */
+  z-index: 200;
+}
+
+/* In demo l'angolo è già occupato. */
+.demo-badge ~ .update-card {
+  bottom: 56px;
+}
+
+.update-card-title {
+  font-weight: 600;
+}
+
+.update-card-text {
+  color: var(--text-secondary);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.update-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.update-notes-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
