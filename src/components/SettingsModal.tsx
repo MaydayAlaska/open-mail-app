@@ -61,6 +61,8 @@ export interface MailSettings {
   contacts: Contact[];
   reminders: Record<string, Reminder>;
   linkPreviews: boolean;
+  /** Le anteprime PDF sotto il messaggio sono aperte. */
+  pdfExpanded: boolean;
   theme: 'system' | 'dark' | 'light';
   windowControlsStyle: 'apple' | 'standard';
   menuBar: 'hover' | 'system';

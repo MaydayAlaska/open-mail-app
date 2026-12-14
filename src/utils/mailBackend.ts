@@ -213,6 +213,10 @@ export const saveDraft = (p: SendPayload, replaceId?: string) =>
 export const openAttachment = (a: MailAccount, id: string, index: number, save: boolean) =>
   call<string>('mail_attachment', { account: account(a), id, index, save });
 
+/** Il contenuto di un allegato PDF, per l'anteprima. */
+export const attachmentPdf = (a: MailAccount, id: string, index: number) =>
+  call<ArrayBuffer>('mail_pdf', { account: account(a), id, index });
+
 /** HTML da modificare e allegati di un messaggio, per riaprirlo o inoltrarlo. */
 export const loadContent = (a: MailAccount, id: string) =>
   call<{ html: string | null; attachments: OutgoingMail['attachments'] }>('mail_content', {

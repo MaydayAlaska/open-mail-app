@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797239609.8283834,
-    "seen": 1797239666.1766682,
-    "ast_hash": "515f03177f397f02f1005370cd6aa695",
+    "mtime": 1797244708.2989473,
+    "seen": 1797245003.7136407,
+    "ast_hash": "0f63f45197683a2fa8379221307d78a8",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1797240870.846378,
-    "seen": 1797240941.1642232,
-    "ast_hash": "cea703845cc182d515bd36b9ee9afd3b",
+    "mtime": 1797244742.583017,
+    "seen": 1797245003.7136848,
+    "ast_hash": "ab05b0fad7500916620d8e4a44c88f5e",
     "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1797240854.628762,
-    "seen": 1797240941.164264,
-    "ast_hash": "85685e16d70315e72dc987141c7634b8",
+    "mtime": 1797244742.5816665,
+    "seen": 1797245003.7137241,
+    "ast_hash": "77768924c8d4c51508c9ac492a0729de",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "src/components/MessageViewer.tsx": {
-    "mtime": 1797199585.38399,
-    "seen": 1797199816.9049897,
-    "ast_hash": "64c571009bcb00d68761300f1f6aaffa",
+    "mtime": 1797244742.5791411,
+    "seen": 1797245003.713751,
+    "ast_hash": "7bb605ee56bd5d963895cc3fda63b31e",
     "semantic_hash": ""
   },
   "src/components/SearchBar.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1797239609.8308778,
-    "seen": 1797239666.176784,
-    "ast_hash": "241e2119a848199c7fb1115d04f9834c",
+    "mtime": 1797244742.5792758,
+    "seen": 1797245003.713775,
+    "ast_hash": "5b44aa935521e5627c1095e52665c119",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1796944082.8502162,
-    "seen": 1796945828.5917475,
-    "ast_hash": "53a824dc8e67f0318b9236390925ea43",
+    "mtime": 1797244749.4553733,
+    "seen": 1797245003.7143674,
+    "ast_hash": "12d7707ff39816b175e445b97a70cb5f",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1632,9 +1632,9 @@
     "semantic_hash": ""
   },
   "src/utils/mcpClient.ts": {
-    "mtime": 1796946306.2921472,
-    "seen": 1796946319.5988853,
-    "ast_hash": "e07b2eeaa3ddaec563150e27830cceab",
+    "mtime": 1797241442.305232,
+    "seen": 1797241576.2273617,
+    "ast_hash": "055142d20d9a3f1d08e74ec87e3f9bb5",
     "semantic_hash": ""
   },
   "src/components/compose/ComposeFormatBar.tsx": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "src/data/defaults.ts": {
-    "mtime": 1797203583.6811788,
-    "seen": 1797204226.2409534,
-    "ast_hash": "92edfb773ec68f92b5ec2e8aac8ea184",
+    "mtime": 1797245142.6263502,
+    "seen": 1797245181.673953,
+    "ast_hash": "78198c9503d7dcfbd50432a21835e0ea",
     "semantic_hash": ""
   },
   "src/data/demoMail.ts": {
@@ -1746,9 +1746,9 @@
     "semantic_hash": ""
   },
   "src/utils/mailBackend.ts": {
-    "mtime": 1797240870.8441064,
-    "seen": 1797240941.1643808,
-    "ast_hash": "5b76d6cc0a6eb07eaf8d82e082f8c4c0",
+    "mtime": 1797244742.5795424,
+    "seen": 1797245003.714304,
+    "ast_hash": "991dc7c61ad8cdeadca8b2066426f5b3",
     "semantic_hash": ""
   },
   "src/utils/storage.ts": {
@@ -1812,9 +1812,9 @@
     "semantic_hash": ""
   },
   "src/components/ThreadMessage.tsx": {
-    "mtime": 1797199585.372786,
-    "seen": 1797199816.9049983,
-    "ast_hash": "7e66b2c269102795d474f439201f1ee0",
+    "mtime": 1797244742.5782902,
+    "seen": 1797245003.7142303,
+    "ast_hash": "c23a5b15cd6d0e7d72d9497c8948fd9a",
     "semantic_hash": ""
   },
   "src/hooks/useOutbox.ts": {
@@ -2015,10 +2015,28 @@
     "ast_hash": "ca08e79f5c2305a60d08719ff568b261",
     "semantic_hash": ""
   },
+  "src-tauri/src/mcp.rs": {
+    "mtime": 1797241442.2853365,
+    "seen": 1797241576.227221,
+    "ast_hash": "e415d97aeb270927fd18bf03bd63ed30",
+    "semantic_hash": ""
+  },
+  "src/components/PdfPreview.tsx": {
+    "mtime": 1797244742.5604753,
+    "seen": 1797245003.7137663,
+    "ast_hash": "fda8f6627cbfba27fedcabf177b1345e",
+    "semantic_hash": ""
+  },
+  "src/utils/pdf.ts": {
+    "mtime": 1797244742.5594754,
+    "seen": 1797245003.7143252,
+    "ast_hash": "a9b1dfc29cbce0c1dd6eed0415c6e0cc",
+    "semantic_hash": ""
+  },
   "pnpm-lock.yaml": {
-    "mtime": 1797196036.6989105,
-    "seen": 1797196348.829034,
-    "ast_hash": "598d1636b38eb000fc30f7c1f27f1cfb",
+    "mtime": 1797244708.2879472,
+    "seen": 1797245003.7149067,
+    "ast_hash": "9bb6d4a7bebc783e75d43b569f492194",
     "semantic_hash": ""
   }
 }

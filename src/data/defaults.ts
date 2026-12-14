@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   contacts: [],
   reminders: {},
   linkPreviews: true,
+  pdfExpanded: false,
   theme: 'system',
   windowControlsStyle: 'apple',
   iconPack: 'lucide',

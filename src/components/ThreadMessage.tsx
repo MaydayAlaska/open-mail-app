@@ -5,6 +5,7 @@ import { Download, Paperclip } from 'lucide-react';
 import { EmailMessage } from '../types';
 import { fullDate } from '../utils/dates';
 import { HtmlBody } from './HtmlBody';
+import { PdfPreview, PdfPreviews } from './PdfPreview';
 
 interface Props {
   message: EmailMessage;
@@ -16,6 +17,8 @@ interface Props {
   onLink: (url: string) => void;
   onUnsubscribe: (url: string) => void;
   services?: MessageServices;
+  /** Manca dove gli allegati non si possono scaricare. */
+  pdf?: PdfPreviews<EmailMessage>;
 }
 
 export const ThreadMessage: React.FC<Props> = ({
@@ -27,6 +30,7 @@ export const ThreadMessage: React.FC<Props> = ({
   onLink,
   onUnsubscribe,
   services,
+  pdf,
 }) => {
   const [result, setResult] = useState<OpenedMessage | null>(null);
   // Dopo la decifratura si mostrano testo e allegati veri.
@@ -130,6 +134,19 @@ export const ThreadMessage: React.FC<Props> = ({
       ) : (
         <div className="viewer-body">{body}</div>
       ))}
+    {open &&
+      pdf &&
+      attachments?.map((att, index) =>
+        att.type === 'pdf' ? (
+          <PdfPreview
+            key={`${m.id}-${att.name}-${index}`}
+            name={att.name}
+            expanded={pdf.expanded}
+            onToggle={pdf.onToggle}
+            load={() => pdf.load(m, index)}
+          />
+        ) : null
+      )}
   </article>
   );
 };

@@ -8,6 +8,7 @@ mod oauth;
 mod pgp;
 mod local;
 mod mail;
+mod mcp;
 mod outbox;
 mod pop3;
 mod store;
@@ -15,9 +16,8 @@ mod sync;
 mod utf7;
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -27,7 +27,6 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
 use store::Store;
@@ -132,96 +131,6 @@ fn emit(app: &AppHandle) -> impl Fn(Delta) + Send + Sync + '_ {
     move |delta| {
         let _ = app.emit("mail-delta", delta);
     }
-}
-
-/// Avvia un server MCP locale. Il programma lo sceglie la pagina: prima di eseguirlo si chiede
-/// conferma con una finestra di sistema, che uno script nella pagina non può premere.
-#[tauri::command]
-async fn mcp_stdio_call(
-    app: AppHandle,
-    command: String,
-    args: Vec<String>,
-    request_json: String,
-) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let line = command_line(&command, &args)?;
-        let allowed = app
-            .dialog()
-            .message(format!("Mail sta per eseguire questo programma con i tuoi permessi:\n\n{line}"))
-            .title("Eseguire il server MCP?")
-            .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom("Esegui".into(), "Annulla".into()))
-            .blocking_show();
-        if !allowed {
-            return Err("Esecuzione annullata.".to_string());
-        }
-        run_mcp(&command, &args, &request_json)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-/// Il comando come va mostrato: niente che possa nasconderne una parte nella finestra.
-fn command_line(command: &str, args: &[String]) -> Result<String, String> {
-    let line = std::iter::once(command)
-        .chain(args.iter().map(String::as_str))
-        .collect::<Vec<_>>()
-        .join(" ");
-    if line.chars().any(|c| c.is_control() || is_invisible(c)) || line.chars().count() > 400 {
-        return Err("Il comando è troppo lungo o contiene caratteri non ammessi.".into());
-    }
-    Ok(line)
-}
-
-fn run_mcp(command: &str, args: &[String], request_json: &str) -> Result<String, String> {
-    let mut child = Command::new(command)
-        .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("Impossibile avviare '{command}': {e}"))?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"open-mail-app","version":"0.0.2b"}}}"#;
-        let _ = writeln!(stdin, "{init}");
-        let _ = writeln!(stdin, "{request_json}");
-        let _ = stdin.flush();
-    }
-
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| "Stdout non disponibile".to_string())?;
-    // In un thread, con una scadenza: un programma muto non deve bloccare l'app.
-    let (sender, receiver) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        for line in BufReader::new(stdout.take(1 << 20)).lines().take(4) {
-            let Ok(line) = line else { break };
-            if sender.send(line).is_err() {
-                break;
-            }
-        }
-    });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    let mut lines = Vec::new();
-    while let Ok(line) = receiver.recv_timeout(deadline.saturating_duration_since(std::time::Instant::now())) {
-        // Ci si ferma alla risposta richiesta: prima possono arrivare avvisi.
-        let answered = serde_json::from_str::<serde_json::Value>(&line).is_ok_and(|v| v["id"] == 2);
-        if !line.trim().is_empty() {
-            lines.push(line);
-        }
-        if answered {
-            break;
-        }
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-
-    if lines.is_empty() {
-        return Err("Nessuna risposta JSON-RPC ricevuta dal server MCP.".to_string());
-    }
-    Ok(lines.join("\n"))
 }
 
 #[tauri::command]
@@ -660,6 +569,25 @@ async fn mail_attachment(
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// I byte di un allegato PDF, per l'anteprima sotto il messaggio.
+#[tauri::command]
+async fn mail_pdf(
+    state: State<'_, MailState>,
+    account: AccountRef,
+    id: String,
+    index: usize,
+) -> Result<tauri::ipc::Response, String> {
+    let mut parts = attachment_parts(&state, &account, &id).await?;
+    if index >= parts.len() {
+        return Err("Allegato non trovato.".into());
+    }
+    let (name, _, data) = parts.swap_remove(index);
+    if !name.to_ascii_lowercase().ends_with(".pdf") {
+        return Err("L’allegato non è un PDF.".into());
+    }
+    Ok(tauri::ipc::Response::new(data))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Content {
@@ -790,7 +718,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            mcp_stdio_call,
+            mcp::mcp_stdio_tools,
+            mcp::mcp_http_tools,
             mail_test_connection,
             mail_store_password,
             mail_forget_password,
@@ -812,6 +741,7 @@ pub fn run() {
             mail_outbox_cancel,
             mail_outbox_retry,
             mail_attachment,
+            mail_pdf,
             mail_content,
             open_link,
             extras::sanitize_html,
@@ -868,22 +798,6 @@ mod tests {
         let release = format!("<release version=\"{}\"", env!("CARGO_PKG_VERSION").replace('-', ""));
         let metainfo = include_str!("../../flatpak/com.loris.OpenMailApp.metainfo.xml");
         assert!(metainfo.contains(&release), "aggiorna il metainfo del Flatpak: {release}");
-    }
-
-    #[test]
-    fn mcp_commands_are_shown_whole() {
-        assert_eq!(command_line("npx", &["server".into()]).unwrap(), "npx server");
-        assert!(command_line("sh", &["a\nb".into()]).is_err());
-        assert!(command_line("sh", &["\u{202E}x".into()]).is_err());
-        assert!(command_line("sh", &["x".repeat(500)]).is_err());
-    }
-
-    #[test]
-    fn mcp_reads_the_answer_without_waiting_for_more() {
-        let script = r#"echo avviso; echo '{"id":1}'; echo '{"id":2}'; exec sleep 30"#;
-        let started = std::time::Instant::now();
-        let out = run_mcp("sh", &["-c".into(), script.into()], "{}").unwrap();
-        assert!(out.ends_with(r#"{"id":2}"#) && started.elapsed().as_secs() < 5, "{out}");
     }
 
     #[test]

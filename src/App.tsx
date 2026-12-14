@@ -21,6 +21,7 @@ import {
   storeWarning,
   loadContent,
   openAttachment,
+  attachmentPdf,
   openLink,
   queueMail,
   retryOutbox,
@@ -601,6 +602,17 @@ function MailApp({ initial }: { initial: Profile }) {
       }),
       (err) => setActionError(errorText(err))
     );
+  };
+
+  const pdfPreviews = {
+    expanded: settings.pdfExpanded,
+    onToggle: () => setSettings((s) => ({ ...s, pdfExpanded: !s.pdfExpanded })),
+    load: (m: EmailMessage, index: number) => {
+      const acc = realAccount(m.accountId);
+      return acc
+        ? attachmentPdf(acc, m.id, index)
+        : Promise.reject(new Error('Account non disponibile.'));
+    },
   };
 
   const messageServices = {
@@ -1245,6 +1257,7 @@ function MailApp({ initial }: { initial: Profile }) {
               })
             }
             services={backendAvailable() ? messageServices : undefined}
+            pdf={backendAvailable() ? pdfPreviews : undefined}
             onExpand={(m) => m.unread && setRead([m], true)}
             allMessages={messages}
             searchQuery={searchQuery}

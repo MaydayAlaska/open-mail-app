@@ -91,6 +91,8 @@ body,
   -webkit-backdrop-filter: blur(32px) saturate(180%);
   display: flex;
   flex-direction: column;
+  /* WebKit non ritaglia questo livello (ha il backdrop-filter) sugli angoli della finestra. */
+  border-radius: 13px 0 0 13px;
 }
 
 .sidebar-titlebar {
@@ -1983,12 +1985,26 @@ body,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px 4px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--bg-toolbar);
   border: 1px solid var(--border-strong);
   font-size: 12px;
   z-index: 50;
+}
+
+/* Il contenitore è uno solo: dentro, il comando è testo. */
+.demo-badge .mac-btn {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: inherit;
+}
+
+.demo-badge .mac-btn:hover {
+  text-decoration: underline;
 }
 
 /* Messaggi HTML, allegati e conversazioni */
@@ -2029,6 +2045,39 @@ body,
 
 .attachment-open:disabled {
   cursor: default;
+}
+
+.pdf-preview {
+  padding: 0 26px 18px;
+}
+
+.pdf-preview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pdf-preview-status {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pdf-preview-pages canvas {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  height: auto;
+  margin-top: 10px;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
 }
 
 .thread-message + .thread-message {

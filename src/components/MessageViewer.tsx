@@ -17,6 +17,7 @@ import { SearchBar, SearchToken } from './SearchBar';
 import { FLAG_COLORS } from './ContextMenu';
 import { ThreadMessage } from './ThreadMessage';
 import type { MessageServices } from './MessageExtras';
+import type { PdfPreviews } from './PdfPreview';
 
 interface MessageViewerProps {
   selectedMessage: EmailMessage | null;
@@ -42,6 +43,7 @@ interface MessageViewerProps {
   onLink: (url: string) => void;
   onUnsubscribe: (url: string) => void;
   services?: MessageServices;
+  pdf?: PdfPreviews<EmailMessage>;
   onExpand: (msg: EmailMessage) => void;
   onSetFlagColor: (hex: string | null) => void;
 }
@@ -68,6 +70,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   onLink,
   onUnsubscribe,
   services,
+  pdf,
   onExpand,
 }) => {
   const [openMenu, setOpenMenu] = useState<'flag' | 'move' | null>(null);
@@ -298,6 +301,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onLink={onLink}
                 onUnsubscribe={onUnsubscribe}
                 services={m.folder ? services : undefined}
+                pdf={m.folder ? pdf : undefined}
               />
             );
           })}
