@@ -1,0 +1,50 @@
+# Regole per le IA che lavorano su Open Mail App
+
+Valgono per Claude Code, Gemini CLI, Antigravity e ogni altro agente. Sono **obbligatorie**: ogni
+modifica deve rispettare l'architettura descritta nel [README](README.md). Se una richiesta non si
+può soddisfare senza violarla, dillo e chiedi prima di procedere.
+
+Stack: Tauri v2 (Rust), React, TypeScript, Vite.
+
+## SOLID
+
+- **Single Responsibility**: un modulo, una responsabilità. Un widget o un flusso per componente; la
+  logica con stato in un hook dedicato (`src/hooks/`), le funzioni pure in `src/utils/`.
+- **Open/Closed**: estendi i dati, non la logica di rendering. Tab delle impostazioni (`TABS`),
+  provider (`PROVIDERS`), voci di menu (`ContextMenuEntry`, `src/data/menus.ts`) e opzioni di
+  `MacSelect` sono guidati da strutture dati.
+- **Liskov**: le varianti (`WindowControls` `apple`/`standard`, `MacSelect<T>`, i tipi di
+  `ContextMenuEntry`) rispettano lo stesso contratto e sono intercambiabili.
+- **Interface Segregation**: a ogni componente solo le props e le callback che usa.
+- **Dependency Inversion**: i componenti in `src/components/` dipendono da interfacce TypeScript e
+  callback iniettate. **Non importano mai `@tauri-apps/*`**: il backend si raggiunge da
+  `src/utils/` e `src/hooks/`.
+
+## Pattern GoF
+
+| Pattern | Dove | Regola |
+|---|---|---|
+| Strategy | `SidebarIcon.tsx`, `WindowControls.tsx`, `utils/mcpClient.ts` | una variante nuova è una nuova strategia, non un `if` sparso |
+| Command | `hooks/useMailActions.ts` | ogni mutazione sulle email passa da qui, per toolbar, menu e composizione |
+| Adapter | `utils/mcpClient.ts`, `utils/packageLoader.ts` | formati e trasporti esterni si adattano qui |
+| Composite | `Sidebar.tsx`, `ContextMenu.tsx` | alberi (sezioni → caselle, voci → sottomenu) |
+| Factory | `utils/contextMenuBuilders.ts` | le voci dei menu contestuali si costruiscono qui, in modo puro |
+
+## Struttura
+
+- Le tab delle Impostazioni stanno in `src/components/settings/`, una per file.
+- La barra di formattazione sta in `src/components/compose/ComposeFormatBar.tsx`.
+- Non aggiungere responsabilità ai file già grandi (`src/App.tsx`, `src-tauri/src/lib.rs`): metti il
+  codice nuovo in un hook, un'utility, un componente o un modulo Rust.
+
+## Pacchetti personalizzati
+
+I limiti descritti nel README sono vincoli, non suggerimenti: icone `.zip` (max 5 MB, 512 KB per
+icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
+
+## Prima di dire che è finito
+
+```bash
+npx tsc --noEmit
+cd src-tauri && cargo test
+```

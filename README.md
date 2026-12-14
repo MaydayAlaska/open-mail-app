@@ -3,19 +3,30 @@
 Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, costruita con **Tauri v2 (Rust)**, **React**, **TypeScript** e **Vite**.
 
 ## Funzionalità principali
-- **Layout a 3 colonne** (Sidebar, Lista messaggi, Viewer messaggio) fedele a macOS Mail.app
-- **Toolbar unificata** con controlli segmentati, filtro non letti, ricerca live e toggle **Dark / Light Mode**
-- **Finestra frameless** con controlli finestra macOS e supporto drag-region
-- **Impostazioni** (`Generali`, `Account`, `Indesiderata`, `Font e colori`, `Vista`, `Composizione`, `Firme`, `Regole`, `Privacy`) accessibili dall'icona in basso a sinistra nella sidebar
-- **Configurazione al primo avvio**: l'app parte vuota, senza account né dati di prova. Una procedura guidata (aspetto, account, firma) può essere completata o saltata; la **modalità demo** carica dati di esempio solo per la sessione, senza salvarli. Account e impostazioni vengono conservati tra un avvio e l'altro (`tauri-plugin-store`); da *Generali* si può ripristinare l'app
-- **Posta reale (IMAP/SMTP)** nell'app desktop: l'account viene verificato prima di essere aggiunto, la password è salvata nel portachiavi di sistema (mai nel profilo), gli ultimi 50 messaggi di Inbox, Inviati, Bozze, Cestino, Indesiderata e Archivio sono scaricati all'avvio e a intervalli (*Generali → Verifica la presenza di nuovi messaggi*), l'invio passa dal server SMTP. Limiti attuali: accesso solo con password (per Google, iCloud, Yahoo e AOL serve una *password per app*; Microsoft 365 richiede OAuth2, non ancora supportato), spostamenti/letto/contrassegni restano locali e non vengono scritti sul server, allegati e invio programmato non ancora supportati, nessuna cache su disco dei messaggi
-- **Menu contestuali (click destro)** su messaggi e caselle della sidebar
-- **Finestra Composizione** con barra formattazione attivabile
+- **Layout a 3 colonne** (barra laterale, lista messaggi, lettore) fedele a macOS Mail.app, con finestra senza cornice e controlli finestra in stile macOS o standard
+- **Barra dei menu** con le voci del Mail originale: a comparsa dal bordo superiore della finestra oppure di sistema (*Generali → Barra dei menu*). Le voci non ancora supportate sono disattivate
+- **Posta reale**: IMAP e POP3 in ricezione, SMTP in invio. L'account viene verificato prima di essere aggiunto. Provider predefiniti: iCloud, Microsoft Exchange, Google, Yahoo!, AOL, Aruba, oppure server a scelta
+- **Accesso** con password (per iCloud, Google, Yahoo! e AOL serve una *password per app*) oppure **OAuth2** per Google e Microsoft, con un ID client creato da te
+- **Sincronizzazione IMAP**: letto, contrassegni, spostamenti e cancellazioni vengono scritti sul server; la nuova posta viene segnalata con una notifica
+- **Archivio locale** cifrato con una chiave nel portachiavi di sistema; se il portachiavi manca, l'app lo avvisa e salva senza cifratura
+- **Composizione** con formattazione o Markdown, firme, allegati (fino a 25 MB), *annulla invio* e *invia più tardi* (l'app deve essere aperta)
+- **Organizzazione**: VIP, contrassegni colorati, caselle smart, regole, menu contestuali
+- **OpenPGP** (tramite `gpg`), risposta agli inviti di calendario, rubrica CardDAV, importazione ed esportazione `.eml` / `.mbox`, collegamenti `mailto:`
+- **Privacy**: l'HTML dei messaggi è ripulito e isolato, i contenuti remoti sono bloccati finché non li carichi
+- **Impostazioni** (`Ctrl+,`): Generali, Account, Indesiderata, Font e colori, Vista, Composizione, Firme, Regole, Privacy, IA / MCP, Aggiornamenti. Da *Generali* si può ripristinare l'app
+- **Primo avvio**: l'app parte vuota; la procedura guidata si può completare o saltare, e la **modalità demo** usa dati di esempio senza salvarli
+- **Aggiornamenti**: l'app avvisa quando c'è una nuova versione e apre la pagina per scaricarla; non la installa da sola
+
+### Limiti noti
+- I messaggi oltre 50 MB restano sul server: si scarica solo l'intestazione
+- Su Wayland la barra dei menu a comparsa richiede XWayland
 
 ## Requisiti su Linux
 - **Node.js** >= 18 e **pnpm**
 - **Rust / Cargo**
 - Dipendenze di sistema Tauri (`webkit2gtk-4.1`, `libgtk-3-dev`, `pkg-config`)
+- Un portachiavi di sistema (GNOME Keyring, KWallet o compatibile) per password e cifratura
+- `gpg`, solo per OpenPGP
 
 ## Avvio in sviluppo
 ```bash
@@ -29,7 +40,15 @@ pnpm build
 pnpm tauri build
 ```
 
+## Verificare un file scaricato
+Le release compilate da GitHub includono un'attestazione di provenienza. Con la [GitHub CLI](https://cli.github.com/):
+```bash
+gh attestation verify NOME_DEL_FILE --repo MaydayAlaska/open-mail-app
+```
+
 ## Architettura SOLID
+
+Queste regole valgono anche per gli assistenti IA: vedi [AGENTS.md](AGENTS.md).
 
 La codebase è organizzata secondo i 5 principi **SOLID**:
 
@@ -43,7 +62,7 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 - **O — Open/Closed Principle (OCP)**: tab delle impostazioni (`TABS`), provider account (`PROVIDERS`), voci menu (`ContextMenuEntry`) e opzioni `MacSelect` sono guidati da strutture dati estensibili senza modificare la logica di rendering.
 - **L — Liskov Substitution Principle (LSP)**: varianti intercambiabili come `WindowControls` (`apple` / `standard`), `MacSelect<T>` generico e le diverse tipologie di `ContextMenuEntry` rispettano un contratto uniforme.
 - **I — Interface Segregation Principle (ISP)**: ogni componente riceve esclusivamente le props e le callback strettamente necessarie alla propria vista.
-- **D — Dependency Inversion Principle (DIP)**: i componenti UI dipendono da interfacce TypeScript (`EmailMessage`, `MailboxItem`, `MailAccount`, `MailSettings`) e callback iniettate, restando disaccoppiati dal runtime Tauri o da futuri backend IMAP/SMTP.
+- **D — Dependency Inversion Principle (DIP)**: i componenti UI dipendono da interfacce TypeScript (`EmailMessage`, `MailboxItem`, `MailAccount`, `MailSettings`) e callback iniettate, restando disaccoppiati dal runtime Tauri e dal backend di posta.
 
 ## Regole per i Pacchetti Personalizzati (`.zip`)
 
@@ -74,4 +93,4 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 - **Composite**: `Sidebar.tsx` (sezioni → caselle → sotto-caselle) e `ContextMenu.tsx` (voci → sottomenu).
 - **Factory**: `src/utils/contextMenuBuilders.ts`.
 - **Hooks SRP**: `useTheme.ts`, `useMailFilter.ts`, `useMailActions.ts`, `useActivity.ts`.
-- **Componenti modulari**: tab Impostazioni separate in `src/components/settings/` (`GeneralTab`, `AccountsTab`, `SignaturesTab`, `McpTab`, `UpdatesTab`, `AppearanceAndComposeTabs`) e barra formattazione in `src/components/compose/ComposeFormatBar.tsx`.
+- **Componenti modulari**: tab Impostazioni separate in `src/components/settings/` (`GeneralTab`, `AccountsTab`, `SignaturesTab`, `RulesTab`, `ContactsSettings`, `McpTab`, `UpdatesTab`, `AppearanceAndComposeTabs`) e barra formattazione in `src/components/compose/ComposeFormatBar.tsx`.
