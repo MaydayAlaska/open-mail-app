@@ -1,0 +1,55 @@
+# Novità
+
+Ogni versione ha la sua sezione: l'app mostra quella della versione installata
+(Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
+
+## 0.0.10b
+
+### Menu
+- Molte più voci della barra dei menu funzionano, con le loro scorciatoie, anche mentre si scrive.
+- La barra di ricerca nel menu Aiuto trova una voce, apre il suo menu e la indica.
+- «Novità di Mail» mostra le note della versione installata.
+
+### Lettura
+- Trova nel messaggio, Indietro e Avanti, Apri rapidamente, pannelli a schede.
+- Messaggio in una finestra a sé, tutte le intestazioni e formato sorgente, messaggi correlati.
+- Categorie, messaggi con priorità in cima, lettura ad alta voce.
+
+### Posta
+- Reindirizza, inoltra con l’originale allegato, rimuovi allegati, ricostruisci una casella.
+- Priorità sui messaggi, allegati nelle risposte, casella suggerita.
+
+### Scrittura
+- Controllo ortografico, virgolette, trattini, elenchi e collegamenti automatici.
+- Trasformazioni del testo, link, dimensione del carattere, direzione di scrittura.
+
+### Aspetto
+- Layout a colonne, barra dei preferiti, barra strumenti personalizzabile, cartelle di caselle smart.
+- Nell’elenco: foto, data e ora, etichetta A/Cc, dimensione e nuovi ordinamenti.
+
+## 0.0.9b
+
+### Interfaccia
+- La barra dei menu a comparsa si apre senza la riga di troppo e senza l'angolo squadrato.
+- I pulsanti della finestra si comportano come su macOS: il puntatore resta a freccia e al passaggio compaiono i simboli.
+
+### Demo
+- Allegati PDF di esempio nella modalità demo.
+
+### Distribuzione
+- Un solo canale beta che si aggiorna; la versione compare nel titolo della release.
+- Correzioni alla compilazione del pacchetto Flatpak.
+
+## 0.0.8b
+
+### Novità
+- Scelta tra due versioni dell'interfaccia, 12.7 e 27.2 (Impostazioni › Generali).
+- Anteprime degli allegati PDF sotto il messaggio.
+- La prova dei server MCP esegue un collegamento completo.
+- La modalità demo mostra conversazioni ordinarie tra amici e colleghi.
+- Il menu dei destinatari elenca i contatti veri.
+
+### Sicurezza
+- Il ripristino elimina anche la password della rubrica.
+- L'HTML incollato o trascinato passa dal filtro della posta in uscita.
+- Firme, regole, VIP, mittenti bloccati e comandi MCP stanno nell'archivio cifrato.

@@ -84,7 +84,7 @@ Marco`,
     unread: true,
     flagged: false,
     threadCount: 4,
-    attachments: [{ name: 'squadra.jpg', size: '840 KB', type: 'image' }],
+    attachments: [{ name: 'squadra.jpg', size: '30 KB', type: 'image' }],
   },
   {
     id: 'msg-3',
@@ -168,9 +168,9 @@ Chi si occupa delle bevande?`,
   },
 ];
 
-/** I PDF di esempio stanno in `public/demo/`: l'anteprima li legge senza bisogno di un account. */
-export async function loadDemoPdf(name: string): Promise<ArrayBuffer> {
+/** I file di esempio stanno in `public/demo/`: l'anteprima li legge senza bisogno di un account. */
+export async function loadDemoFile(name: string): Promise<ArrayBuffer> {
   const response = await fetch(new URL(`demo/${encodeURIComponent(name)}`, document.baseURI));
-  if (!response.ok) throw new Error('PDF di esempio non disponibile.');
+  if (!response.ok) throw new Error('File di esempio non disponibile.');
   return response.arrayBuffer();
 }

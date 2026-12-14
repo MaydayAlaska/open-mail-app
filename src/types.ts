@@ -59,6 +59,8 @@ export interface EmailMessage {
   /** HTML già ripulito dal backend. */
   html?: string | null;
   messageId?: string | null;
+  /** Dimensione del messaggio originale in byte; manca se non è nota. */
+  size?: number;
   inReplyTo?: string | null;
   references?: string[];
   /** When it was sent or received, as an ISO 8601 date-time; the labels are worked out from it. */

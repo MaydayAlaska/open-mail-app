@@ -10,7 +10,8 @@ const page = (html: string, remote: boolean) =>
   `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${policy(remote)}">` +
   `<meta name="referrer" content="no-referrer">` +
   `<style>html,body{margin:0;background:#fff;color:#1d1d1f;overflow-y:hidden}` +
-  `body{padding:22px 26px;font:13.5px/1.6 sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}</style>` +
+  `body{padding:22px 26px;font:13.5px/1.6 sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}` +
+  `::highlight(find){background:#ffe066;color:#000}::highlight(find-current){background:#ff9f0a;color:#000}</style>` +
   `</head><body>${html}</body></html>`;
 
 /**
@@ -54,6 +55,12 @@ export const HtmlBody: React.FC<{
     doc.addEventListener('click', follow);
     doc.addEventListener('auxclick', follow);
     doc.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Le scorciatoie dell'app valgono anche dopo un clic dentro il messaggio.
+    doc.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || ['c', 'a'].includes(e.key.toLowerCase())) return;
+      const copy = new KeyboardEvent('keydown', e);
+      if (!window.dispatchEvent(copy)) e.preventDefault();
+    });
   };
 
   return (

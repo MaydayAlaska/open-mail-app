@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { InviteCard, MessageServices, ProtectedBar } from './MessageExtras';
 import type { OpenedMessage } from '../utils/mailBackend';
-import { Download, Paperclip } from 'lucide-react';
+import { Paperclip } from 'lucide-react';
 import { EmailMessage } from '../types';
 import { fullDate } from '../utils/dates';
 import { HtmlBody } from './HtmlBody';
-import { PDF_MAX_PREVIEWS } from '../utils/pdf';
-import { PdfPreview, PdfPreviews } from './PdfPreview';
+import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
 
 interface Props {
   message: EmailMessage;
@@ -19,7 +18,7 @@ interface Props {
   onUnsubscribe: (url: string) => void;
   services?: MessageServices;
   /** Manca dove gli allegati non si possono scaricare. */
-  pdf?: PdfPreviews<EmailMessage>;
+  pdf?: AttachmentPreviews<EmailMessage>;
 }
 
 export const ThreadMessage: React.FC<Props> = ({
@@ -57,7 +56,10 @@ export const ThreadMessage: React.FC<Props> = ({
                 &lt;{m.fromEmail}&gt;
               </span>
             </span>
-            <span className="viewer-date">{m.scheduledLabel ?? fullDate(m.date)}</span>
+            <span className="viewer-date">
+              {attachments && attachments.length > 0 && <Paperclip size={12} />}{' '}
+              {m.scheduledLabel ?? fullDate(m.date)}
+            </span>
           </div>
           <div className="viewer-to">
             {open ? (
@@ -84,35 +86,6 @@ export const ThreadMessage: React.FC<Props> = ({
           Annulla iscrizione
         </button>
       )}
-      {open && attachments && attachments.length > 0 && (
-        <div className="viewer-attachments">
-          {attachments.map((att, index) => (
-            <span key={`${att.name}-${index}`} className="attachment-chip">
-              <button
-                type="button"
-                className="attachment-open"
-                disabled={!onAttachment}
-                title="Apri"
-                onClick={() => onAttachment?.(index, false)}
-              >
-                <Paperclip size={13} />
-                <span>{att.name}</span>
-                <span style={{ color: 'var(--text-muted)' }}>({att.size})</span>
-              </button>
-              {onAttachment && (
-                <button
-                  type="button"
-                  className="attachment-open"
-                  title="Salva nei Download"
-                  onClick={() => onAttachment(index, true)}
-                >
-                  <Download size={13} />
-                </button>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
     {open && m.invite && <InviteCard message={m} services={services} />}
     {open && m.pgp && services && (
@@ -135,22 +108,17 @@ export const ThreadMessage: React.FC<Props> = ({
       ) : (
         <div className="viewer-body">{body}</div>
       ))}
-    {open &&
-      pdf &&
-      attachments
-        // L'indice è quello dell'allegato nel messaggio, da prendere prima di filtrare.
-        ?.map((att, index) => ({ att, index }))
-        .filter(({ att }) => att.type === 'pdf')
-        .slice(0, PDF_MAX_PREVIEWS)
-        .map(({ att, index }) => (
-          <PdfPreview
-            key={`${m.id}-${att.name}-${index}`}
-            name={att.name}
-            expanded={pdf.expanded}
-            onToggle={pdf.onToggle}
-            load={() => pdf.load(m, index)}
-          />
-        ))}
+    {open && attachments && attachments.length > 0 && (
+      <AttachmentArea
+        key={m.id}
+        attachments={attachments}
+        load={pdf && ((index) => pdf.load(m, index))}
+        collapsed={pdf?.collapsed ?? false}
+        onToggle={() => pdf?.onToggle()}
+        onAttachment={onAttachment}
+        onSaveAs={onAttachment && pdf?.saveAs && ((index) => pdf.saveAs!(m, index))}
+      />
+    )}
   </article>
   );
 };

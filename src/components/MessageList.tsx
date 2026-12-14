@@ -2,7 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Flag, ListFilter, MoreHorizontal, PanelLeft, Paperclip, SquarePen } from 'lucide-react';
 import { EmailMessage } from '../types';
 import { WindowControls } from './WindowControls';
-import { listLabel } from '../utils/dates';
+import { listDateTime, listLabel } from '../utils/dates';
+import { formatBytes } from '../utils/attachments';
+import { addressKey } from '../utils/rules';
+
+/** Ciò che ogni riga mostra in più, dal menu Vista. */
+export interface ListDetails {
+  dateTime: boolean;
+  toCc: boolean;
+  size: boolean;
+  photo: boolean;
+}
 
 interface MessageListProps {
   title: string;
@@ -13,6 +23,13 @@ interface MessageListProps {
   filterUnread: boolean;
   boldUnread: boolean;
   previewLines: 0 | 1 | 2 | 3;
+  details: ListDetails;
+  /** I propri indirizzi, per le etichette A e Cc. */
+  ownAddresses: Set<string>;
+  /** I messaggi della conversazione selezionata, da mettere in risalto. */
+  highlighted?: Set<string>;
+  /** Sopra l'elenco: barra dei preferiti e categorie. */
+  bar?: React.ReactNode;
   hasAccounts: boolean;
   syncError?: string;
   onRetrySync: () => void;
@@ -39,6 +56,10 @@ export const MessageList: React.FC<MessageListProps> = ({
   filterUnread,
   boldUnread,
   previewLines,
+  details,
+  ownAddresses,
+  highlighted,
+  bar,
   hasAccounts,
   syncError,
   onRetrySync,
@@ -104,6 +125,8 @@ export const MessageList: React.FC<MessageListProps> = ({
         </div>
       </div>
 
+      {bar}
+
       {syncError && (
         <div
           role="alert"
@@ -126,21 +149,34 @@ export const MessageList: React.FC<MessageListProps> = ({
       >
         {messages.slice(0, limit).map((msg) => {
           const isSelected = selectedId === msg.id;
+          const mine = (list?: string[]) => list?.some((a) => ownAddresses.has(addressKey(a)));
+          const label = !details.toCc ? null : mine(msg.to) ? 'A' : mine(msg.cc) ? 'Cc' : null;
           return (
             <div
               key={msg.id}
-              className={`msg-row ${isSelected ? 'selected' : ''}`}
+              className={`msg-row ${isSelected ? 'selected' : ''} ${details.photo ? 'with-photo' : ''} ${highlighted?.has(msg.id) ? 'highlighted' : ''}`}
               onClick={() => onSelectMessage(msg)}
               onDoubleClick={() => onOpenMessage(msg)}
               onContextMenu={(e) => onMessageContextMenu(e, msg)}
             >
               {msg.unread && <span className="unread-dot" />}
+              {details.photo && (
+                <span className="msg-photo" aria-hidden="true">
+                  {(msg.fromName || msg.fromEmail).charAt(0).toUpperCase()}
+                </span>
+              )}
               <div className="msg-top">
                 <span
                   className="msg-sender"
                   style={{ fontWeight: msg.unread && boldUnread ? 700 : 500 }}
                 >
                   {msg.fromName}
+                  {label && <span className="msg-tag">{label}</span>}
+                  {msg.priority && (
+                    <span className="msg-tag" title={msg.priority === 'high' ? 'Priorità alta' : 'Priorità bassa'}>
+                      {msg.priority === 'high' ? '!' : '↓'}
+                    </span>
+                  )}
                 </span>
                 <span className="msg-meta">
                   {msg.attachments && msg.attachments.length > 0 && <Paperclip size={11} />}
@@ -154,7 +190,12 @@ export const MessageList: React.FC<MessageListProps> = ({
                   {msg.threadCount && msg.threadCount > 1 && (
                     <span className="thread-pill">{msg.threadCount}</span>
                   )}
-                  <span className="msg-date">{msg.scheduledLabel ?? listLabel(msg.date)}</span>
+                  {details.size && Boolean(msg.size) && (
+                    <span className="msg-date">{formatBytes(msg.size!)}</span>
+                  )}
+                  <span className="msg-date">
+                    {msg.scheduledLabel ?? (details.dateTime ? listDateTime : listLabel)(msg.date)}
+                  </span>
                 </span>
               </div>
               <div className="msg-subject">{msg.subject}</div>

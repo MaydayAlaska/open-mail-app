@@ -1,3 +1,6 @@
+import type { SortKey } from '../utils/sortRows';
+import type { Category, Priority } from '../utils/categories';
+import type { TypingPrefs } from '../utils/substitutions';
 import React, { useState } from 'react';
 import {
   AtSign,
@@ -59,10 +62,38 @@ export interface MailSettings {
   notifications: boolean;
   cardDav: { url: string; username: string };
   contacts: Contact[];
+  /** Destinatari tolti da «Destinatari precedenti»: indirizzo → quando. */
+  forgottenRecipients: Record<string, number>;
+  highlightThreads: boolean;
+  favoritesBar: boolean;
+  /** Priorità scelte qui, per messaggio. */
+  priorities: Record<string, Priority>;
+  notUrgent: Record<string, true>;
+  /** Quando rispondendo si riallegano i file ricevuti. */
+  replyAttachments: 'always' | 'never' | 'recipients' | 'ask';
+  /** Cartelle che raggruppano le caselle smart. */
+  smartFolders: { id: string; name: string }[];
+  toolbarVisible: boolean;
+  toolbarHidden: string[];
+  columnLayout: boolean;
+  sidePreview: boolean;
+  showCategories: boolean;
+  categoryOverrides: Record<string, Category>;
+  priorityFirst: boolean;
+  typing: TypingPrefs;
+  focusMode: boolean;
+  /** Criterio di ordinamento dell'elenco; il verso è `newestOnTop`. */
+  sortBy: SortKey;
+  /** Dettagli mostrati nelle righe dell'elenco. */
+  listDateTime: boolean;
+  listToCc: boolean;
+  listSize: boolean;
+  listPhoto: boolean;
+  /** Caselle aggiunte ai Preferiti, oltre a quelle fisse. */
+  favoriteMailboxes: MailboxId[];
   reminders: Record<string, Reminder>;
   linkPreviews: boolean;
   /** Le anteprime PDF sotto il messaggio sono aperte. */
-  pdfExpanded: boolean;
   theme: 'system' | 'dark' | 'light';
   uiStyle: '12.7' | '27.2';
   windowControlsStyle: 'apple' | 'standard';
@@ -71,6 +102,7 @@ export interface MailSettings {
   customIcons: Partial<Record<MailboxId, string>>;
   customFontName?: string;
   includeBetaUpdates: boolean;
+  pdfCollapsed: boolean;
   signatures: MailSignature[];
   defaultSignatureMode: string;
   signatureUseDefaultFont: boolean;
@@ -78,7 +110,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.9b';
+export const APP_VERSION = '0.0.10b';
 
 export type PrefTab =
   | 'generali'

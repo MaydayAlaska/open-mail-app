@@ -16,8 +16,9 @@ import { MAILBOXES } from '../data/mailboxes';
 import { SearchBar, SearchToken } from './SearchBar';
 import { FLAG_COLORS } from './ContextMenu';
 import { ThreadMessage } from './ThreadMessage';
+import { FindBar } from './FindBar';
 import type { MessageServices } from './MessageExtras';
-import type { PdfPreviews } from './PdfPreview';
+import type { AttachmentPreviews } from './AttachmentArea';
 
 interface MessageViewerProps {
   selectedMessage: EmailMessage | null;
@@ -43,8 +44,10 @@ interface MessageViewerProps {
   onLink: (url: string) => void;
   onUnsubscribe: (url: string) => void;
   services?: MessageServices;
-  pdf?: PdfPreviews<EmailMessage>;
+  pdf?: AttachmentPreviews<EmailMessage>;
   onExpand: (msg: EmailMessage) => void;
+  /** Gruppi della barra strumenti da non mostrare; `null` nasconde tutta la barra. */
+  hiddenTools: string[] | null;
   onSetFlagColor: (hex: string | null) => void;
 }
 
@@ -72,13 +75,27 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   services,
   pdf,
   onExpand,
+  hiddenTools,
 }) => {
+  const tool = (id: string) => hiddenTools !== null && !hiddenTools.includes(id);
   const [openMenu, setOpenMenu] = useState<'flag' | 'move' | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Nella conversazione è aperto il messaggio selezionato; gli altri si aprono a richiesta.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   useEffect(() => setExpanded({}), [selectedMessage?.id]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // «Espandi» e «Contrai» del menu Vista, sulla conversazione aperta.
+  useEffect(() => {
+    const onThread = (e: Event) => {
+      const open = (e as CustomEvent<boolean>).detail;
+      setExpanded(Object.fromEntries(thread.map((m) => [m.id, open])));
+      if (open) thread.forEach(onExpand);
+    };
+    window.addEventListener('mail-thread', onThread);
+    return () => window.removeEventListener('mail-thread', onThread);
+  }, [thread, onExpand]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -111,171 +128,186 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
         <div className="toolbar-spacer" />
 
         <div className="toolbar-group" ref={toolbarRef}>
-          <div className="glass-pill">
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={() => onReply(false)}
-              title="Rispondi"
-            >
-              <Reply size={15} />
-            </button>
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={() => onReply(true)}
-              title="Rispondi a tutti"
-            >
-              <ReplyAll size={15} />
-            </button>
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={onForward}
-              title="Inoltra"
-            >
-              <Forward size={15} />
-            </button>
-          </div>
+          {tool('reply') && (
+            <div className="glass-pill">
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={() => onReply(false)}
+                title="Rispondi"
+              >
+                <Reply size={15} />
+              </button>
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={() => onReply(true)}
+                title="Rispondi a tutti"
+              >
+                <ReplyAll size={15} />
+              </button>
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={onForward}
+                title="Inoltra"
+              >
+                <Forward size={15} />
+              </button>
+            </div>
+          )}
 
-          <div className="glass-pill">
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={() => onMoveTo('archive')}
-              title="Archivia"
-            >
-              <Archive size={15} />
-            </button>
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={() => onMoveTo('trash')}
-              title="Elimina"
-            >
-              <Trash2 size={15} />
-            </button>
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={() => onMoveTo('junk')}
-              title="Indesiderata"
-            >
-              <XOctagon size={15} />
-            </button>
-          </div>
+          {tool('manage') && (
+            <div className="glass-pill">
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={() => onMoveTo('archive')}
+                title="Archivia"
+              >
+                <Archive size={15} />
+              </button>
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={() => onMoveTo('trash')}
+                title="Elimina"
+              >
+                <Trash2 size={15} />
+              </button>
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={() => onMoveTo('junk')}
+                title="Indesiderata"
+              >
+                <XOctagon size={15} />
+              </button>
+            </div>
+          )}
 
-          <div className="glass-pill toolbar-dropdown-wrap">
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={() => setOpenMenu((m) => (m === 'move' ? null : 'move'))}
-              title="Sposta in..."
-              style={{ gap: 2, padding: '0 8px' }}
-            >
-              <FolderInput size={15} />
-              <ChevronDown size={11} />
-            </button>
-            {openMenu === 'move' && selectedMessage && (
-              <div className="mac-select-menu toolbar-dropdown-menu">
-                {moveTargets.map(({ id, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="mac-select-option"
-                    onClick={() => {
-                      onMoveTo(id);
-                      setOpenMenu(null);
-                    }}
-                  >
-                    <span className="mac-select-check" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="glass-pill toolbar-dropdown-wrap">
-            <button
-              className={`pill-btn ${selectedMessage?.flagged ? 'active' : ''}`}
-              disabled={!selectedMessage}
-              onClick={onToggleFlag}
-              title="Contrassegna"
-            >
-              <Flag size={15} />
-            </button>
-            <button
-              className="pill-btn"
-              disabled={!selectedMessage}
-              onClick={() => setOpenMenu((m) => (m === 'flag' ? null : 'flag'))}
-              title="Scegli colore contrassegno"
-              style={{ width: 22, padding: 0 }}
-            >
-              <ChevronDown size={11} />
-            </button>
-            {openMenu === 'flag' && selectedMessage && (
-              <div className="mac-select-menu toolbar-dropdown-menu">
-                {FLAG_COLORS.map((c) => {
-                  const isCurrent =
-                    selectedMessage.flagged &&
-                    (selectedMessage.flagColor || '#ff9f0a') === c.hex;
-                  return (
+          {tool('move') && (
+            <div className="glass-pill toolbar-dropdown-wrap">
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={() => setOpenMenu((m) => (m === 'move' ? null : 'move'))}
+                title="Sposta in..."
+                style={{ gap: 2, padding: '0 8px' }}
+              >
+                <FolderInput size={15} />
+                <ChevronDown size={11} />
+              </button>
+              {openMenu === 'move' && selectedMessage && (
+                <div className="mac-select-menu toolbar-dropdown-menu">
+                  {moveTargets.map(({ id, label }) => (
                     <button
-                      key={c.hex}
+                      key={id}
                       type="button"
                       className="mac-select-option"
                       onClick={() => {
-                        onSetFlagColor(c.hex);
-                        setOpenMenu(null);
-                      }}
-                    >
-                      <span className="mac-select-check">
-                        {isCurrent && <Check size={12} strokeWidth={2.5} />}
-                      </span>
-                      <Flag size={13} fill={c.hex} color={c.hex} />
-                      <span>{c.name}</span>
-                    </button>
-                  );
-                })}
-                {selectedMessage.flagged && (
-                  <>
-                    <div className="ctx-divider" />
-                    <button
-                      type="button"
-                      className="mac-select-option"
-                      onClick={() => {
-                        onSetFlagColor(null);
+                        onMoveTo(id);
                         setOpenMenu(null);
                       }}
                     >
                       <span className="mac-select-check" />
-                      <span>Rimuovi contrassegno</span>
+                      <span>{label}</span>
                     </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tool('flag') && (
+            <div className="glass-pill toolbar-dropdown-wrap">
+              <button
+                className={`pill-btn ${selectedMessage?.flagged ? 'active' : ''}`}
+                disabled={!selectedMessage}
+                onClick={onToggleFlag}
+                title="Contrassegna"
+              >
+                <Flag size={15} />
+              </button>
+              <button
+                className="pill-btn"
+                disabled={!selectedMessage}
+                onClick={() => setOpenMenu((m) => (m === 'flag' ? null : 'flag'))}
+                title="Scegli colore contrassegno"
+                style={{ width: 22, padding: 0 }}
+              >
+                <ChevronDown size={11} />
+              </button>
+              {openMenu === 'flag' && selectedMessage && (
+                <div className="mac-select-menu toolbar-dropdown-menu">
+                  {FLAG_COLORS.map((c) => {
+                    const isCurrent =
+                      selectedMessage.flagged &&
+                      (selectedMessage.flagColor || '#ff9f0a') === c.hex;
+                    return (
+                      <button
+                        key={c.hex}
+                        type="button"
+                        className="mac-select-option"
+                        onClick={() => {
+                          onSetFlagColor(c.hex);
+                          setOpenMenu(null);
+                        }}
+                      >
+                        <span className="mac-select-check">
+                          {isCurrent && <Check size={12} strokeWidth={2.5} />}
+                        </span>
+                        <Flag size={13} fill={c.hex} color={c.hex} />
+                        <span>{c.name}</span>
+                      </button>
+                    );
+                  })}
+                  {selectedMessage.flagged && (
+                    <>
+                      <div className="ctx-divider" />
+                      <button
+                        type="button"
+                        className="mac-select-option"
+                        onClick={() => {
+                          onSetFlagColor(null);
+                          setOpenMenu(null);
+                        }}
+                      >
+                        <span className="mac-select-check" />
+                        <span>Rimuovi contrassegno</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
         </div>
 
         <div className="toolbar-spacer" />
 
-        <SearchBar
-          query={searchQuery}
-          onQueryChange={onQueryChange}
-          tokens={searchTokens}
-          onTokensChange={onTokensChange}
-          allMessages={allMessages}
-          onSelectMessage={onSelectSearchResult}
-          searchScope={searchScope}
-          onScopeChange={onScopeChange}
-          currentMailboxLabel={currentMailboxLabel}
-        />
+        {tool('search') && (
+          <SearchBar
+            query={searchQuery}
+            onQueryChange={onQueryChange}
+            tokens={searchTokens}
+            onTokensChange={onTokensChange}
+            allMessages={allMessages}
+            onSelectMessage={onSelectSearchResult}
+            searchScope={searchScope}
+            onScopeChange={onScopeChange}
+            currentMailboxLabel={currentMailboxLabel}
+          />
+        )}
       </div>
 
       {selectedMessage ? (
-        <div className="viewer-scroll">
+        <div className="viewer-scroll" ref={scrollRef}>
+          <FindBar
+            scope={scrollRef}
+            content={thread.map((m) => `${m.id}:${expanded[m.id] ?? ''}`).join()}
+          />
           {thread.map((m, i) => {
             const selected = m.id === selectedMessage.id;
             const open = expanded[m.id] ?? selected;
@@ -294,7 +326,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                     : undefined
                 }
                 onAttachment={
-                  onAttachment && m.folder
+                  onAttachment && (m.folder || pdf?.demo)
                     ? (index, save) => onAttachment(m, index, save)
                     : undefined
                 }

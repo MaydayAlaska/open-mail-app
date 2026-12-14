@@ -7,6 +7,8 @@ export interface Prompt {
   input?: string;
   confirmLabel: string;
   onConfirm: (value: string) => void;
+  /** Una seconda strada, al posto di «Annulla». */
+  alternative?: { label: string; run: () => void };
 }
 
 /** Richiesta di un nome o di una conferma, con lo stile dell'assistente account. */
@@ -17,6 +19,7 @@ export const PromptDialog: React.FC<Prompt & { onClose: () => void }> = ({
   confirmLabel,
   onConfirm,
   onClose,
+  alternative,
 }) => {
   const [value, setValue] = useState(input ?? '');
   const asks = input !== undefined;
@@ -52,8 +55,15 @@ export const PromptDialog: React.FC<Prompt & { onClose: () => void }> = ({
           <div className="assistant-footer">
             <div />
             <div className="assistant-actions">
-              <button type="button" className="mac-btn" onClick={onClose}>
-                Annulla
+              <button
+                type="button"
+                className="mac-btn"
+                onClick={() => {
+                  onClose();
+                  alternative?.run();
+                }}
+              >
+                {alternative?.label ?? 'Annulla'}
               </button>
               <button type="submit" className="mac-btn primary" autoFocus={!asks}>
                 {confirmLabel}

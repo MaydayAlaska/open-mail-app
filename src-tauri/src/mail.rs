@@ -1,6 +1,7 @@
 //! Accesso reale alla posta: IMAP per leggere, SMTP per inviare, keyring di sistema per le password.
 //! Le password non passano mai dal file del profilo e non vengono mai scritte nei messaggi d'errore.
 
+use lettre::message::header::{Header, HeaderName, HeaderValue as HeaderValue2};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -8,8 +9,8 @@ use async_imap::types::NameAttribute;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use lettre::address::Envelope;
-use lettre::message::header::ContentType;
-use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart};
+use lettre::message::header::{ContentTransferEncoding, ContentType};
+use lettre::message::{Attachment, Body, Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::{Credentials, Mechanism};
 use lettre::transport::smtp::client::{Certificate, Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
@@ -84,6 +85,12 @@ pub struct RemoteMessage {
     pub unread: bool,
     pub flagged: bool,
     pub attachments: Vec<RemoteAttachment>,
+    /// Dimensione del messaggio originale in byte; 0 se non è nota.
+    #[serde(default)]
+    pub size: usize,
+    /// "high" o "low", se il mittente l'ha indicata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priority: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -123,6 +130,9 @@ pub struct OutgoingMail {
     /// Risposta a un invito (iCalendar).
     #[serde(default)]
     pub calendar: Option<String>,
+    /// "high" o "low"; assente per la priorità normale.
+    #[serde(default)]
+    pub priority: Option<String>,
 }
 
 // ───────────────────────── Keyring ─────────────────────────
@@ -549,8 +559,11 @@ pub fn parse_message(
     let unsubscribe = msg.header_raw("List-Unsubscribe").and_then(unsubscribe_target);
 
     let date = msg.date().map(|d| d.to_rfc3339()).or(fallback_date).unwrap_or_default();
+    let priority = priority_of(msg.header_raw("X-Priority"), msg.header_raw("Importance"));
 
     Some(RemoteMessage {
+        priority,
+        size: raw.len(),
         unsubscribe,
         invite,
         pgp: protected,
@@ -585,6 +598,142 @@ pub async fn test_imap(ep: &Endpoint, username: &str, password: &str, oauth: boo
 }
 
 // ───────────────────────── SMTP ─────────────────────────
+
+/// Le due intestazioni con cui i programmi di posta segnano la priorità.
+macro_rules! text_header {
+    ($type:ident, $name:literal) => {
+        #[derive(Clone)]
+        struct $type(String);
+
+        impl Header for $type {
+            fn name() -> HeaderName {
+                HeaderName::new_from_ascii_str($name)
+            }
+            fn parse(value: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+                Ok($type(value.into()))
+            }
+            fn display(&self) -> HeaderValue2 {
+                HeaderValue2::new(Self::name(), self.0.clone())
+            }
+        }
+    };
+}
+text_header!(XPriority, "X-Priority");
+text_header!(Importance, "Importance");
+
+fn priority_of(x_priority: Option<&str>, importance: Option<&str>) -> Option<String> {
+    let number = x_priority.and_then(|v| v.trim().chars().next()).and_then(|c| c.to_digit(10));
+    let word = importance.map(|v| v.trim().to_ascii_lowercase());
+    match (number, word.as_deref()) {
+        (Some(1 | 2), _) | (_, Some("high")) => Some("high".into()),
+        (Some(4 | 5), _) | (_, Some("low")) => Some("low".into()),
+        _ => None,
+    }
+}
+
+/// Il messaggio com'era, senza Ccn e con chi lo reindirizza in testa.
+fn resent(raw: &[u8], from: &str, to: &[String], date: &str, id: &str) -> Vec<u8> {
+    let mut out = format!(
+        "Resent-From: {from}\r\nResent-To: {}\r\nResent-Date: {date}\r\nResent-Message-ID: <{id}>\r\n",
+        to.join(", ")
+    )
+    .into_bytes();
+    let (mut header, mut skipping) = (true, false);
+    for line in raw.split_inclusive(|b| *b == b'\n') {
+        let text = line.strip_suffix(b"\n").unwrap_or(line);
+        let text = text.strip_suffix(b"\r").unwrap_or(text);
+        if header {
+            let continuation = matches!(text.first(), Some(b' ' | b'\t'));
+            if !continuation {
+                skipping = text.len() >= 4 && text[..4].eq_ignore_ascii_case(b"bcc:");
+            }
+            header = !text.is_empty();
+            if skipping && header {
+                continue;
+            }
+        }
+        out.extend_from_slice(text);
+        out.extend_from_slice(b"\r\n");
+    }
+    out
+}
+
+pub async fn redirect(
+    ep: &Endpoint,
+    username: &str,
+    password: &str,
+    oauth: bool,
+    raw: &[u8],
+    from: &str,
+    to: &[String],
+) -> Result<(), String> {
+    let address = |a: &str| a.parse::<lettre::Address>().map_err(|_| format!("Indirizzo non valido: {a}"));
+    let sender = address(from)?;
+    let recipients = to.iter().map(|a| address(a)).collect::<Result<Vec<_>, _>>()?;
+    let domain = sender.domain().to_string();
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or_default();
+    let data = resent(raw, from, to, &chrono::Utc::now().to_rfc2822(), &format!("{nanos}@{domain}"));
+    let envelope = Envelope::new(Some(sender), recipients).map_err(|_| "Indica almeno un destinatario.".to_string())?;
+    smtp_transport(ep, username, password, oauth)?
+        .send_raw(&envelope, &data)
+        .await
+        .map_err(|e| format!("Invio non riuscito: {e}"))?;
+    Ok(())
+}
+
+/// Il messaggio con ogni allegato sostituito da una riga che lo nomina; `None` se non ne ha.
+pub fn without_attachments(raw: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    let msg = MessageParser::default().parse(raw).ok_or("Il messaggio non è leggibile.")?;
+    if matches!(
+        msg.content_type().map(|c| (c.ctype(), c.subtype())),
+        Some(("multipart", Some("signed" | "encrypted")))
+    ) {
+        return Err("Il messaggio è firmato o cifrato: togliere gli allegati lo renderebbe illeggibile.".into());
+    }
+    let (_, inline) = readable_html(&msg);
+    let mut parts: Vec<(usize, usize, String)> = listed_parts(&msg, &inline)
+        .into_iter()
+        .map(|p| (p.offset_header, p.offset_end, part_name(p).replace(['\r', '\n'], " ")))
+        .collect();
+    if parts.is_empty() {
+        return Ok(None);
+    }
+    parts.sort_unstable_by_key(|p| p.0);
+    let note = |name: &str| {
+        format!("Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n[Allegato rimosso: {name}]")
+    };
+    let mut out = Vec::with_capacity(raw.len());
+    let mut done = 0;
+    for (start, end, name) in parts {
+        if start < done || end > raw.len() {
+            continue;
+        }
+        if start == 0 {
+            // Il messaggio è tutto un allegato: restano le intestazioni che non riguardano il contenuto.
+            let mut skipping = false;
+            for line in raw.split_inclusive(|b| *b == b'\n') {
+                if line == b"\r\n" || line == b"\n" {
+                    break;
+                }
+                if !matches!(line.first(), Some(b' ' | b'\t')) {
+                    skipping = line.len() >= 8 && line[..8].eq_ignore_ascii_case(b"content-");
+                }
+                if !skipping {
+                    out.extend_from_slice(line);
+                }
+            }
+        } else {
+            out.extend_from_slice(&raw[done..start]);
+        }
+        out.extend_from_slice(note(&name).as_bytes());
+        done = end;
+    }
+    out.extend_from_slice(&raw[done..]);
+    Ok(Some(out))
+}
 
 fn smtp_transport(
     ep: &Endpoint,
@@ -649,6 +798,13 @@ fn compose(mail: &OutgoingMail, keep_bcc: bool, draft: bool) -> Result<Message, 
     if let Some(r) = mail.reply_to.as_deref().filter(|r| !r.is_empty()) {
         builder = builder.reply_to(r.parse().map_err(|_| format!("Indirizzo di risposta non valido: {r}"))?);
     }
+    if let Some((number, word)) = match mail.priority.as_deref() {
+        Some("high") => Some(("1", "high")),
+        Some("low") => Some(("5", "low")),
+        _ => None,
+    } {
+        builder = builder.header(XPriority(number.into())).header(Importance(word.into()));
+    }
     if let Some(id) = &mail.in_reply_to {
         builder = builder.in_reply_to(angled(id));
     }
@@ -706,9 +862,27 @@ fn content(mail: &OutgoingMail) -> Result<MultiPart, String> {
         let kind = ContentType::parse(&a.content_type)
             .or_else(|_| ContentType::parse("application/octet-stream"))
             .map_err(|e| e.to_string())?;
-        mixed = mixed.singlepart(Attachment::new(a.name.clone()).body(bytes, kind));
+        mixed = mixed.singlepart(attachment_part(&a.name, bytes, kind)?);
     }
     Ok(mixed)
+}
+
+/// Un messaggio allegato non si può codificare in base64 (RFC 2046): va com'è, in 7 o 8 bit.
+/// Se ha righe troppo lunghe o byte nulli non può viaggiare così e parte come file qualunque.
+fn attachment_part(name: &str, bytes: Vec<u8>, kind: ContentType) -> Result<SinglePart, String> {
+    let attachment = Attachment::new(name.to_string());
+    if kind != ContentType::parse("message/rfc822").map_err(|e| e.to_string())? {
+        return Ok(attachment.body(bytes, kind));
+    }
+    // Il limite di SMTP è di 998 byte per riga, senza contare il ritorno a capo.
+    let lines = || bytes.split(|b| *b == b'\n').map(|l| l.strip_suffix(b"\r").unwrap_or(l));
+    if lines().any(|l| l.len() > 998 || l.contains(&0) || l.contains(&b'\r')) {
+        let kind = ContentType::parse("application/octet-stream").map_err(|e| e.to_string())?;
+        return Ok(attachment.body(bytes, kind));
+    }
+    let encoding = if bytes.is_ascii() { ContentTransferEncoding::SevenBit } else { ContentTransferEncoding::EightBit };
+    let crlf = lines().collect::<Vec<_>>().join(&b"\r\n"[..]);
+    Ok(attachment.body(Body::dangerous_pre_encoded(crlf, encoding), kind))
 }
 
 /// Un identificativo tra parentesi angolari, senza caratteri che rompano l'intestazione.
@@ -744,6 +918,56 @@ pub async fn send_mail(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn redirected_mail_keeps_its_author_and_drops_bcc() {
+        let raw = b"From: a@x.it\nBcc: segreto@x.it,\n altro@x.it\nSubject: ciao\n\nBcc: resta nel testo\n";
+        let out = super::resent(raw, "io@y.it", &["b@z.it".into()], "data", "1@y.it");
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.starts_with("Resent-From: io@y.it\r\nResent-To: b@z.it\r\n"), "{out}");
+        assert!(out.contains("From: a@x.it\r\nSubject: ciao\r\n\r\nBcc: resta nel testo\r\n"), "{out}");
+        assert!(!out.contains("segreto") && !out.contains("altro@"), "{out}");
+    }
+
+    #[test]
+    fn attachments_are_replaced_by_their_name() {
+        let raw = b"Subject: x\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\ntesto\r\n--b\r\nContent-Type: application/pdf; name=a.pdf\r\nContent-Disposition: attachment; filename=a.pdf\r\nContent-Transfer-Encoding: base64\r\n\r\nQUJD\r\n--b--\r\n";
+        let out = super::without_attachments(raw).unwrap().unwrap();
+        let message = super::parse_message(&out, "a", "inbox", 1, false, false, None).unwrap();
+        assert!(message.attachments.is_empty(), "{:?}", message.attachments.len());
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("[Allegato rimosso: a.pdf]\r\n--b--") && text.contains("testo"), "{text}");
+        assert!(!text.contains("QUJD"));
+        assert!(super::without_attachments(b"Subject: x\r\n\r\nniente\r\n").unwrap().is_none());
+    }
+
+    #[test]
+    fn priority_travels_with_the_message() {
+        let mail = super::OutgoingMail {
+            from_email: "a@x.it".into(),
+            to: vec!["b@x.it".into()],
+            priority: Some("high".into()),
+            ..Default::default()
+        };
+        let raw = super::build_stored_copy(&mail, false).unwrap();
+        let back = super::parse_message(&raw, "a", "sent", 1, false, false, None).unwrap();
+        assert_eq!(back.priority.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn an_attached_message_travels_unencoded() {
+        let kind = || super::ContentType::parse("message/rfc822").unwrap();
+        let text = |raw: &str| {
+            let part = super::attachment_part("a.eml", raw.as_bytes().to_vec(), kind()).unwrap();
+            String::from_utf8_lossy(&part.formatted()).into_owned()
+        };
+        let plain = text("Subject: ciao\r\n\r\nprova\r\n");
+        assert!(plain.contains("Content-Transfer-Encoding: 7bit") && plain.contains("Subject: ciao\r\n"), "{plain}");
+        let accented = text("Subject: ciao\r\n\r\nperch\u{e9}\r\n");
+        assert!(accented.contains("Content-Transfer-Encoding: 8bit") && accented.contains("perch\u{e9}"), "{accented}");
+        let long = text(&format!("Subject: ciao\r\n\r\n{}\r\n", "x".repeat(2000)));
+        assert!(long.contains("application/octet-stream") && !long.contains("message/rfc822"), "{long}");
+    }
+
     #[test]
     fn parts_added_after_the_signature_are_noticed() {
         let signed = |extra: &str| {

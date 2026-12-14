@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MenuNode } from '../data/menus';
-import type { Commands } from '../utils/menu';
+import { Commands, NATIVE_KEYS } from '../utils/menu';
 
 export type MenuBarMode = 'hover' | 'system';
 
@@ -252,8 +252,10 @@ export function useNativeMenu(mode: MenuBarMode, menus: MenuNode[], commands: Co
           text: node.label,
           enabled: Boolean(latest.current[id]),
           // Senza modificatore la scorciatoia scatterebbe anche mentre si scrive.
-          accelerator: node.key?.startsWith('ctrl+')
-            ? node.key.replace('ctrl', 'CmdOrCtrl').replace('shift', 'Shift')
+          // Le voci spente non tengono la scorciatoia, e Canc resta al campo in cui si scrive.
+          accelerator: node.key?.startsWith('ctrl+') && latest.current[id] && !NATIVE_KEYS.has(node.key) &&
+            node.key !== 'ctrl+backspace'
+            ? node.key.replace('ctrl', 'CmdOrCtrl').replace('alt', 'Alt').replace('shift', 'Shift')
             : undefined,
           action: () => {
             const run = latest.current[id];

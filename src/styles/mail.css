@@ -570,29 +570,6 @@ body,
   user-select: text;
 }
 
-.viewer-attachments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.attachment-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: var(--bg-control);
-  border: 1px solid var(--border-subtle);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.attachment-chip:hover {
-  background: var(--bg-control-hover);
-}
-
 .viewer-body {
   padding: 22px 26px 40px;
   font-size: 13.5px;
@@ -834,6 +811,13 @@ body,
 .ctx-item:hover {
   background: var(--accent);
   color: #ffffff;
+}
+
+.ctx-item:disabled,
+.ctx-item:disabled:hover {
+  background: transparent;
+  color: var(--text-muted);
+  cursor: default;
 }
 
 .ctx-item.danger {
@@ -1558,6 +1542,52 @@ body,
   background: var(--accent-hover);
 }
 
+.recipients-window {
+  width: 560px;
+}
+
+.recipients-list {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-list);
+  height: 260px;
+  overflow-y: auto;
+}
+
+.recipients-row {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1.25fr;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.recipients-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recipients-wide {
+  grid-column: span 2;
+}
+
+.recipients-row.active {
+  background: rgba(10, 132, 255, 0.12);
+}
+
+.recipients-empty {
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
 .accounts-split {
   display: flex;
   gap: 18px;
@@ -2068,30 +2098,50 @@ body,
   white-space: nowrap;
 }
 
-.attachment-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+.attachment-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 0 26px 24px;
 }
 
-.attachment-open:disabled {
-  cursor: default;
+.attachment-inline {
+  flex-basis: 100%;
+  max-width: 800px;
 }
 
-.pdf-preview {
-  padding: 0 26px 18px;
+.attachment-sheet {
+  position: relative;
+}
+
+/* Il PDF selezionato si vela di azzurro, come in Mail. */
+.attachment-sheet.selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 122, 255, 0.42);
+  pointer-events: none;
+}
+
+.attachment-pages canvas,
+.attachment-pages img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+}
+
+.attachment-pages canvas {
+  width: 100%;
+  margin-bottom: 8px;
 }
 
 .pdf-preview-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-bottom: 8px;
   padding: 0;
   border: 0;
   background: none;
@@ -2101,20 +2151,95 @@ body,
   cursor: pointer;
 }
 
-.pdf-preview-status {
-  margin-top: 8px;
+.attachment-status {
   font-size: 12px;
   color: var(--text-muted);
 }
 
-.pdf-preview-pages canvas {
-  display: block;
-  width: 100%;
-  max-width: 800px;
-  height: auto;
-  margin-top: 10px;
-  background: #fff;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+.attachment-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 110px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+
+/* La selezione è già l'icona grigia con il nome evidenziato: niente riquadro attorno. */
+.attachment-file:focus,
+.attachment-file:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.attachment-icon {
+  display: flex;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.attachment-name {
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 3px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.attachment-file.selected .attachment-icon {
+  background: var(--bg-control-hover);
+}
+
+.attachment-file.selected .attachment-name {
+  background: var(--accent);
+  color: #fff;
+}
+
+.quicklook {
+  position: fixed;
+  inset: var(--strip, 0px) 0 0 0;
+  border-radius: 14px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.quicklook-window {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 90vw);
+  height: 88vh;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-toolbar);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+
+.quicklook-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.quicklook-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0 12px 12px;
 }
 
 .thread-message + .thread-message {
@@ -2389,4 +2514,374 @@ body,
   opacity: 0.6;
   padding-left: 16px;
   font-size: 11.5px;
+}
+
+.sidebar-hover-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Aiuto: ricerca nei menu, voce indicata, testi da leggere. */
+.menu-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  flex-shrink: 0;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--bg-control);
+}
+
+.menu-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+}
+
+.menu-search button {
+  display: inline-flex;
+  border: none;
+  border-radius: 50%;
+  padding: 2px;
+  background: var(--text-muted);
+  color: var(--bg-window);
+  cursor: pointer;
+}
+
+.menu-group {
+  flex-shrink: 0;
+  padding: 6px 10px 3px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.menu-help .menu-hit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.menu-hit span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-help .menu-hit.open,
+.ctx-item.found,
+.ctx-item.found:disabled {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.menu-arrow {
+  position: fixed;
+  z-index: 110;
+  width: 64px;
+  height: 24px;
+  margin-top: -12px;
+  background: var(--accent);
+  clip-path: polygon(0 50%, 16px 0, 100% 0, 100% 100%, 16px 100%);
+  border-radius: 0 6px 6px 0;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+  animation: menu-arrow 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes menu-arrow {
+  to {
+    transform: translateX(8px);
+  }
+}
+
+.doc-window {
+  width: 560px;
+}
+
+.doc-body {
+  height: 320px;
+  overflow-y: auto;
+  user-select: text;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.doc-body h3,
+.doc-body h4 {
+  margin: 12px 0 4px;
+  font-size: 12.5px;
+}
+
+.doc-body section > :first-child {
+  margin-top: 0;
+}
+
+.doc-body p {
+  margin: 0 0 8px;
+}
+
+.doc-body pre {
+  margin: 0;
+  font-family: var(--font-mono, monospace);
+  white-space: pre-wrap;
+}
+
+.doc-item {
+  position: relative;
+  padding-left: 14px;
+  margin-bottom: 3px;
+}
+
+.doc-item::before {
+  content: '•';
+  position: absolute;
+  left: 2px;
+}
+
+/* Dettagli facoltativi delle righe dell'elenco. */
+.msg-row.with-photo {
+  padding-left: 54px;
+}
+
+.msg-row.with-photo::after {
+  left: 54px;
+}
+
+.msg-photo {
+  position: absolute;
+  left: 20px;
+  top: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.msg-tag {
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bg-control-hover);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.compose-format-bar.flash {
+  animation: format-flash 0.4s ease-in-out 3 alternate;
+}
+
+@keyframes format-flash {
+  to {
+    background: var(--bg-list-selected);
+  }
+}
+
+.find-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-control-hover);
+}
+
+.find-bar .mac-input {
+  flex: 1;
+}
+
+.find-count {
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+::highlight(find) {
+  background: #ffe066;
+  color: #000000;
+}
+
+::highlight(find-current) {
+  background: #ff9f0a;
+  color: #000000;
+}
+
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.pick-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.pick-row.active,
+.pick-row:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.pick-note {
+  flex: none;
+  opacity: 0.7;
+}
+
+.favorites-bar {
+  display: flex;
+  gap: 4px;
+  padding: 4px 10px;
+  overflow-x: auto;
+  flex: none;
+}
+
+.favorites-bar button {
+  display: flex;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.favorites-bar button.active {
+  background: var(--bg-control-hover);
+  color: inherit;
+}
+
+.msg-row.highlighted:not(.selected) {
+  background: var(--bg-control-hover);
+}
+
+.source-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 11px;
+  user-select: text;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 1px;
+  flex: none;
+  padding: 3px 6px 0;
+  background: var(--bg-list);
+  overflow-x: auto;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  border-radius: 7px 7px 0 0;
+  color: var(--text-secondary);
+}
+
+.tab.active {
+  background: var(--bg-control-hover);
+  color: inherit;
+}
+
+.tab button {
+  display: flex;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.smart-folders .smart-child {
+  padding-left: 30px;
+}
+
+.message-window {
+  flex-direction: column;
+}
+
+/* Layout a colonne: l'elenco sopra, a righe su una linea; il lettore sotto. */
+.content-panes.columns {
+  flex-direction: column;
+}
+
+.content-panes.columns .message-list-pane {
+  width: 100%;
+  height: 42%;
+  flex: none;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.content-panes.columns .viewer-pane {
+  min-height: 0;
+}
+
+.content-panes.columns .msg-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr);
+  gap: 12px;
+  align-items: center;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.content-panes.columns .msg-preview {
+  display: none;
+}
+
+/* Anteprima laterale: le colonne a sinistra, il messaggio di fianco. */
+.content-panes.columns.side {
+  flex-direction: row;
+}
+
+.content-panes.columns.side .message-list-pane {
+  width: 52%;
+  height: auto;
+  border-bottom: 0;
+}
+
+.favorites-bar {
+  scrollbar-width: none;
 }

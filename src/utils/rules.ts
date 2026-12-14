@@ -24,6 +24,8 @@ export interface MailRule extends Criteria {
 export interface SmartMailbox extends Criteria {
   id: string;
   name: string;
+  /** Cartella che la contiene, se raggruppata. */
+  folderId?: string;
 }
 
 export const FIELDS: { value: ConditionField; label: string }[] = [

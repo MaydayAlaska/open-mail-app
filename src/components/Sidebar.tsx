@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Folder, MoreHorizontal, PanelLeft, Plus, Send } from 'lucide-react';
 import { MAILBOXES } from '../data/mailboxes';
-import { EmailMessage, MailboxId, MailFolder } from '../types';
+import { EmailMessage, MailboxId, MailboxItem, MailFolder } from '../types';
 import { MailAccount } from './AddAccountModal';
 import { WindowControls } from './WindowControls';
 import { ActivityState } from '../hooks/useActivity';
@@ -26,8 +26,13 @@ interface SidebarProps {
   outboxCount: number;
   smartMailboxes: { id: string; name: string }[];
   onNewSmartMailbox: () => void;
+  /** Cartelle di caselle smart, mostrate sotto le altre. */
+  smartFolders?: React.ReactNode;
+  /** Caselle aggiunte dall'utente ai Preferiti. */
+  extraFavorites: MailboxItem[];
+  /** Assente se la casella aperta non si può aggiungere ai Preferiti. */
+  onAddFavorite?: () => void;
   onMailboxContextMenu: (e: React.MouseEvent, boxId: MailboxId, accountId: string | null) => void;
-  onRunActivity: (title: string, total?: number) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -48,8 +53,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   outboxCount,
   smartMailboxes,
   onNewSmartMailbox,
+  smartFolders,
+  extraFavorites,
+  onAddFavorite,
   onMailboxContextMenu,
-  onRunActivity,
 }) => {
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [inboxExpanded, setInboxExpanded] = useState(false);
@@ -77,7 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               section,
             })),
           ]
-        : MAILBOXES.filter((b) => b.section === section);
+        : [...MAILBOXES.filter((b) => b.section === section), ...extraFavorites];
 
     return (
       <div className="sidebar-section">
@@ -99,8 +106,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ? onNewFolder(accountId)
                   : section === 'smart'
                   ? onNewSmartMailbox()
-                  : onRunActivity('Creo nuova casella…', 2)
+                  : onAddFavorite?.()
               }
+              disabled={section === 'favorites' && !onAddFavorite}
             >
               <Plus size={12} />
             </button>
@@ -148,12 +156,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {inboxExpanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                     </button>
                   )}
-                  <SidebarIcon
-                    box={box.id.startsWith('smart:') ? { ...box, id: 'smart_today' } : box}
-                    isActive={isActive}
-                    pack={iconPack}
-                    customIcons={customIcons}
-                  />
+                  {box.id.startsWith('folder:') ? (
+                    <span className="sidebar-icon-vector" aria-hidden="true">
+                      <Folder size={15} />
+                    </span>
+                  ) : (
+                    <SidebarIcon
+                      box={box.id.startsWith('smart:') ? { ...box, id: 'smart_today' } : box}
+                      isActive={isActive}
+                      pack={iconPack}
+                      customIcons={customIcons}
+                    />
+                  )}
                   <span className="sidebar-item-label">{box.label}</span>
                   <button
                     type="button"
@@ -267,6 +281,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
         {renderSection('smart', 'Caselle smart')}
+        {smartFolders}
         {accounts.map((acc) => (
           <React.Fragment key={acc.id}>
             {renderSection('icloud', acc.description, acc.id)}

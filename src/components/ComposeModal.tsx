@@ -22,6 +22,8 @@ import { WindowControls } from './WindowControls';
 import { ATTACHMENT_LIMIT, decodedSize, fromFile } from '../utils/attachments';
 import { renderMarkdownToHtml } from '../utils/markdown';
 import { MailSignature } from './SettingsModal';
+import { useSubstitutions } from '../hooks/useSubstitutions';
+import type { TypingPrefs } from '../utils/substitutions';
 
 interface ComposeModalProps {
   accounts: MailAccount[];
@@ -48,6 +50,10 @@ interface ComposeModalProps {
   /** Indirizzi proposti mentre si scrive. */
   contacts: { name: string; email: string }[];
   initialBcc?: string;
+  /** Correttore e sostituzioni mentre si scrive. */
+  typing: TypingPrefs;
+  /** Allegati da aggiungere se si scrive a qualcuno che non c'era. */
+  recipientAttachments?: { known: string[]; load: () => Promise<Attachment[]> };
   /** Salva sul server; se torna un messaggio d'errore la finestra resta aperta. */
   onSaveDraft: (payload: Parameters<ComposeModalProps['onSend']>[0]) => Promise<string | null>;
   onOpenSignaturesSettings: () => void;
@@ -110,6 +116,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   fromEncrypted,
   contacts,
   initialBcc = '',
+  typing,
+  recipientAttachments,
   onSaveDraft,
   onOpenSignaturesSettings,
   onClose,
@@ -178,6 +186,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
   const editorRef = useRef<HTMLDivElement>(null);
   const safePaste = useSafePaste();
+  useSubstitutions(editorRef, typing);
   const mdTextareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -375,6 +384,32 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     setOpenPopover(null);
   };
 
+  // «Aggiungi i messaggi selezionati»: l'allegato arriva da fuori.
+  useEffect(() => {
+    const onAttach = (e: Event) =>
+      setAttachments((list) => [...list, (e as CustomEvent<Attachment>).detail]);
+    window.addEventListener('mail-attach', onAttach);
+    return () => window.removeEventListener('mail-attach', onAttach);
+  }, []);
+
+  const added = useRef(false);
+  useEffect(() => {
+    if (!recipientAttachments || added.current) return;
+    const known = new Set(recipientAttachments.known.map((a) => a.toLowerCase()));
+    const timer = window.setTimeout(() => {
+      const fresh = `${to},${cc},${bcc}`
+        .match(/[^\s,;<>]+@[^\s,;<>]+\.[^\s,;<>]{2,}/g)
+        ?.some((a) => !known.has(a.toLowerCase()));
+      if (!fresh || added.current) return;
+      added.current = true;
+      recipientAttachments.load().then(
+        (files) => setAttachments((list) => [...list, ...files]),
+        () => (added.current = false)
+      );
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [to, cc, bcc]);
+
   // Le voci dei menu che agiscono su questa finestra.
   const menuCommands = useRef<Record<string, () => void>>({});
   menuCommands.current = {
@@ -386,6 +421,22 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     showBcc: () => setShowBcc((v) => !v),
     showReplyTo: () => setShowReplyTo((v) => !v),
     showPriority: () => setShowPriority((v) => !v),
+    priority_low: () => setPriority('low'),
+    priority_normal: () => setPriority('normal'),
+    priority_high: () => setPriority('high'),
+    showColors: () => {
+      setShowFormatBar(true);
+      setOpenPopover('color');
+    },
+    showFonts: () => {
+      setShowFormatBar(true);
+      // La barra di formattazione fa da pannello dei font: si fa notare.
+      requestAnimationFrame(() => {
+        const bar = document.querySelector('.compose-format-bar');
+        bar?.classList.add('flash');
+        window.setTimeout(() => bar?.classList.remove('flash'), 1200);
+      });
+    },
   };
   useEffect(() => {
     const onCommand = (e: Event) => menuCommands.current[(e as CustomEvent<string>).detail]?.();
@@ -907,6 +958,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           <div
             ref={editorRef}
             className="compose-editor"
+            spellCheck={typing.spellcheck}
+            lang="it"
             contentEditable
             onPaste={safePaste.onPaste}
             onDrop={safePaste.onDrop}

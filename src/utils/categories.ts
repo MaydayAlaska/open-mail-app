@@ -1,0 +1,39 @@
+/** Categorie e urgenza dei messaggi, decise qui da intestazioni e parole chiave: nessun dato esce. */
+import type { EmailMessage } from '../types';
+import { addressKey, reminderKey } from './rules';
+
+export type Category = 'primary' | 'transactions' | 'updates' | 'promotions';
+
+export const CATEGORIES: { id: Category; label: string }[] = [
+  { id: 'primary', label: 'Principale' },
+  { id: 'transactions', label: 'Transazioni' },
+  { id: 'updates', label: 'Aggiornamenti' },
+  { id: 'promotions', label: 'Promozioni' },
+];
+
+const TRANSACTION =
+  /\b(fattur\w*|ricevut\w*|ordine|pagamento|spedizione|spedit\w*|bonifico|estratto conto|scontrino|receipt|invoice|order|payment|shipped)\b/i;
+const PROMOTION = /(\bscont\w*|\boffert\w*|\bpromo\w*|\bsaldi\b|\bcoupon\b|\bsale\b|\bdeals?\b|\d+\s?%)/i;
+const AUTOMATIC = /^(no-?reply|do-?not-?reply|notifi\w*|info|news\w*|update\w*|alert\w*|support)@/i;
+const URGENT = /\b(urgent\w*|scadenza|scade|entro (oggi|domani)|azione richiesta|importante|asap)\b/i;
+
+export function categoryOf(m: EmailMessage, overrides: Record<string, Category>): Category {
+  const chosen = overrides[addressKey(m.fromEmail)];
+  if (chosen) return chosen;
+  if (TRANSACTION.test(m.subject)) return 'transactions';
+  if (m.unsubscribe && PROMOTION.test(m.subject)) return 'promotions';
+  if (m.unsubscribe || AUTOMATIC.test(m.fromEmail)) return 'updates';
+  return 'primary';
+}
+
+export type Priority = 'high' | 'normal' | 'low';
+
+/** La priorità scelta qui, se c'è, vale più di quella indicata dal mittente. */
+export function withPriority(m: EmailMessage, chosen: Record<string, Priority>): EmailMessage {
+  const own = chosen[reminderKey(m)];
+  if (!own) return m;
+  return { ...m, priority: own === 'normal' ? undefined : own };
+}
+
+export const isUrgent = (m: EmailMessage, notUrgent: Record<string, true>) =>
+  !notUrgent[reminderKey(m)] && (m.priority === 'high' || (m.unread && URGENT.test(m.subject)));

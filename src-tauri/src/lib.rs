@@ -1,4 +1,6 @@
 mod contacts;
+mod desktop_extras;
+mod message_ops;
 mod crypt;
 mod desktop;
 mod extras;
@@ -6,6 +8,8 @@ mod html;
 mod invite;
 mod oauth;
 mod pgp;
+mod demo;
+mod save_as;
 mod local;
 mod mail;
 mod mcp;
@@ -553,6 +557,11 @@ async fn mail_attachment(
 ) -> Result<String, String> {
     let parts = attachment_parts(&state, &account, &id).await?;
     let (name, _, data) = parts.get(index).ok_or("Allegato non trovato.")?;
+    hand_over(&app, name, data, save)
+}
+
+/// Scrive l'allegato nei Download, oppure in cache per aprirlo con l'applicazione di sistema.
+fn hand_over(app: &AppHandle, name: &str, data: &[u8], save: bool) -> Result<String, String> {
     let name = safe_name(name);
     if !save && !can_open(&name) {
         return Err(format!("Per sicurezza “{name}” non si apre da qui: salvalo e controllalo prima."));
@@ -573,9 +582,9 @@ async fn mail_attachment(
 /// Oltre questa dimensione un PDF non si mostra in anteprima.
 const PREVIEW_LIMIT: usize = 25 * 1024 * 1024;
 
-/// I byte di un allegato PDF, per l'anteprima sotto il messaggio.
+/// I byte di un allegato PDF o immagine, per l'anteprima sotto il messaggio.
 #[tauri::command]
-async fn mail_pdf(
+async fn mail_preview(
     state: State<'_, MailState>,
     account: AccountRef,
     id: String,
@@ -586,11 +595,12 @@ async fn mail_pdf(
         return Err("Allegato non trovato.".into());
     }
     let (name, _, data) = parts.swap_remove(index);
-    if !name.to_ascii_lowercase().ends_with(".pdf") {
-        return Err("L’allegato non è un PDF.".into());
+    let lower = name.to_ascii_lowercase();
+    if ![".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"].iter().any(|e| lower.ends_with(e)) {
+        return Err("Di questo allegato non c’è l’anteprima.".into());
     }
     if data.len() > PREVIEW_LIMIT {
-        return Err("PDF troppo grande per l’anteprima.".into());
+        return Err("Allegato troppo grande per l’anteprima.".into());
     }
     Ok(tauri::ipc::Response::new(data))
 }
@@ -716,6 +726,9 @@ pub fn run() {
             });
             app.state::<MailState>().store.recover_outbox()?;
             app.manage(desktop::Launch::default());
+            if let Some(window) = app.get_webview_window("main") {
+                desktop_extras::enable_spell_checking(&window);
+            }
             let args: Vec<String> = std::env::args().collect();
             desktop::launched(app.handle(), &args, &std::env::current_dir().unwrap_or_default(), false);
             // Allegati aperti in precedenza: non servono più.
@@ -737,6 +750,12 @@ pub fn run() {
             private_load,
             private_save,
             mail_load,
+            message_ops::mail_redirect,
+            message_ops::mail_strip_attachments,
+            message_ops::mail_rebuild,
+            desktop_extras::open_message_window,
+            desktop_extras::speak,
+            desktop_extras::stop_speaking,
             mail_sync,
             mail_set_flags,
             mail_transfer,
@@ -749,7 +768,9 @@ pub fn run() {
             mail_outbox_cancel,
             mail_outbox_retry,
             mail_attachment,
-            mail_pdf,
+            mail_preview,
+            save_as::mail_attachment_save_as,
+            demo::demo_attachment,
             mail_content,
             open_link,
             extras::sanitize_html,
@@ -762,6 +783,7 @@ pub fn run() {
             desktop::set_badge,
             desktop::take_launch_targets,
             desktop::mail_export,
+            desktop::mail_source,
             desktop::mail_import,
             mail_watch
         ])
@@ -801,6 +823,9 @@ mod tests {
     /// Shelly e altri gestori di AppImage leggono la versione da qui: va aggiornata a ogni release.
     #[test]
     fn desktop_file_carries_the_current_version() {
+        // L'app mostra le novità della versione installata: devono esserci.
+        let notes = format!("## {}\n", env!("CARGO_PKG_VERSION").replace('-', ""));
+        assert!(include_str!("../../CHANGELOG.md").contains(&notes), "descrivi la versione in CHANGELOG.md");
         let line = format!("X-AppImage-Version={}", env!("CARGO_PKG_VERSION").replace('-', ""));
         assert!(include_str!("../Mail.desktop").lines().any(|l| l == line), "aggiorna Mail.desktop: {line}");
         let release = format!("<release version=\"{}\"", env!("CARGO_PKG_VERSION").replace('-', ""));

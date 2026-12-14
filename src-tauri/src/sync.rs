@@ -302,6 +302,8 @@ async fn sync_folder(
                     m.preview = TOO_BIG.into();
                     m.html = None;
                     m.attachments = vec![];
+                    // Di questi si è scaricata solo l'intestazione.
+                    m.size = 0;
                     m.invite = None;
                     m.pgp = None;
                 }
@@ -642,6 +644,72 @@ pub async fn append(
     }
     let _ = session.logout().await;
     Ok(delta)
+}
+
+/// Mette `raw` al posto di un messaggio: prima si aggiunge la copia nuova, poi si toglie la vecchia.
+pub async fn replace(creds: &Creds<'_>, store: &Store, id: &str, raw: &[u8]) -> Result<Delta, String> {
+    let message = store.message(creds.account_id, id)?.ok_or("Messaggio non trovato.")?;
+    let loc = store.location(creds.account_id, id)?.ok_or("Messaggio non trovato.")?;
+    let mut session = creds.login().await?;
+    let dest = list_folders(&mut session, creds.account_id)
+        .await?
+        .into_iter()
+        .find(|f| f.name == loc.folder)
+        .ok_or("La casella non c’è più sul server.")?;
+    let mut flags = Vec::new();
+    if !message.unread {
+        flags.push("\\Seen");
+    }
+    if message.flagged {
+        flags.push("\\Flagged");
+    }
+    let flags = format!("({})", flags.join(" "));
+    let date = chrono::DateTime::parse_from_rfc3339(&message.date)
+        .ok()
+        .map(|d| d.format("\"%d-%b-%Y %H:%M:%S %z\"").to_string());
+    limit("Salvataggio sul server", async {
+        session
+            .append(quoted(&dest.name), Some(flags.as_str()), date.as_deref(), raw)
+            .await
+            .map_err(failed("Salvataggio sul server"))
+    })
+    .await?;
+    let caps = capabilities(&mut session).await?;
+    let items = [(loc.uidvalidity, loc.uid, id.to_string())];
+    select_for_write(&mut session, &loc.folder, &items).await?;
+    expunge(&mut session, &caps, &loc.uid.to_string()).await?;
+    store.remove(creds.account_id, id)?;
+    let mut delta = refresh_destination(&mut session, store, creds.account_id, &dest).await?;
+    delta.removed.push(id.to_string());
+    let _ = session.logout().await;
+    Ok(delta)
+}
+
+/// Dimentica la copia locale delle cartelle di una casella e le riscarica.
+pub async fn rebuild(
+    creds: &Creds<'_>,
+    store: &Store,
+    mailbox: &str,
+    sink: &(dyn Fn(Delta) + Send + Sync),
+) -> Result<(), String> {
+    // Si entra prima di cancellare: senza rete la copia resta com'è.
+    let mut session = creds.login().await?;
+    let folders = list_folders(&mut session, creds.account_id).await?;
+    for folder in folders.iter().filter(|f| f.mailbox == mailbox && f.synced()) {
+        let old = store.clear_folder(creds.account_id, &folder.name)?;
+        let seen = std::sync::Mutex::new(HashSet::new());
+        let collect = |delta: Delta| {
+            let mut seen = seen.lock().unwrap_or_else(|p| p.into_inner());
+            seen.extend(delta.upserted.iter().map(|m| m.id.clone()));
+            sink(delta);
+        };
+        sync_folder(&mut session, store, creds.account_id, folder, &collect).await?;
+        let seen = seen.into_inner().unwrap_or_else(|p| p.into_inner());
+        let removed: Vec<String> = old.into_iter().filter(|id| !seen.contains(id)).collect();
+        sink(Delta { removed, ..Delta::new(creds.account_id) });
+    }
+    let _ = session.logout().await;
+    Ok(())
 }
 
 // ───────────────────────── Gestione cartelle ─────────────────────────

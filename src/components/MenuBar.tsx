@@ -1,6 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, Check } from 'lucide-react';
 import type { MenuNode } from '../data/menus';
+import type { MenuHit } from '../utils/menuSearch';
+import { HelpSearchPanel } from './HelpSearchPanel';
 import { Commands, shortcutLabel } from '../utils/menu';
 
 interface MenuBarProps {
@@ -10,6 +12,9 @@ interface MenuBarProps {
   openMenu: number | null;
   onOpenMenu: (index: number | null) => void;
   onClose: () => void;
+  /** Gli argomenti cercabili nel menu Aiuto, e come aprirli. */
+  topics: string[];
+  onOpenTopic: (title?: string) => void;
 }
 
 /** La barra dei menu dentro la finestra. Non ruba il focus: Taglia, Grassetto & c. restano nell'editor. */
@@ -20,14 +25,25 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   openMenu,
   onOpenMenu,
   onClose,
+  topics,
+  onOpenTopic,
 }) => {
   const [anchor, setAnchor] = useState({ x: 0, y: 30 });
   const current = openMenu === null ? null : menus[openMenu];
+  // La voce trovata dalla ricerca, con il menu che la contiene.
+  const [found, setFound] = useState<MenuHit | null>(null);
+  const titles = useRef<(HTMLButtonElement | null)[]>([]);
+  const help = current && current !== '-' && current.search;
+  const target = help && found && found.menu !== openMenu ? menus[found.menu] : null;
 
   return (
     <div
       className={`menubar ${current ? 'dropped' : ''}`}
-      role="menubar" onMouseDown={(e) => e.preventDefault()}>
+      role="menubar"
+      onMouseDown={(e) => {
+        if (!(e.target as HTMLElement).closest('input')) e.preventDefault();
+      }}
+    >
       {menus.map((menu, i) => {
         if (menu === '-') return null;
         const show = (el: HTMLElement) => {
@@ -39,7 +55,8 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           <button
             key={menu.label}
             type="button"
-            className={`menubar-title ${openMenu === i ? 'active' : ''}`}
+            ref={(el) => (titles.current[i] = el)}
+            className={`menubar-title ${openMenu === i || (target && found?.menu === i) ? 'active' : ''}`}
             onClick={(e) => (openMenu === i ? onOpenMenu(null) : show(e.currentTarget))}
             onMouseEnter={(e) => openMenu !== null && show(e.currentTarget)}
           >
@@ -47,7 +64,52 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           </button>
         );
       })}
-      {current && current !== '-' && current.items && (
+      {help && current.items && (
+        <HelpSearchPanel
+          menus={menus}
+          x={anchor.x}
+          y={anchor.y}
+          commands={commands}
+          topics={topics}
+          onPreview={setFound}
+          onOpenTopic={onOpenTopic}
+          onClose={onClose}
+          items={current.items.map((item, i) =>
+            item === '-' ? (
+              <div key={i} className="ctx-divider" />
+            ) : (
+              <button
+                key={i}
+                type="button"
+                role="menuitem"
+                className="ctx-item"
+                disabled={!(item.id && commands[item.id])}
+                onClick={() => {
+                  const run = item.id && commands[item.id];
+                  if (!run) return;
+                  onClose();
+                  run();
+                }}
+              >
+                {item.label}
+              </button>
+            )
+          )}
+        />
+      )}
+      {target && target !== '-' && target.items && found && (
+        <MenuPanel
+          key={target.label}
+          items={target.items}
+          path={found.path}
+          x={titles.current[found.menu]?.getBoundingClientRect().left ?? 0}
+          y={anchor.y}
+          commands={commands}
+          checked={checked}
+          onClose={onClose}
+        />
+      )}
+      {!help && current && current !== '-' && current.items && (
         <MenuPanel
           key={current.label}
           items={current.items}
@@ -71,9 +133,11 @@ interface PanelProps {
   commands: Commands;
   checked: Set<string>;
   onClose: () => void;
+  /** Il percorso della voce da indicare, aprendo i sottomenu che servono. */
+  path?: number[];
 }
 
-const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked, onClose }) => {
+const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked, onClose, path }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState({ left: x, top: y });
   const [sub, setSub] = useState<{ index: number; rect: DOMRect } | null>(null);
@@ -91,6 +155,22 @@ const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked
   }, [items, x, y, flipX]);
 
   const child = sub && items[sub.index];
+  const [arrow, setArrow] = useState<{ left: number; top: number } | null>(null);
+  const marked = path?.[0];
+
+  // Dopo che il pannello è al suo posto: si apre il sottomenu o si punta la voce.
+  useLayoutEffect(() => {
+    setArrow(null);
+    const row = marked === undefined ? null : ref.current?.querySelector(`[data-index="${marked}"]`);
+    if (!row) return setSub(null);
+    row.scrollIntoView({ block: 'nearest' });
+    const rect = row.getBoundingClientRect();
+    if (path && path.length > 1) setSub({ index: marked!, rect });
+    else {
+      setSub(null);
+      setArrow({ left: rect.right - 4, top: rect.top + rect.height / 2 });
+    }
+  }, [at, path?.join('-')]);
 
   return (
     <>
@@ -110,8 +190,11 @@ const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked
               key={i}
               type="button"
               role="menuitem"
+              data-index={i}
               disabled={!enabled}
-              className={`ctx-item ${sub?.index === i ? 'open' : ''}`}
+              className={`ctx-item ${sub?.index === i ? 'open' : ''} ${
+                marked === i ? 'found' : ''
+              }`}
               onMouseEnter={(e) =>
                 setSub(item.items ? { index: i, rect: e.currentTarget.getBoundingClientRect() } : null)
               }
@@ -145,8 +228,10 @@ const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked
           commands={commands}
           checked={checked}
           onClose={onClose}
+          path={sub.index === marked ? path?.slice(1) : undefined}
         />
       )}
+      {arrow && <div className="menu-arrow" style={arrow} aria-hidden="true" />}
     </>
   );
 };

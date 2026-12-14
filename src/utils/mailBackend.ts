@@ -113,6 +113,7 @@ const splitAddresses = (list: string) =>
     .filter(Boolean);
 
 export interface SendPayload {
+  priority?: 'normal' | 'high' | 'low';
   fromAccount: MailAccount;
   to: string;
   cc: string;
@@ -131,6 +132,7 @@ export interface SendPayload {
 }
 
 export interface OutgoingMail {
+  priority: string | null;
   fromName: string;
   fromEmail: string;
   to: string[];
@@ -183,6 +185,7 @@ const outgoingMail = (p: SendPayload): OutgoingMail => ({
   inReplyTo: p.inReplyTo ?? null,
   references: p.references ?? [],
   pgp: p.pgp && (p.pgp.sign || p.pgp.encrypt) ? p.pgp : null,
+  priority: p.priority && p.priority !== 'normal' ? p.priority : null,
 });
 
 export const sendJob = (p: SendPayload, draftId?: string): SendJob => ({
@@ -213,9 +216,17 @@ export const saveDraft = (p: SendPayload, replaceId?: string) =>
 export const openAttachment = (a: MailAccount, id: string, index: number, save: boolean) =>
   call<string>('mail_attachment', { account: account(a), id, index, save });
 
-/** Il contenuto di un allegato PDF, per l'anteprima. */
-export const attachmentPdf = (a: MailAccount, id: string, index: number) =>
-  call<ArrayBuffer>('mail_pdf', { account: account(a), id, index });
+/** Il contenuto di un allegato PDF o immagine, per l'anteprima. */
+export const attachmentPreview = (a: MailAccount, id: string, index: number) =>
+  call<ArrayBuffer>('mail_preview', { account: account(a), id, index });
+
+/** Gli allegati di esempio della demo: aprirli e salvarli funziona come con quelli veri. */
+export const demoAttachment = (name: string, mode: 'open' | 'download' | 'saveAs') =>
+  call<string | null>('demo_attachment', { name, mode });
+
+/** "Salva allegato…": torna il percorso, o null se l'utente annulla. */
+export const saveAttachmentAs = (a: MailAccount, id: string, index: number) =>
+  call<string | null>('mail_attachment_save_as', { account: account(a), id, index });
 
 /** HTML da modificare e allegati di un messaggio, per riaprirlo o inoltrarlo. */
 export const loadContent = (a: MailAccount, id: string) =>
@@ -252,6 +263,10 @@ export const setBadge = (count: number) => call<void>('set_badge', { count });
 /** Salva nei Download un `.eml` o un `.mbox` e torna il percorso. */
 export const exportMail = (a: MailAccount, ids: string[], name: string, mbox: boolean) =>
   call<string>('mail_export', { account: account(a), ids, name, mbox });
+
+/** Il messaggio originale intero (RFC 5322), in base64. */
+export const mailSource = (a: MailAccount, id: string) =>
+  call<string>('mail_source', { account: account(a), id });
 
 /** `data` è il file in base64. */
 export const importMail = (a: MailAccount, mailbox: string, data: string) =>
@@ -301,3 +316,20 @@ export interface ConnectionCheck {
 
 export const diagnose = (a: MailAccount) =>
   call<ConnectionCheck[]>('mail_diagnose', { account: account(a), outgoing: outgoing(a) });
+
+export const redirectMail = (a: MailAccount, id: string, to: string[]) =>
+  call<void>('mail_redirect', { account: account(a), outgoing: outgoing(a), id, from: a.email, to });
+
+export const stripAttachments = (a: MailAccount, id: string) =>
+  call<MailDelta>('mail_strip_attachments', { account: account(a), id });
+
+/** Le novità arrivano con `listenMail`, come nella sincronizzazione. */
+export const rebuildMailbox = (a: MailAccount, mailbox: string) =>
+  call<void>('mail_rebuild', { account: account(a), mailbox });
+
+export const openMessageWindow = (title: string, data: unknown) =>
+  call<void>('open_message_window', { title, data });
+
+export const speakText = (text: string) => call<void>('speak', { text });
+
+export const stopSpeaking = () => call<void>('stop_speaking', {});

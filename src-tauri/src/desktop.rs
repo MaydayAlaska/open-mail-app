@@ -220,6 +220,13 @@ pub async fn mail_export(
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// Il messaggio originale intero, in base64: serve a inoltrarlo come allegato.
+#[tauri::command]
+pub async fn mail_source(state: State<'_, MailState>, account: AccountRef, id: String) -> Result<String, String> {
+    let raw = state.raw(&account, &id).await?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(raw))
+}
+
 /// Aggiunge a una casella i messaggi di un file `.eml` o `.mbox`.
 #[tauri::command]
 pub async fn mail_import(

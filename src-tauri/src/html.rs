@@ -8,7 +8,7 @@ fn base<'a>() -> Builder<'a> {
     let mut b = Builder::default();
     b.add_tags(["font", "center"])
         .add_tag_attributes("font", ["color", "face", "size"])
-        .add_generic_attributes(["style", "align"])
+        .add_generic_attributes(["style", "align", "dir"])
         .link_rel(Some("noopener noreferrer"))
         .url_relative(UrlRelative::Deny);
     b
@@ -82,6 +82,11 @@ mod tests {
         let clean = for_editing(HOSTILE);
         assert!(!clean.contains("<img") && !clean.contains("<style") && !clean.contains("position"), "{clean}");
         assert!(clean.contains("color:blue"), "{clean}");
+    }
+
+    #[test]
+    fn keeps_the_writing_direction_of_what_we_send() {
+        assert!(for_editing(r#"<div dir="rtl">x</div>"#).contains(r#"dir="rtl""#));
     }
 
     #[test]

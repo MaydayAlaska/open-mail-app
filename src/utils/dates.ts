@@ -28,6 +28,14 @@ export function listLabel(iso: string, now: Date = new Date()): string {
   return d.toLocaleDateString(LOCALE, opts).replace(/\.$/, '');
 }
 
+/** Date and time together for a list row: "8 dic, 14:05". */
+export function listDateTime(iso: string, now: Date = new Date()): string {
+  const d = parse(iso);
+  if (!d) return '';
+  const label = listLabel(iso, now);
+  return daysBetween(d, now) === 0 ? label : `${label}, ${time(d)}`;
+}
+
 /** The date line of an open message: "10 dicembre 2026 alle 21:42". */
 export function fullDate(iso: string): string {
   const d = parse(iso);

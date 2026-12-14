@@ -6,6 +6,8 @@ interface MessageMenuHandlers {
   onOpen: (msg: EmailMessage) => void;
   onReply: (all: boolean) => void;
   onForward: () => void;
+  /** Presente solo se il messaggio originale si può recuperare intero. */
+  onForwardAsAttachment?: () => void;
   onToggleUnread: (msg: EmailMessage) => void;
   onToggleMuted: (msg: EmailMessage) => void;
   onSetFlag: (msg: EmailMessage, hex: string | null) => void;
@@ -53,7 +55,9 @@ export function buildMessageContextMenu(
     { label: 'Rispondi', onClick: () => h.onReply(false) },
     { label: 'Rispondi a tutti', onClick: () => h.onReply(true) },
     { label: 'Inoltra', onClick: h.onForward },
-    { label: 'Inoltra come allegato', onClick: h.onForward },
+    ...(h.onForwardAsAttachment
+      ? [{ label: 'Inoltra come allegato', onClick: h.onForwardAsAttachment }]
+      : []),
     { divider: true },
     {
       label: 'Ricordamelo',
@@ -141,6 +145,9 @@ interface MailboxMenuHandlers {
   onNewFolder?: () => void;
   onRenameFolder?: () => void;
   onDeleteFolder?: () => void;
+  /** Assente per le caselle che stanno sempre nei Preferiti. */
+  onToggleFavorite?: () => void;
+  isFavorite?: boolean;
 }
 
 export function buildMailboxContextMenu(
@@ -154,7 +161,12 @@ export function buildMailboxContextMenu(
     ...(h.onDeleteFolder
       ? [{ label: 'Elimina casella…', danger: true, onClick: h.onDeleteFolder }]
       : []),
-    { label: 'Aggiungi ai preferiti', onClick: () => {} },
+    ...(h.onToggleFavorite
+      ? [{
+          label: h.isFavorite ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti',
+          onClick: h.onToggleFavorite,
+        }]
+      : []),
     { divider: true },
     { label: 'Sincronizza', onClick: h.onSync },
     ...(h.onImport ? [{ label: 'Importa messaggi…', onClick: h.onImport }] : []),

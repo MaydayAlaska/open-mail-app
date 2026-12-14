@@ -151,6 +151,20 @@ pub fn append(
     Ok(delta)
 }
 
+/// Sostituisce il contenuto di un messaggio, che resta dov'è.
+pub fn rewrite(store: &Store, account: &str, id: &str, raw: &[u8]) -> Result<Delta, String> {
+    let old = get(store, account, id)?;
+    let mut m = parse_message(raw, account, &old.mailbox, old.uid, old.unread, old.flagged, Some(old.date.clone()))
+        .ok_or("Il messaggio non è leggibile.")?;
+    m.id = old.id;
+    m.folder = old.folder;
+    store.upsert(&m)?;
+    store.set_raw(&m.id, raw)?;
+    let mut delta = Delta::new(account);
+    delta.upserted.push(m);
+    Ok(delta)
+}
+
 pub fn raw(store: &Store, id: &str) -> Result<Vec<u8>, String> {
     store.raw(id)?.ok_or_else(|| "Il contenuto del messaggio non è disponibile.".into())
 }

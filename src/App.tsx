@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
-import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoPdf } from './data/demoMail';
+import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoFile } from './data/demoMail';
 import { loadProfile, Profile } from './utils/storage';
 import { useMailSync } from './hooks/useMailSync';
 import {
@@ -21,7 +21,10 @@ import {
   storeWarning,
   loadContent,
   openAttachment,
-  attachmentPdf,
+  attachmentPreview,
+  saveAttachmentAs,
+  demoAttachment,
+  diagnose,
   openLink,
   queueMail,
   retryOutbox,
@@ -43,8 +46,8 @@ import { Prompt, PromptDialog } from './components/PromptDialog';
 import { usePersistedProfile } from './hooks/usePersistedProfile';
 import { Attachment, EmailMessage, MailboxId } from './types';
 import { ComposeModal } from './components/ComposeModal';
-import { SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
-import { ContextMenu, ContextMenuEntry, FLAG_COLORS } from './components/ContextMenu';
+import { APP_VERSION, SettingsModal, MailSettings, PrefTab } from './components/SettingsModal';
+import { ContextMenu, ContextMenuEntry } from './components/ContextMenu';
 import { SearchToken } from './components/SearchBar';
 import { AddAccountModal, MailAccount } from './components/AddAccountModal';
 import { Sidebar } from './components/Sidebar';
@@ -58,10 +61,26 @@ import { fullDate, isToday } from './utils/dates';
 import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
-  at as atHour,
 } from './utils/contextMenuBuilders';
-import { MENUS, MenuNode } from './data/menus';
-import { Commands, fillMenus, menuShortcuts } from './utils/menu';
+import { MENUS } from './data/menus';
+import { menuShortcuts, typingKeys } from './utils/menu';
+import { prepareLink } from './utils/editor';
+import { sortRows } from './utils/sortRows';
+import { useExtendedCommands } from './hooks/useExtendedCommands';
+import { ExtendedDialogs } from './components/ExtendedDialogs';
+import { TabBar } from './components/TabBar';
+import { FavoritesBar } from './components/FavoritesBar';
+import { SmartFolders } from './components/SmartFolders';
+import type { BoxOption } from './components/QuickOpenDialog';
+import { CATEGORIES, Category, withPriority } from './utils/categories';
+import { listView } from './utils/listView';
+import { ReplyDraft, replyWithAttachments } from './utils/replyAttachments';
+import { MenuDialog, MenuDialogs } from './components/MenuDialogs';
+import { HELP_TOPICS } from './data/help';
+import { useMenuCommands } from './hooks/useMenuCommands';
+import { emlAttachment } from './utils/forward';
+import { previousRecipients } from './utils/recipients';
+import { canBeFavorite, favoriteBoxes } from './utils/favorites';
 import { useHoverMenu, useNativeMenu } from './hooks/useMenuBar';
 import { MenuBar } from './components/MenuBar';
 import { parseMailto } from './utils/mailto';
@@ -81,6 +100,9 @@ const handleWindowControl = (action: 'close' | 'minimize' | 'maximize') => {
 
 function MailApp({ initial }: { initial: Profile }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuDialog, setMenuDialog] = useState<MenuDialog | null>(null);
+  const [lastMove, setLastMove] = useState<MailboxId | null>(null);
+  const [category, setCategory] = useState<Category | null>(null);
   const [settingsTab, setSettingsTab] = useState<PrefTab>('generali');
   const [addAccountOpen, setAddAccountOpen] = useState(false);
   const [accounts, setAccounts] = useState<MailAccount[]>(initial.accounts);
@@ -133,6 +155,7 @@ function MailApp({ initial }: { initial: Profile }) {
     fromEncrypted?: boolean;
     /** La firma è già nel testo. */
     signed?: boolean;
+    recipientAttachments?: ReplyDraft['recipientAttachments'];
   }>({ open: false });
   const [pendingUndo, setPendingUndo] = useState<{ id: string; until: number } | null>(null);
   React.useEffect(() => {
@@ -167,6 +190,11 @@ function MailApp({ initial }: { initial: Profile }) {
   const banner =
     actionError || (syncFailure ? `Sincronizzazione non riuscita: ${syncFailure}` : undefined);
 
+  const recipients = useMemo(
+    () => previousRecipients(messages, settings.forgottenRecipients),
+    [messages, settings.forgottenRecipients]
+  );
+
   /** Rubrica e persone con cui si è già scritto, senza doppioni. */
   const contacts = useMemo(() => {
     const found = new Map<string, { name: string; email: string }>();
@@ -175,12 +203,17 @@ function MailApp({ initial }: { initial: Profile }) {
       if (key.includes('@') && !found.has(key)) found.set(key, { name, email });
     };
     settings.contacts.forEach((c) => add(c.name, c.email));
-    messages.forEach((m) => {
-      // Solo chi si è scelto di contattare, non ogni mittente.
-      if (m.mailbox === 'sent') [...m.to, ...(m.cc ?? [])].forEach((a) => add('', a.replace(/^.*<|>$/g, '')));
-    });
+    // Solo chi si è scelto di contattare, non ogni mittente.
+    recipients.forEach((r) => add(r.name, r.email));
     return [...found.values()];
-  }, [messages, settings.contacts]);
+  }, [recipients, settings.contacts]);
+
+  const addContact = (name: string, email: string) =>
+    setSettings((s) =>
+      s.contacts.some((c) => addressKey(c.email) === addressKey(email))
+        ? s
+        : { ...s, contacts: [...s.contacts, { name, email }] }
+    );
 
   const allMessages = useMemo(
     () => [
@@ -262,7 +295,7 @@ function MailApp({ initial }: { initial: Profile }) {
     moves.forEach((msgs, target) => moveMessages(msgs, target));
   };
   const announce = (msgs: EmailMessage[]) => {
-    if (!settings.notifications || msgs.length === 0 || !backendAvailable()) return;
+    if (!settings.notifications || settings.focusMode || msgs.length === 0 || !backendAvailable()) return;
     const [first] = msgs;
     const [title, body] =
       msgs.length === 1
@@ -362,15 +395,28 @@ function MailApp({ initial }: { initial: Profile }) {
       const r = settings.reminders[reminderKey(m)];
       return r?.done ? r.at : 0;
     };
-    return grouping
+    // La riga di una conversazione resta il messaggio più recente: si ordinano solo le righe.
+    return sortRows(grouping, settings.sortBy, settings.newestOnTop)
       .map((m) => (due(m) ? { ...m, scheduledLabel: 'Ricordamelo' } : m))
       .sort((a, b) => due(b) - due(a));
-  }, [grouping, settings.reminders]);
+  }, [grouping, settings.sortBy, settings.newestOnTop, settings.reminders]);
+
+  const shownRows = useMemo(
+    () => listView(rows, settings, category),
+    [rows, settings.priorities, settings.notUrgent, settings.categoryOverrides, settings.showCategories,
+      settings.priorityFirst, category]
+  );
 
   const selectedMessage = useMemo(
-    () => rows.find((m) => m.id === selectedId) ?? rows[0] ?? null,
-    [rows, selectedId]
+    () => shownRows.find((m) => m.id === selectedId) ?? shownRows[0] ?? null,
+    [shownRows, selectedId]
   );
+
+  /** La conversazione in tutte le caselle, per «messaggi correlati» ed evidenziazione. */
+  const related = useMemo(() => {
+    const key = selectedMessage && keys.get(selectedMessage.id);
+    return key ? messages.filter((m) => keys.get(m.id) === key) : [];
+  }, [selectedMessage, messages, keys]);
 
   /** La conversazione da mostrare, dal messaggio più vecchio. */
   const thread = useMemo(() => {
@@ -425,8 +471,6 @@ function MailApp({ initial }: { initial: Profile }) {
     setSettings((s) => ({
       ...s,
       signatures: DEMO_SIGNATURES,
-      // Nella demo l'anteprima si vede subito: i file sono i nostri.
-      pdfExpanded: true,
       defaultSignatureMode: DEMO_SIGNATURES[0].id,
     }));
     setOnboardingCompleted(true);
@@ -595,12 +639,16 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const handleAttachment = (msg: EmailMessage, index: number, save: boolean) => {
     const acc = realAccount(msg.accountId);
-    if (!acc) return;
+    const sample = demoMode && backendAvailable() ? msg.attachments?.[index]?.name : undefined;
+    if (!acc && !sample) return;
     runActivity('Scarico allegato…', 2);
-    openAttachment(acc, msg.id, index, save).then(
+    const job = acc
+      ? openAttachment(acc, msg.id, index, save)
+      : demoAttachment(sample!, save ? 'download' : 'open');
+    job.then(
       (path) => save && setPrompt({
         title: 'Allegato salvato',
-        message: path,
+        message: path ?? '',
         confirmLabel: 'OK',
         onConfirm: () => {},
       }),
@@ -609,14 +657,22 @@ function MailApp({ initial }: { initial: Profile }) {
   };
 
   const pdfPreviews = {
-    expanded: settings.pdfExpanded,
     demo: demoMode,
-    onToggle: () => setSettings((s) => ({ ...s, pdfExpanded: !s.pdfExpanded })),
+    collapsed: settings.pdfCollapsed,
+    onToggle: () => setSettings((s) => ({ ...s, pdfCollapsed: !s.pdfCollapsed })),
+    saveAs: (m: EmailMessage, index: number) => {
+      const acc = realAccount(m.accountId);
+      const sample = demoMode ? m.attachments?.[index]?.name : undefined;
+      const job = acc
+        ? saveAttachmentAs(acc, m.id, index)
+        : sample && demoAttachment(sample, 'saveAs');
+      if (job) job.catch((err) => setActionError(errorText(err)));
+    },
     load: (m: EmailMessage, index: number) => {
       const acc = realAccount(m.accountId);
-      if (acc) return attachmentPdf(acc, m.id, index);
+      if (acc) return attachmentPreview(acc, m.id, index);
       const name = m.attachments?.[index]?.name;
-      return demoMode && name ? loadDemoPdf(name) : Promise.reject(new Error('Account non disponibile.'));
+      return demoMode && name ? loadDemoFile(name) : Promise.reject(new Error('Account non disponibile.'));
     },
   };
 
@@ -694,6 +750,7 @@ function MailApp({ initial }: { initial: Profile }) {
       if (target === 'trash') takeBack(msg.id, false);
       return;
     }
+    if (target !== 'trash') setLastMove(target);
     moveMessages(members(msg), target, label);
   };
 
@@ -764,26 +821,23 @@ function MailApp({ initial }: { initial: Profile }) {
     references: msg.messageId ? [...(msg.references ?? []), msg.messageId] : msg.references,
   });
 
-  const handleReply = (all: boolean) => {
-    if (!selectedMessage) return;
-    openCompose({
-      ...quoteHeaders(selectedMessage),
+  const handleReply = (msg: EmailMessage, all: boolean) => {
+    replyWithAttachments(settings.replyAttachments, msg, realAccount(msg.accountId), setPrompt, setActionError, openCompose, {
+      ...quoteHeaders(msg),
       // A un messaggio cifrato si risponde cifrando.
-      pgp: selectedMessage.pgp === 'encrypted' ? { sign: true, encrypt: true } : undefined,
+      pgp: msg.pgp === 'encrypted' ? { sign: true, encrypt: true } : undefined,
       to: all
-        ? [selectedMessage.fromEmail, ...(selectedMessage.cc ?? [])].join(', ')
-        : selectedMessage.fromEmail,
-      subject: selectedMessage.subject.startsWith('Re:')
-        ? selectedMessage.subject
-        : `Re: ${selectedMessage.subject}`,
-      body: `\n\nIl giorno ${fullDate(selectedMessage.date)}, ${selectedMessage.fromName} ha scritto:\n> ${selectedMessage.body.replace(/\n/g, '\n> ')}`,
+        ? [msg.fromEmail, ...(msg.cc ?? [])].join(', ')
+        : msg.fromEmail,
+      subject: msg.subject.startsWith('Re:')
+        ? msg.subject
+        : `Re: ${msg.subject}`,
+      body: `\n\nIl giorno ${fullDate(msg.date)}, ${msg.fromName} ha scritto:\n> ${msg.body.replace(/\n/g, '\n> ')}`,
     });
   };
 
-  const handleForward = () => {
-    const msg = selectedMessage;
-    if (!msg) return;
-    const forward = (attachments?: Attachment[]) =>
+  const handleForward = (msg: EmailMessage, extra: Attachment[] = []) => {
+    const forward = (attachments: Attachment[] = []) =>
       openCompose({
         accountId: msg.accountId,
         to: '',
@@ -791,7 +845,7 @@ function MailApp({ initial }: { initial: Profile }) {
         ...(msg.pgp === 'encrypted' ? { pgp: { sign: true, encrypt: true }, fromEncrypted: true } : {}),
         subject: `Fwd: ${msg.subject}`,
         body: `\n\n---------- Messaggio inoltrato ----------\nDa: ${msg.fromName} <${msg.fromEmail}>\nOggetto: ${msg.subject}\n\n${msg.body}`,
-        attachments,
+        attachments: [...attachments, ...extra],
       });
     const acc = realAccount(msg.accountId);
     if (acc && msg.folder && msg.attachments?.length) {
@@ -802,6 +856,21 @@ function MailApp({ initial }: { initial: Profile }) {
     } else {
       forward();
     }
+  };
+
+  const handleForwardAsAttachment = (msg: EmailMessage) => {
+    const acc = realAccount(msg.accountId);
+    if (!acc) return;
+    emlAttachment(acc, msg).then(
+      (attachment) =>
+        openCompose({
+          accountId: msg.accountId,
+          to: '',
+          subject: `Fwd: ${msg.subject}`,
+          attachments: [attachment],
+        }),
+      (err) => setActionError(errorText(err))
+    );
   };
 
   const openRow = (msg: EmailMessage) => {
@@ -835,8 +904,10 @@ function MailApp({ initial }: { initial: Profile }) {
       y: e.clientY,
       items: buildMessageContextMenu(msg, {
         onOpen: openRow,
-        onReply: handleReply,
-        onForward: handleForward,
+        onReply: (all) => handleReply(msg, all),
+        onForward: () => handleForward(msg),
+        onForwardAsAttachment:
+          msg.folder && realAccount(msg.accountId) ? () => handleForwardAsAttachment(msg) : undefined,
         onToggleUnread: (m) => (m.unread ? setRead(members(m), true) : toggleUnread(m)),
         onToggleMuted: toggleMuted,
         onSetFlag: setFlagColor,
@@ -863,6 +934,14 @@ function MailApp({ initial }: { initial: Profile }) {
     });
   };
 
+  const toggleFavorite = (boxId: MailboxId) =>
+    setSettings((s) => ({
+      ...s,
+      favoriteMailboxes: s.favoriteMailboxes.includes(boxId)
+        ? s.favoriteMailboxes.filter((id) => id !== boxId)
+        : [...s.favoriteMailboxes, boxId],
+    }));
+
   const openMailboxContextMenu = (
     e: React.MouseEvent,
     boxId: MailboxId,
@@ -876,6 +955,18 @@ function MailApp({ initial }: { initial: Profile }) {
         y: e.clientY,
         items: [
           { label: 'Modifica casella smart…', onClick: () => setSmartDraft(smart) },
+          ...[...settings.smartFolders, { id: undefined, name: '' }]
+            .filter((f) => f.id !== smart.folderId && (f.id || smart.folderId))
+            .map((f) => ({
+              label: f.id ? `Sposta nella cartella “${f.name}”` : 'Togli dalla cartella',
+              onClick: () =>
+                setSettings((s) => ({
+                  ...s,
+                  smartMailboxes: s.smartMailboxes.map((b) =>
+                    b.id === smart.id ? { ...b, folderId: f.id } : b
+                  ),
+                })),
+            })),
           {
             label: 'Elimina casella smart',
             danger: true,
@@ -929,200 +1020,122 @@ function MailApp({ initial }: { initial: Profile }) {
         onNewFolder: acc && (() => newFolder(acc.id)),
         onRenameFolder: acc && folder ? () => renameFolder(acc, folder) : undefined,
         onDeleteFolder: acc && folder ? () => deleteFolder(acc, folder) : undefined,
+        onToggleFavorite: canBeFavorite(boxId) ? () => toggleFavorite(boxId) : undefined,
+        isFavorite: settings.favoriteMailboxes.includes(boxId),
       }),
     });
   };
 
   const step = (by: number) => {
-    const index = rows.findIndex((m) => m.id === selectedMessage?.id);
-    const next = rows[Math.min(rows.length - 1, Math.max(0, index + by))];
+    const index = shownRows.findIndex((m) => m.id === selectedMessage?.id);
+    const next = shownRows[Math.min(shownRows.length - 1, Math.max(0, index + by))];
     if (next) openRow(next);
   };
   const onSelected = (run: (m: EmailMessage) => void) => () => {
     if (selectedMessage) run(selectedMessage);
   };
 
-  // Comandi dei menu: quelli assenti o falsi appaiono in grigio.
-  const composing = composeState.open;
-  const msg = composing ? null : selectedMessage;
-  const actionAccount = realAccount(activeAccountId ?? undefined) ?? accounts.find((a) => !a.demo);
-  const folderAccount = accounts.find(
-    (a) => !a.demo && folders[a.id]?.some((f) => f.mailbox === activeMailbox && !f.kind)
-  );
-  const ownFolder = folderAccount && folders[folderAccount.id].find((f) => f.mailbox === activeMailbox);
-  const favorites = MAILBOXES.filter((b) => b.section !== 'smart');
-  const boxOrder: MailboxId[] = [
-    ...MAILBOXES.map((b) => b.id),
-    ...allFolders.filter((f) => !f.kind).map((f) => f.mailbox),
+  /** Tutte le caselle, con il nome con cui si cercano. */
+  const boxOptions = [
+    ...MAILBOXES.map((b) => ({ id: b.id, label: b.label })),
+    ...allFolders.filter((f) => !f.kind && f.selectable).map((f) => ({ id: f.mailbox, label: f.path })),
+    ...settings.smartMailboxes.map((b) => ({ id: `smart:${b.id}` as MailboxId, label: b.name })),
   ];
-  const goTo = (box: MailboxId) => {
-    setActiveMailbox(box);
+  const openBox = (mailbox: MailboxId) => {
+    setActiveMailbox(mailbox);
     setActiveAccountId(null);
   };
-  const stepBox = (by: number) =>
-    goTo(boxOrder[(boxOrder.indexOf(activeMailbox) + by + boxOrder.length) % boxOrder.length]);
-  const compose = (name: string) => () =>
-    window.dispatchEvent(new CustomEvent('mail-compose', { detail: name }));
-  const exec = (name: string, value?: string) => () => void document.execCommand(name, false, value);
-  const pasteText = (quote: boolean) => () => {
-    void navigator.clipboard.readText().then(
-      (text) => {
-        if (quote) document.execCommand('indent');
-        document.execCommand('insertText', false, text);
+  const extra = useExtendedCommands({
+    composing: composeState.open,
+    selected: selectedMessage,
+    messages,
+    related,
+    settings,
+    setSettings,
+    accounts,
+    folders,
+    place: { mailbox: activeMailbox, accountId: activeAccountId, messageId: selectedMessage?.id ?? null },
+    go: (place) => {
+      setActiveMailbox(place.mailbox);
+      setActiveAccountId(place.accountId);
+      setSelectedId(place.messageId);
+    },
+    category,
+    setCategory,
+    toggleFavorite,
+    setError: setActionError,
+    setPrompt,
+    applyDelta,
+    runActivity,
+    forward: handleForward,
+    moveRow,
+    openHere: setOpenedFile,
+  });
+
+  const { commands, menus, checked } = useMenuCommands({
+    extra,
+    state: {
+      composing: composeState.open,
+      selectedMessage,
+      accounts,
+      folders,
+      activeAccountId,
+      activeMailbox,
+      activeMailboxTitle,
+      activeSmart,
+      visibleMessages,
+      settings,
+      sidebarOpen,
+      filterUnread,
+      unreadCounts,
+      lastMove,
+    },
+    actions: {
+      setSettings,
+      setSidebarOpen,
+      setFilterUnread,
+      setActiveMailbox,
+      setActiveAccountId,
+      openSettings: (tab) => {
+        setSettingsTab(tab);
+        setSettingsOpen(true);
       },
-      () => setActionError('Il sistema non permette di leggere gli appunti: usa Ctrl+V.')
-    );
-  };
-  const openSettings = (tab: PrefTab) => () => {
-    setSettingsTab(tab);
-    setSettingsOpen(true);
-  };
-  const toggleFullscreen = () => {
-    const win = getCurrentWindow();
-    void win.isFullscreen().then((on) => win.setFullscreen(!on));
-  };
-
-  const commands: Commands = {
-    about: openSettings('aggiornamenti'),
-    releaseNotes: openSettings('aggiornamenti'),
-    settings: openSettings('generali'),
-    accounts: openSettings('account'),
-    addAccount: () => setAddAccountOpen(true),
-    minimize: () => handleWindowControl('minimize'),
-    maximize: () => handleWindowControl('maximize'),
-    quit: () => handleWindowControl('close'),
-    close: composing ? compose('close') : () => handleWindowControl('close'),
-    fullscreen: backendAvailable() && toggleFullscreen,
-
-    compose: () => openCompose(),
-    saveDraft: composing && compose('saveDraft'),
-    send: composing && compose('send'),
-    attach: composing && compose('attach'),
-    showCc: composing && compose('showCc'),
-    showBcc: composing && compose('showBcc'),
-    showReplyTo: composing && compose('showReplyTo'),
-    showPriority: composing && compose('showPriority'),
-
-    saveAs: msg?.folder && realAccount(msg.accountId) && (() => saveEml(msg)),
-    saveAttachments: msg?.attachments?.length &&
-      (() => msg.attachments?.forEach((_, i) => handleAttachment(msg, i, true))),
-    quickLook: msg?.attachments?.length && (() => handleAttachment(msg, 0, false)),
-    import: actionAccount && (() => importInto(actionAccount, activeMailbox)),
-    exportPdf: msg && (() => window.print()),
-    print: msg && (() => window.print()),
-
-    undo: exec('undo'),
-    redo: exec('redo'),
-    cut: exec('cut'),
-    copy: exec('copy'),
-    paste: pasteText(false),
-    pasteQuote: composing && pasteText(true),
-    selectAll: exec('selectAll'),
-    delete: msg && (() => moveRow(msg, 'trash')),
-    unlink: composing && exec('unlink'),
-    search: !composing &&
-      (() => document.querySelector<HTMLInputElement>('.search-box input')?.focus()),
-
-    filterUnread: () => setFilterUnread((v) => !v),
-    sortDate: () => {},
-    ascending: () => setSettings((s) => ({ ...s, newestOnTop: false })),
-    descending: () => setSettings((s) => ({ ...s, newestOnTop: true })),
-    threaded: () => setSettings((s) => ({ ...s, threaded: !s.threaded })),
-    sidebar: () => setSidebarOpen((v) => !v),
-    richText: () =>
-      setSettings((s) => ({ ...s, composeFormat: s.composeFormat === 'plain' ? 'rtf' : 'plain' })),
-
-    sync: () => syncNow(),
-    markAllRead: () => setRead(visibleMessages.filter((m) => m.unread), true),
-    emptyTrash: () => confirmEmpty('trash', activeAccountId),
-    emptyJunk: () => confirmEmpty('junk', activeAccountId),
-    newFolder: actionAccount && (() => newFolder(actionAccount.id)),
-    newSmart: newSmartMailbox,
-    editSmart: activeSmart && (() => setSmartDraft(activeSmart)),
-    duplicateSmart: activeSmart &&
-      (() =>
-        setSettings((s) => ({
-          ...s,
-          smartMailboxes: [
-            ...s.smartMailboxes,
-            { ...activeSmart, id: `${Date.now()}`, name: `${activeSmart.name} copia` },
-          ],
-        }))),
-    renameFolder: folderAccount && ownFolder && (() => renameFolder(folderAccount, ownFolder)),
-    deleteFolder: folderAccount && ownFolder && (() => deleteFolder(folderAccount, ownFolder)),
-    exportBox: visibleMessages.length > 0 &&
-      (() => void exportBox(visibleMessages, activeMailboxTitle)),
-    prevBox: () => stepBox(-1),
-    nextBox: () => stepBox(1),
-
-    reply: msg && (() => handleReply(false)),
-    replyAll: msg && (() => handleReply(true)),
-    forward: msg && handleForward,
-    remindHour: msg && (() => remind(msg, Date.now() + 3_600_000)),
-    remindTonight: msg && atHour(0, 21) > Date.now() && (() => remind(msg, atHour(0, 21))),
-    remindTomorrow: msg && (() => remind(msg, atHour(1, 8))),
-    remindClear: msg && settings.reminders[reminderKey(msg)] && (() => remind(msg, null)),
-    toggleRead: msg && (() => toggleUnread(msg)),
-    junk: msg && (() => moveRow(msg, 'junk')),
-    mute: msg && (() => toggleMuted(msg)),
-    flagClear: msg?.flagged && (() => setFlagColor(msg, null)),
-    flagToggle: msg && (() => toggleFlag(msg)),
-    archive: msg && (() => moveRow(msg, 'archive')),
-    applyRules: msg && (() => void organize([msg], false)),
-    addContact: msg &&
-      (() =>
-        setSettings((s) =>
-          s.contacts.some((c) => addressKey(c.email) === addressKey(msg.fromEmail))
-            ? s
-            : { ...s, contacts: [...s.contacts, { name: msg.fromName, email: msg.fromEmail }] }
-        )),
-
-    bulletList: composing && exec('insertUnorderedList'),
-    numberList: composing && exec('insertOrderedList'),
-    indent: composing && exec('indent'),
-    outdent: composing && exec('outdent'),
-    bold: composing && exec('bold'),
-    italic: composing && exec('italic'),
-    underline: composing && exec('underline'),
-    removeFormat: composing && exec('removeFormat'),
-    alignLeft: composing && exec('justifyLeft'),
-    alignCenter: composing && exec('justifyCenter'),
-    alignJustify: composing && exec('justifyFull'),
-    alignRight: composing && exec('justifyRight'),
-  };
-
-  ['Arancio', 'Rosso', 'Viola', 'Blu', 'Giallo', 'Verde', 'Grigio'].forEach((name, i) => {
-    commands[`flag${name}`] = msg && (() => setFlagColor(msg, FLAG_COLORS[i].hex));
+      addAccount: () => setAddAccountOpen(true),
+      openDialog: setMenuDialog,
+      addLink: () => {
+        const apply = prepareLink();
+        if (!apply) return setActionError('Metti il cursore nel testo del messaggio.');
+        setPrompt({ title: 'Aggiungi link', input: '', confirmLabel: 'OK', onConfirm: apply });
+      },
+      addContact,
+      windowControl: handleWindowControl,
+      setError: setActionError,
+      compose: () => openCompose(),
+      reply: handleReply,
+      forward: handleForward,
+      forwardAsAttachment: handleForwardAsAttachment,
+      saveEml,
+      handleAttachment,
+      importInto,
+      exportBox,
+      moveRow,
+      copyMessage,
+      remind,
+      toggleUnread,
+      toggleMuted,
+      toggleFlag,
+      setFlagColor,
+      setRead,
+      organize,
+      sync: () => syncNow(),
+      confirmEmpty,
+      newFolder,
+      renameFolder,
+      deleteFolder,
+      newSmartMailbox,
+      editSmartMailbox: setSmartDraft,
+    },
   });
-  const menuLabels: Record<string, string> = {};
-  favorites.slice(0, 9).forEach((box, i) => {
-    menuLabels[`goto${i + 1}`] = box.label;
-    menuLabels[`moveto${i + 1}`] = box.label;
-    commands[`goto${i + 1}`] = () => goTo(box.id);
-    commands[`moveto${i + 1}`] = msg && (() => moveRow(msg, box.id));
-  });
-
-  // «Sposta in» e «Copia in» elencano le caselle dell'account del messaggio.
-  const targets = folders[msg?.accountId ?? ''] ?? [];
-  const targetItems = (prefix: 'moveTo' | 'copyTo'): MenuNode[] =>
-    targets.map((folder) => {
-      const id = `${prefix}:${folder.mailbox}`;
-      commands[id] = msg &&
-        (() => (prefix === 'moveTo' ? moveRow(msg, folder.mailbox) : copyMessage(msg, folder.mailbox)));
-      return { label: folder.path, id };
-    });
-  const menus = fillMenus(MENUS, { moveTo: targetItems('moveTo'), copyTo: targetItems('copyTo') }, menuLabels);
-
-  const checked = new Set(
-    [
-      sidebarOpen && 'sidebar',
-      filterUnread && 'filterUnread',
-      settings.threaded && 'threaded',
-      'sortDate',
-      settings.newestOnTop ? 'descending' : 'ascending',
-      settings.composeFormat !== 'plain' && 'richText',
-    ].filter((id): id is string => Boolean(id))
-  );
 
   const menuMode = onboardingCompleted ? settings.menuBar : 'hover';
   const hoverMenu = useHoverMenu(onboardingCompleted && menuMode === 'hover');
@@ -1136,11 +1149,12 @@ function MailApp({ initial }: { initial: Profile }) {
       arrowdown: () => step(1),
       arrowup: () => step(-1),
     },
-    onboardingCompleted
+    onboardingCompleted,
+    typingKeys(MENUS)
   );
 
   useDesktop(
-    unreadCounts.inbox ?? 0,
+    settings.focusMode ? 0 : unreadCounts.inbox ?? 0,
     (target) => {
       if (target.mailto) handleLink(`mailto:${target.mailto.slice(7)}`);
       else if (target.message) setOpenedFile(target.message);
@@ -1183,6 +1197,11 @@ function MailApp({ initial }: { initial: Profile }) {
           openMenu={hoverMenu.openMenu}
           onOpenMenu={hoverMenu.setOpenMenu}
           onClose={hoverMenu.hide}
+          topics={HELP_TOPICS.map((t) => t.title)}
+          onOpenTopic={(topic) => {
+            hoverMenu.hide();
+            setMenuDialog({ kind: 'help', topic });
+          }}
         />
       )}
       {demoMode && (
@@ -1214,23 +1233,106 @@ function MailApp({ initial }: { initial: Profile }) {
           folders={folders}
           onNewFolder={newFolder}
           outboxCount={outbox.messages.length}
-          smartMailboxes={settings.smartMailboxes}
+          smartMailboxes={settings.smartMailboxes.filter(
+            (b) => !settings.smartFolders.some((f) => f.id === b.folderId)
+          )}
+          smartFolders={
+            <SmartFolders
+              folders={settings.smartFolders}
+              boxes={settings.smartMailboxes}
+              active={activeMailbox}
+              onSelect={openBox}
+              onBoxMenu={(e, id) => openMailboxContextMenu(e, id, null)}
+              onFolderMenu={(e, folderId) => {
+                e.preventDefault();
+                setContextMenu({
+                  x: e.clientX,
+                  y: e.clientY,
+                  items: [
+                    {
+                      label: 'Elimina cartella',
+                      danger: true,
+                      onClick: () =>
+                        setSettings((s) => ({
+                          ...s,
+                          smartFolders: s.smartFolders.filter((f) => f.id !== folderId),
+                          smartMailboxes: s.smartMailboxes.map((b) =>
+                            b.folderId === folderId ? { ...b, folderId: undefined } : b
+                          ),
+                        })),
+                    },
+                  ],
+                });
+              }}
+            />
+          }
           onNewSmartMailbox={newSmartMailbox}
-          onRunActivity={runActivity}
+            extraFavorites={favoriteBoxes(settings.favoriteMailboxes, allFolders)}
+            onAddFavorite={
+              canBeFavorite(activeMailbox) && !settings.favoriteMailboxes.includes(activeMailbox)
+                ? () => toggleFavorite(activeMailbox)
+                : undefined
+            }
         />
       )}
 
       <div className="main-area">
-        <div className="content-panes">
+        {extra.tabs.tabs.length > 1 && (
+          <TabBar
+            tabs={extra.tabs.tabs.map((t) => ({
+              id: t.id,
+              label: boxOptions.find((b) => b.id === t.place.mailbox)?.label ?? 'Casella',
+            }))}
+            active={extra.tabs.active}
+            onSelect={extra.tabs.select}
+            onClose={extra.tabs.close}
+          />
+        )}
+        <div
+          className={`content-panes ${settings.columnLayout ? 'columns' : ''} ${
+            settings.columnLayout && settings.sidePreview ? 'side' : ''
+          }`}
+        >
           <MessageList
             title={activeMailboxTitle}
-            messages={rows}
+            messages={shownRows}
             selectedId={selectedMessage?.id ?? null}
             sidebarOpen={sidebarOpen}
             windowControlsStyle={settings.windowControlsStyle}
             filterUnread={filterUnread}
             boldUnread={settings.boldUnread}
             previewLines={settings.previewLines}
+          details={{
+            dateTime: settings.listDateTime,
+            toCc: settings.listToCc,
+            size: settings.listSize,
+            photo: settings.listPhoto,
+          }}
+          ownAddresses={new Set(accounts.map((a) => addressKey(a.email)))}
+          highlighted={settings.highlightThreads ? new Set(related.map((m) => m.id)) : undefined}
+          bar={
+            <>
+              {settings.favoritesBar && (
+                <FavoritesBar
+                  boxes={[
+                    ...MAILBOXES.filter((b) => b.section === 'favorites'),
+                    ...favoriteBoxes(settings.favoriteMailboxes, allFolders),
+                  ]}
+                  active={activeMailbox}
+                  counts={unreadCounts}
+                  onSelect={openBox}
+                />
+              )}
+              {settings.showCategories && (
+                <FavoritesBar
+                  boxes={[{ id: 'all' as MailboxId, label: 'Tutte' }, ...(CATEGORIES as unknown as BoxOption[])]}
+                  active={(category ?? 'all') as MailboxId}
+                  counts={{}}
+                  onSelect={(id) => setCategory((id as string) === 'all' ? null : (id as unknown as Category))}
+                />
+              )}
+            </>
+          }
             onWindowControl={handleWindowControl}
             onExpandSidebar={() => setSidebarOpen(true)}
             onToggleFilter={() => setFilterUnread((v) => !v)}
@@ -1249,8 +1351,9 @@ function MailApp({ initial }: { initial: Profile }) {
           />
 
           <MessageViewer
+            hiddenTools={settings.toolbarVisible ? settings.toolbarHidden : null}
             selectedMessage={selectedMessage}
-            thread={thread}
+            thread={thread.map((m) => withPriority(m, settings.priorities))}
             onAttachment={handleAttachment}
             onLink={handleLink}
             onUnsubscribe={(url) =>
@@ -1276,8 +1379,8 @@ function MailApp({ initial }: { initial: Profile }) {
               setActiveMailbox(m.mailbox);
               selectMessage(m);
             }}
-            onReply={handleReply}
-            onForward={handleForward}
+            onReply={(all) => selectedMessage && handleReply(selectedMessage, all)}
+            onForward={() => selectedMessage && handleForward(selectedMessage)}
             folders={folders[selectedMessage?.accountId ?? ''] ?? []}
             onMoveTo={(target) => selectedMessage && moveRow(selectedMessage, target)}
             onToggleFlag={() => selectedMessage && toggleFlag(selectedMessage)}
@@ -1314,6 +1417,8 @@ function MailApp({ initial }: { initial: Profile }) {
           initialPgp={composeState.pgp}
           fromEncrypted={composeState.fromEncrypted}
           initialBcc={composeState.bcc}
+          typing={settings.typing}
+          recipientAttachments={composeState.recipientAttachments}
           onSaveDraft={handleSaveDraft}
           onOpenSignaturesSettings={() => {
             setSettingsTab('firme');
@@ -1420,6 +1525,41 @@ function MailApp({ initial }: { initial: Profile }) {
           }}
         />
       )}
+
+      <ExtendedDialogs
+        dialog={extra.dialog}
+        boxes={boxOptions}
+        related={related}
+        settings={settings}
+        setSettings={setSettings}
+        onOpenBox={openBox}
+        onFavorite={toggleFavorite}
+        onOpenMessage={(m) => {
+          setActiveMailbox(m.mailbox);
+          selectMessage(m);
+        }}
+        onClose={() => extra.setDialog(null)}
+      />
+
+      <MenuDialogs
+        dialog={menuDialog}
+        version={APP_VERSION}
+        accounts={accounts}
+        activity={activity}
+        syncStatus={syncStatus}
+        diagnose={diagnose}
+        recipients={recipients}
+        isContact={(email) => settings.contacts.some((c) => addressKey(c.email) === addressKey(email))}
+        onAddContact={(r) => addContact(r.name, r.email)}
+        onForgetRecipient={(r) =>
+          setSettings((s) => ({
+            ...s,
+            forgottenRecipients: { ...s.forgottenRecipients, [addressKey(r.email)]: Date.now() },
+          }))
+        }
+        onRemind={remind}
+        onClose={() => setMenuDialog(null)}
+      />
 
       {prompt && <PromptDialog {...prompt} onClose={() => setPrompt(null)} />}
 

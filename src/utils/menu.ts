@@ -6,8 +6,23 @@ export type Commands = Record<string, (() => void) | false | 0 | '' | undefined 
 export const shortcutLabel = (key: string) =>
   key
     .split('+')
-    .map((k) => ({ ctrl: 'Ctrl', shift: 'Maiusc', alt: 'Alt' })[k] ?? k.toUpperCase())
+    .map((k) => ({ ctrl: 'Ctrl', shift: 'Maiusc', alt: 'Alt', backspace: '⌫' })[k] ?? k.toUpperCase())
     .join('+');
+
+/** Combinazioni che il campo in cui si scrive gestisce da sé: nei menu sono solo indicate. */
+export const NATIVE_KEYS = new Set([
+  'ctrl+a', 'ctrl+b', 'ctrl+c', 'ctrl+i', 'ctrl+u', 'ctrl+v', 'ctrl+x', 'ctrl+z', 'ctrl+shift+z',
+]);
+
+/** Le scorciatoie che valgono anche mentre si scrive un messaggio. */
+export function typingKeys(menus: MenuNode[], out = new Set<string>()) {
+  menus.forEach((node) => {
+    if (node === '-') return;
+    if (node.key && node.typing) out.add(node.key);
+    if (node.items) typingKeys(node.items, out);
+  });
+  return out;
+}
 
 /** Le scorciatoie scritte nei menu, legate ai rispettivi comandi. */
 export function menuShortcuts(menus: MenuNode[], commands: Commands) {
@@ -16,7 +31,7 @@ export function menuShortcuts(menus: MenuNode[], commands: Commands) {
     nodes.forEach((node) => {
       if (node === '-') return;
       const run = node.id && commands[node.id];
-      if (node.key && run) out[node.key] = run;
+      if (node.key && run && !NATIVE_KEYS.has(node.key)) out[node.key] = run;
       if (node.items) walk(node.items);
     });
   walk(menus);

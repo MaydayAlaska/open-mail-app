@@ -15,6 +15,7 @@ export interface ContextMenuEntry {
   label?: string;
   divider?: boolean;
   danger?: boolean;
+  disabled?: boolean;
   type?: 'flags';
   activeFlagColor?: string;
   onSelectFlag?: (hex: string | null) => void;
@@ -110,6 +111,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
             <button
               type="button"
               className={`ctx-item ${item.danger ? 'danger' : ''}`}
+              disabled={item.disabled}
               onClick={() => {
                 if (hasSub) return;
                 item.onClick?.();
