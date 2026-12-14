@@ -115,7 +115,8 @@ body,
   height: 12px;
   border-radius: 50%;
   border: 0.5px solid rgba(0, 0, 0, 0.2);
-  cursor: pointer;
+  /* Come su macOS: resta la freccia, e sono i simboli a dire che si può premere. */
+  cursor: default;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,9 +127,30 @@ body,
 .traffic-min { background: #febc2e; }
 .traffic-max { background: #28c840; }
 
-.traffic-btn:hover {
-  filter: brightness(1.08);
+.traffic-btn::after {
+  content: '';
+  width: 100%;
+  height: 100%;
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  -webkit-mask: var(--glyph) center / contain no-repeat;
+  mask: var(--glyph) center / contain no-repeat;
 }
+
+/* Passando su uno qualsiasi, i simboli compaiono in tutti e tre. */
+:has(> .traffic-btn):hover > .traffic-btn::after {
+  opacity: 1;
+}
+
+.traffic-btn:active {
+  filter: brightness(0.85);
+}
+
+.traffic-close { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2012%2012%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20d%3D%27M3.5%203.5l5%205M8.5%203.5l-5%205%27/%3E%3C/svg%3E"); }
+.traffic-min { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2012%2012%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20d%3D%27M2.8%206h6.4%27/%3E%3C/svg%3E"); }
+.traffic-max { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2012%2012%27%3E%3Cpath%20d%3D%27M3%203h4.4L3%207.4zM9%209H4.6L9%204.6z%27/%3E%3C/svg%3E"); }
+.traffic-max.maximized { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2012%2012%27%3E%3Cpath%20d%3D%27M5.8%205.8H1.9L5.8%201.9zM6.2%206.2h3.9L6.2%2010.1z%27/%3E%3C/svg%3E"); }
 
 .sidebar-scroll {
   flex: 1;

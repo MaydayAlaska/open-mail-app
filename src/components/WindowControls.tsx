@@ -1,5 +1,6 @@
 import React from 'react';
 import { Minus, Square, X } from 'lucide-react';
+import { useMaximized } from '../hooks/useMaximized';
 
 interface WindowControlsProps {
   variant: 'apple' | 'standard';
@@ -7,6 +8,7 @@ interface WindowControlsProps {
 }
 
 export const WindowControls: React.FC<WindowControlsProps> = ({ variant, onAction }) => {
+  const maximized = useMaximized();
   if (variant === 'standard') {
     return (
       <div className="win-controls-std">
@@ -48,7 +50,7 @@ export const WindowControls: React.FC<WindowControlsProps> = ({ variant, onActio
         title="Riduci a icona"
       />
       <button
-        className="traffic-btn traffic-max"
+        className={`traffic-btn traffic-max ${maximized ? 'maximized' : ''}`}
         onClick={() => onAction('maximize')}
         title="Ridimensiona"
       />

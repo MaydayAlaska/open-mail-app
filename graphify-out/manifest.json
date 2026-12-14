@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "src/components/WindowControls.tsx": {
-    "mtime": 1796940488.2224581,
-    "seen": 1796945828.5917253,
-    "ast_hash": "8db1c233a5ffce02e4a971e1c0ea02e4",
+    "mtime": 1797247831.8899128,
+    "seen": 1797247883.2354703,
+    "ast_hash": "af4ee9c53330ae24f15ceae9ce064fe3",
     "semantic_hash": ""
   },
   "src/data/sfIcons.ts": {
@@ -2055,6 +2055,12 @@
     "mtime": 1797246593.5461297,
     "seen": 1797246663.7071793,
     "ast_hash": "b5f6ac125bbe73259a033becbc67f814",
+    "semantic_hash": ""
+  },
+  "src/hooks/useMaximized.ts": {
+    "mtime": 1797247831.8896554,
+    "seen": 1797247883.2355392,
+    "ast_hash": "e05f2918241f17d823e8dc21aa432734",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
