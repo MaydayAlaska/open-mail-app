@@ -12,6 +12,6 @@
     "core:window:allow-set-size",
     "core:window:allow-set-position",
     "core:window:allow-set-fullscreen",
-    "store:default"
+    "core:window:allow-set-theme"
   ]
 }

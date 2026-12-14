@@ -5,6 +5,7 @@ import { Download, Paperclip } from 'lucide-react';
 import { EmailMessage } from '../types';
 import { fullDate } from '../utils/dates';
 import { HtmlBody } from './HtmlBody';
+import { PDF_MAX_PREVIEWS } from '../utils/pdf';
 import { PdfPreview, PdfPreviews } from './PdfPreview';
 
 interface Props {
@@ -136,8 +137,12 @@ export const ThreadMessage: React.FC<Props> = ({
       ))}
     {open &&
       pdf &&
-      attachments?.map((att, index) =>
-        att.type === 'pdf' ? (
+      attachments
+        // L'indice è quello dell'allegato nel messaggio, da prendere prima di filtrare.
+        ?.map((att, index) => ({ att, index }))
+        .filter(({ att }) => att.type === 'pdf')
+        .slice(0, PDF_MAX_PREVIEWS)
+        .map(({ att, index }) => (
           <PdfPreview
             key={`${m.id}-${att.name}-${index}`}
             name={att.name}
@@ -145,8 +150,7 @@ export const ThreadMessage: React.FC<Props> = ({
             onToggle={pdf.onToggle}
             load={() => pdf.load(m, index)}
           />
-        ) : null
-      )}
+        ))}
   </article>
   );
 };

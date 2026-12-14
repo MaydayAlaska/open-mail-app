@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { syncWindowTheme } from '../utils/vibrancy';
 
 export type ThemePreference = 'system' | 'dark' | 'light';
 
@@ -23,6 +24,10 @@ export function useTheme(preference: ThemePreference): 'dark' | 'light' {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolved);
   }, [resolved]);
+
+  useEffect(() => {
+    syncWindowTheme(preference === 'system' ? null : preference);
+  }, [preference]);
 
   return resolved;
 }

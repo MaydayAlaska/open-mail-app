@@ -195,6 +195,21 @@ body,
   min-width: 0;
 }
 
+/* macOS: dietro la barra laterale il fondo resta aperto, così si vede il materiale di sistema. */
+.vibrant .mail-shell:has(> .sidebar) {
+  background: transparent;
+}
+
+.vibrant .mail-shell > .main-area {
+  background: var(--bg-window);
+}
+
+.vibrant .sidebar {
+  background: color-mix(in srgb, var(--bg-sidebar) 55%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* Unified Toolbar (MainWindow.toolbar) */
 .toolbar {
   height: 52px;

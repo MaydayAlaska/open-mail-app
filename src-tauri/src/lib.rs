@@ -11,6 +11,7 @@ mod mail;
 mod mcp;
 mod outbox;
 mod pop3;
+mod profile;
 mod store;
 mod sync;
 mod utf7;
@@ -569,6 +570,9 @@ async fn mail_attachment(
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// Oltre questa dimensione un PDF non si mostra in anteprima.
+const PREVIEW_LIMIT: usize = 25 * 1024 * 1024;
+
 /// I byte di un allegato PDF, per l'anteprima sotto il messaggio.
 #[tauri::command]
 async fn mail_pdf(
@@ -584,6 +588,9 @@ async fn mail_pdf(
     let (name, _, data) = parts.swap_remove(index);
     if !name.to_ascii_lowercase().ends_with(".pdf") {
         return Err("L’allegato non è un PDF.".into());
+    }
+    if data.len() > PREVIEW_LIMIT {
+        return Err("PDF troppo grande per l’anteprima.".into());
     }
     Ok(tauri::ipc::Response::new(data))
 }
@@ -682,7 +689,6 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             desktop::launched(app, &args, std::path::Path::new(&cwd), true);
         }))
-        .plugin(tauri_plugin_store::Builder::new().build())
         // Solo dal codice Rust: la pagina non riceve permessi sulle finestre di dialogo.
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -726,6 +732,8 @@ pub fn run() {
             mail_store_warning,
             remove_app_menu,
             menu_strip,
+            profile::profile_load,
+            profile::profile_save,
             private_load,
             private_save,
             mail_load,

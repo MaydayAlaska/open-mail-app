@@ -6,7 +6,6 @@ import { hasPrivate, mergePrivate, privatePart, publicPart } from './privateSett
 /** Versione corrente dello schema salvato su disco. Incrementala e aggiungi una migrazione. */
 export const SCHEMA_VERSION = 1;
 
-const STORE_FILE = 'profile.json';
 const LS_KEY = 'open-mail-app:profile';
 
 export interface Profile {
@@ -53,19 +52,13 @@ let archiveReadable = true;
 
 const inTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
-async function getStore() {
-  const { load } = await import('@tauri-apps/plugin-store');
-  return load(STORE_FILE, { autoSave: false, defaults: {} });
-}
-
 export async function loadProfile(): Promise<Profile> {
   try {
     if (inTauri()) {
-      const store = await getStore();
-      const stored = await store.get<unknown>('profile');
+      const { invoke } = await import('@tauri-apps/api/core');
+      const stored = await invoke<unknown>('profile_load');
       const profile = migrate(stored);
       // I dati riservati stanno nell'archivio cifrato; nel profilo restano solo quelli di versioni precedenti.
-      const { invoke } = await import('@tauri-apps/api/core');
       try {
         profile.settings = mergePrivate(profile.settings, await invoke<string | null>('private_load'));
       } catch (err) {
@@ -87,15 +80,13 @@ export async function loadProfile(): Promise<Profile> {
 export async function saveProfile(profile: Profile): Promise<void> {
   try {
     if (inTauri()) {
-      const store = await getStore();
       const { invoke } = await import('@tauri-apps/api/core');
       // Senza un archivio su disco (si lavora in memoria) restano nel profilo, per non perderli.
       const archived =
         archiveReadable &&
         (await invoke<boolean>('private_save', { json: JSON.stringify(privatePart(profile.settings)) }));
       const settings = archived ? publicPart(profile.settings) : profile.settings;
-      await store.set('profile', { ...profile, settings });
-      await store.save();
+      await invoke('profile_save', { profile: { ...profile, settings } });
     } else {
       localStorage.setItem(LS_KEY, JSON.stringify(profile));
     }
