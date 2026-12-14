@@ -64,6 +64,7 @@ export interface MailSettings {
   /** Le anteprime PDF sotto il messaggio sono aperte. */
   pdfExpanded: boolean;
   theme: 'system' | 'dark' | 'light';
+  uiStyle: '12.7' | '27.2';
   windowControlsStyle: 'apple' | 'standard';
   menuBar: 'hover' | 'system';
   iconPack: IconPack;

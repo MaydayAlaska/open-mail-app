@@ -7,8 +7,8 @@ export const DEMO_ACCOUNTS: MailAccount[] = [
   {
     id: 'acc-icloud',
     provider: 'icloud',
-    name: 'Loris',
-    email: 'loris@icloud.com',
+    name: 'Alex',
+    email: 'alex.conti@example.com',
     description: 'iCloud',
     accountType: 'IMAP',
     incomingServer: 'imap.mail.me.com',
@@ -18,8 +18,8 @@ export const DEMO_ACCOUNTS: MailAccount[] = [
   {
     id: 'acc-google',
     provider: 'google',
-    name: 'Loris',
-    email: 'loris.work@gmail.com',
+    name: 'Alex',
+    email: 'alex.conti@studio.example.com',
     description: 'Google',
     accountType: 'IMAP',
     incomingServer: 'imap.gmail.com',
@@ -29,7 +29,7 @@ export const DEMO_ACCOUNTS: MailAccount[] = [
 ];
 
 export const DEMO_SIGNATURES: MailSignature[] = [
-  { id: 'sig-1', accountId: 'all', name: 'Personale', content: 'Un saluto,\nLoris' },
+  { id: 'sig-1', accountId: 'all', name: 'Personale', content: 'Un saluto,\nAlex' },
 ];
 
 export const DEMO_MESSAGES: EmailMessage[] = [
@@ -37,46 +37,46 @@ export const DEMO_MESSAGES: EmailMessage[] = [
     id: 'msg-1',
     accountId: 'acc-icloud',
     mailbox: 'inbox',
-    fromName: 'Apple Developer',
-    fromEmail: 'developer@insideapple.apple.com',
-    to: ['loris@icloud.com'],
-    subject: 'Novità su macOS e linee guida SF Symbols',
-    preview: 'Scopri i nuovi simboli vettoriali, la tipografia SF Pro e le best practice per le interfacce desktop.',
-    body: `Ciao Loris,
+    fromName: 'Giulia Ferri',
+    fromEmail: 'giulia.ferri@example.com',
+    to: ['alex.conti@example.com'],
+    subject: 'Weekend al lago: ci sei?',
+    preview: 'Ho trovato una casetta libera dal 19 al 21. Siamo in cinque, manchi solo tu!',
+    body: `Ciao Alex,
 
-Abbiamo aggiornato le risorse di design per gli sviluppatori con nuove specifiche su tipografia, spaziatura delle toolbar unificate e gerarchia delle viste a tre colonne.
+ho trovato una casetta libera sul lago dal 19 al 21. Siamo già in cinque, manchi solo tu!
 
-Punti chiave di questa release:
-• Tipografia SF Pro Text 13pt per le liste messaggi e 11pt per i metadati
-• Toolbar unificata con controlli segmentati e stato attivo traslucido
-• Supporto nativo per modalità chiara e scura con contrasto adattivo
+Il programma per ora è questo:
+• venerdì sera arrivo e pizza
+• sabato giro in barca (se non piove)
+• domenica pranzo e rientro con calma
 
-Buon lavoro,
-Il team Apple Developer`,
+Fammi sapere entro giovedì, così confermo.
+
+Un abbraccio,
+Giulia`,
     date: '2026-12-10T21:42:00',
     unread: true,
     flagged: true,
     isVip: true,
     threadCount: 2,
-    attachments: [
-      { name: 'SF-Symbols-Guidelines.pdf', size: '2,4 MB', type: 'pdf' },
-    ],
+    attachments: [{ name: 'Programma-weekend.pdf', size: '320 KB', type: 'pdf' }],
   },
   {
     id: 'msg-2',
     accountId: 'acc-icloud',
     mailbox: 'inbox',
     fromName: 'Marco Bellini',
-    fromEmail: 'marco.bellini@studioforma.it',
-    to: ['loris@icloud.com'],
-    cc: ['design@studioforma.it'],
-    subject: 'Re: Mockup interfaccia Mail per Linux',
-    preview: 'Perfetto, ho controllato i file .icns e le palette estratte da DarkMailMatrix.clr. Il contrasto è identico.',
-    body: `Ciao Loris,
+    fromEmail: 'marco.bellini@example.com',
+    to: ['alex.conti@example.com'],
+    cc: ['sara.neri@example.com'],
+    subject: 'Re: Calcetto di giovedì',
+    preview: 'Campo prenotato alle 20:00. Ci manca un portiere, conosci qualcuno?',
+    body: `Ciao Alex,
 
-Perfetto, ho controllato i file .icns e le palette estratte da DarkMailMatrix.clr. Il contrasto della sidebar e dei separatori è identico all'originale.
+campo prenotato giovedì alle 20:00. Ci manca un portiere, conosci qualcuno?
 
-Ti allego anche lo screenshot di riferimento con le proporzioni esatte della colonna messaggi (330px) e della sidebar (220px).
+Ti mando la foto dell'ultima partita, così ti ricordi come è andata a finire.
 
 A presto,
 Marco`,
@@ -84,25 +84,28 @@ Marco`,
     unread: true,
     flagged: false,
     threadCount: 4,
-    attachments: [
-      { name: 'layout-specs.png', size: '840 KB', type: 'image' },
-    ],
+    attachments: [{ name: 'squadra.jpg', size: '840 KB', type: 'image' }],
   },
   {
     id: 'msg-3',
     accountId: 'acc-google',
     mailbox: 'inbox',
-    fromName: 'GitHub',
-    fromEmail: 'notifications@github.com',
-    to: ['loris@icloud.com'],
-    subject: '[mail-linux] Pull Request #14: Unified Toolbar & Vibrancy',
-    preview: 'Merged 4 commits into main: aggiunti controlli segmentati Archive/Delete/Junk e Reply/ReplyAll/Forward.',
-    body: `Merged #14 into main.
+    fromName: 'Sara Neri',
+    fromEmail: 'sara.neri@studio.example.com',
+    to: ['alex.conti@studio.example.com'],
+    subject: 'Ordine del giorno di lunedì',
+    preview: 'Ti giro i punti per la riunione: budget, ferie di fine anno e nuovo cliente.',
+    body: `Ciao Alex,
 
-Modifiche incluse:
-- MainWindow.toolbar replicata con controlli segmentati
-- Gestione tastiera (Backspace per cestino, F per contrassegno)
-- Tema Dark e Light sincronizzato`,
+ti giro i punti per la riunione di lunedì:
+- budget del prossimo trimestre
+- ferie di fine anno
+- avvio del nuovo cliente
+
+Se vuoi aggiungere qualcosa, scrivimi entro venerdì.
+
+Grazie,
+Sara`,
     date: '2026-12-10T16:08:00',
     unread: false,
     flagged: false,
@@ -112,15 +115,15 @@ Modifiche incluse:
     accountId: 'acc-google',
     mailbox: 'inbox',
     fromName: 'Elena Rossi',
-    fromEmail: 'elena.rossi@archivio.org',
-    to: ['loris@icloud.com'],
+    fromEmail: 'elena.rossi@studio.example.com',
+    to: ['alex.conti@studio.example.com'],
     subject: 'Conferma riunione di venerdì',
-    preview: 'Ciao! Ti confermo l’appuntamento di venerdì alle 10:30 per rivedere la demo completa del client email.',
-    body: `Ciao Loris,
+    preview: 'Ti confermo l’appuntamento di venerdì alle 10:30 in sala grande.',
+    body: `Ciao Alex,
 
-Ti confermo l'appuntamento di venerdì alle 10:30 per rivedere la demo completa del client email su Linux.
+ti confermo l'appuntamento di venerdì alle 10:30 in sala grande.
 
-Fammi sapere se ti serve altro prima dell'incontro.
+Porta per favore i numeri aggiornati del progetto.
 
 Un saluto,
 Elena`,
@@ -132,17 +135,16 @@ Elena`,
   {
     id: 'msg-5',
     mailbox: 'sent',
-    fromName: 'Loris',
-    fromEmail: 'loris@icloud.com',
-    to: ['marco.bellini@studioforma.it'],
-    subject: 'Estrazione asset Mail.app completata',
-    preview: 'Ho estratto tutte le 75 icone PNG dalle .icns e i 109 vettori SVG da Assets.car.',
+    fromName: 'Alex',
+    fromEmail: 'alex.conti@example.com',
+    to: ['marco.bellini@example.com'],
+    subject: 'Per giovedì ci sono',
+    preview: 'Confermo, ci sono. Provo a sentire Davide per la porta.',
     body: `Ciao Marco,
 
-Ho estratto tutte le 75 icone PNG dalle .icns e i 109 vettori SVG da Assets.car.
-Ora sto assemblando la finestra principale in Electron con React.
+confermo, giovedì ci sono. Provo a sentire Davide per la porta.
 
-Loris`,
+Alex`,
     date: '2026-12-09T14:20:00',
     unread: false,
     flagged: false,
@@ -150,17 +152,15 @@ Loris`,
   {
     id: 'msg-6',
     mailbox: 'drafts',
-    fromName: 'Loris',
-    fromEmail: 'loris@icloud.com',
-    to: ['team@progetto.it'],
-    subject: 'Roadmap v1.0 Mail per Linux',
-    preview: 'Bozza: 1. Supporto IMAP/SMTP con OAuth2 2. Ricerca full-text 3. Anteprima allegati QuickLook...',
+    fromName: 'Alex',
+    fromEmail: 'alex.conti@example.com',
+    to: ['giulia.ferri@example.com'],
+    subject: 'Cena di compleanno',
+    preview: 'Bozza: sabato 27 da me, porto io la torta. Chi pensa alle bevande?',
     body: `Ciao a tutti,
 
-Ecco i prossimi step per la v1.0:
-1. Supporto IMAP/SMTP con OAuth2
-2. Ricerca full-text locale
-3. Anteprima allegati`,
+sabato 27 cena da me per il compleanno. Alla torta penso io.
+Chi si occupa delle bevande?`,
     date: '2026-12-08T11:05:00',
     unread: false,
     flagged: false,

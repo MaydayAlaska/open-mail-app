@@ -70,6 +70,17 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         />
       </div>
       <div className="settings-row">
+        <span className="settings-label">Versione interfaccia:</span>
+        <MacSelect
+          value={settings.uiStyle}
+          onChange={(v) => update('uiStyle', v as '12.7' | '27.2')}
+          options={[
+            { value: '12.7', label: 'macOS 12.7 (Monterey)' },
+            { value: '27.2', label: 'macOS 27.2 (vetro)' },
+          ]}
+        />
+      </div>
+      <div className="settings-row">
         <span className="settings-label">Stile pulsanti finestra:</span>
         <MacSelect
           value={settings.windowControlsStyle}

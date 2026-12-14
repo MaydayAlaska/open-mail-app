@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   linkPreviews: true,
   pdfExpanded: false,
   theme: 'system',
+  uiStyle: '12.7',
   windowControlsStyle: 'apple',
   iconPack: 'lucide',
   customIcons: {},

@@ -30,6 +30,7 @@ import {
   SendJob,
   sendMail,
 } from './utils/mailBackend';
+import { useUiStyle } from './hooks/useUiStyle';
 import { useOutbox } from './hooks/useOutbox';
 import { useDesktop, useShortcuts } from './hooks/useDesktop';
 import { ThreadMessage } from './components/ThreadMessage';
@@ -91,6 +92,7 @@ function MailApp({ initial }: { initial: Profile }) {
   usePersistedProfile({ accounts, settings, onboardingCompleted }, 400, !demoMode);
 
   const theme = useTheme(settings.theme);
+  useUiStyle(settings.uiStyle);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [contextMenu, setContextMenu] = useState<{
     x: number;

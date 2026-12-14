@@ -689,11 +689,13 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             </button>
             {openPopover === 'contacts' && (
               <div className="mac-select-menu" style={{ right: 0, minWidth: 210 }}>
-                {[
-                  { name: 'Marco Bellini', email: 'marco.bellini@studioforma.it' },
-                  { name: 'Elena Rossi', email: 'elena.rossi@archivio.org' },
-                  { name: 'Apple Developer', email: 'developer@insideapple.apple.com' },
-                ].map((c) => (
+                {contacts.length === 0 && (
+                  <button type="button" className="mac-select-option" disabled>
+                    <span className="mac-select-check" />
+                    Nessun contatto
+                  </button>
+                )}
+                {contacts.slice(0, 12).map((c) => (
                   <button
                     key={c.email}
                     type="button"
