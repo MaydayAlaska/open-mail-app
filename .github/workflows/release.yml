@@ -1,18 +1,20 @@
 name: Release Open Mail App
 
-# Tags: vX.Y.Zb is a beta, tagged on staging; vX.Y.Z is stable, tagged on main.
-# Publishing the draft removes the betas it replaces (release-cleanup.yml).
+# Tags: `beta` is the only beta tag, moved along staging; vX.Y.Z is stable, tagged on main.
+# The version of a beta (X.Y.Zb) is the one in package.json and goes in the release title.
+# Publish with scripts/publish-release.sh; publishing removes what it replaces (release-cleanup.yml).
 
 on:
   push:
     tags:
       - 'v*'
+      - 'beta'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v0.0.1b)'
+        description: 'Release tag: beta, or vX.Y.Z'
         required: true
-        default: 'v0.0.1b'
+        default: 'beta'
 
 permissions:
   contents: read
@@ -29,6 +31,7 @@ jobs:
       contents: write
     outputs:
       release_id: ${{ steps.release.outputs.id }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - name: Create draft release
         id: release
@@ -36,24 +39,31 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+b?$ ]]; then
-            echo "Invalid tag: $TAG (expected vX.Y.Zb for a beta, vX.Y.Z for stable)" >&2
+          if [[ "$TAG" != beta && ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid tag: $TAG (expected beta, or vX.Y.Z for stable)" >&2
             exit 1
           fi
           # The release is built from the tag, so the tag must already exist.
           gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent || { echo "Tag $TAG does not exist" >&2; exit 1; }
           # Betas come from staging, stable releases from main: the tagged commit must be on that branch.
           branch=main
-          [[ "$TAG" == *b ]] && branch=staging
+          [[ "$TAG" == beta ]] && branch=staging
           position=$(gh api "repos/$GITHUB_REPOSITORY/compare/$branch...$TAG" --jq .status)
           if [[ "$position" != identical && "$position" != behind ]]; then
-            echo "Tag $TAG is not on $branch: betas are tagged on staging, stable releases on main." >&2
+            echo "Tag $TAG is not on $branch: beta lives on staging, stable releases on main." >&2
             exit 1
           fi
+          version="$TAG"
+          if [[ "$TAG" == beta ]]; then
+            version="v$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$TAG" \
+              -H "Accept: application/vnd.github.raw+json" | jq -r .version | sed 's/-b$/b/')"
+            [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+b$ ]] || { echo "package.json is not a beta version: $version" >&2; exit 1; }
+          fi
           # Never touch a release that people can already download.
+          # The beta tag is reused: the published beta stays until the new draft is published.
           published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
             --jq '.[] | select((.draft | not) and .tag_name == env.TAG) | .id')
-          if [[ -n "$published" ]]; then
+          if [[ "$TAG" != beta && -n "$published" ]]; then
             echo "A release for $TAG is already published: use a new tag." >&2
             exit 1
           fi
@@ -62,21 +72,23 @@ jobs:
             --jq '.[] | select(.draft and .tag_name == env.TAG) | .id' | head -n 1)
           if [[ -z "$id" ]]; then
             prerelease=false
-            [[ "$TAG" == *b ]] && prerelease=true
+            [[ "$TAG" == beta ]] && prerelease=true
             id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
               -f tag_name="$TAG" \
-              -f name="Open Mail App $TAG" \
+              -f name="Open Mail App $version" \
               -f body="Multi-architecture release for macOS, Windows, and Linux (x86_64 & ARM64)." \
               -F draft=true \
               -F prerelease="$prerelease" \
               --jq .id)
           else
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="Open Mail App $version" --silent
             # Start clean: files from an earlier build must not end up in this release.
             for asset in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets" --jq '.[].id'); do
               gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset"
             done
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build-tauri:
     needs: create-release
@@ -155,10 +167,11 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           PLATFORM: ${{ matrix.platform }}
+          VERSION: ${{ needs.create-release.outputs.version }}
         run: |
           BIN_PATH="src-tauri/target/$TARGET/release/mail-linux"
           mkdir -p dist-artifacts
-          tar -czf "dist-artifacts/open-mail-app-${TAG}-${PLATFORM}.tar.gz" -C "$(dirname "$BIN_PATH")" mail-linux
+          tar -czf "dist-artifacts/open-mail-app-${VERSION}-${PLATFORM}.tar.gz" -C "$(dirname "$BIN_PATH")" mail-linux
 
           flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.gnome.Platform//50 org.gnome.Sdk//50
@@ -166,7 +179,7 @@ jobs:
           cp src-tauri/icons/128x128@2x.png flatpak/com.loris.OpenMailApp.png
           cd flatpak
           flatpak-builder --user --force-clean --repo=repo build-dir com.loris.OpenMailApp.yml
-          flatpak build-bundle repo "../dist-artifacts/open-mail-app-${TAG}-${PLATFORM}.flatpak" com.loris.OpenMailApp
+          flatpak build-bundle repo "../dist-artifacts/open-mail-app-${VERSION}-${PLATFORM}.flatpak" com.loris.OpenMailApp
 
       # Upload by release ID: uploading by tag could reach a different release.
       - name: Upload Linux tar.gz and Flatpak to the draft

@@ -1,5 +1,7 @@
 export interface GithubRelease {
   tag_name: string;
+  /** Titolo, es. "Open Mail App v0.0.8b": per le beta è lì che sta la versione. */
+  name?: string;
   prerelease: boolean;
   draft?: boolean;
   html_url: string;
@@ -33,7 +35,9 @@ export function findUpdate(
   if (!bestVersion) return null;
 
   for (const release of releases) {
-    const version = parseVersion(release.tag_name);
+    // Le beta stanno tutte sotto il tag `beta`.
+    const tag = release.tag_name === 'beta' ? release.name?.split(' ').pop() ?? '' : release.tag_name;
+    const version = parseVersion(tag);
     if (!version || release.draft) continue;
     if (!includeBeta && (release.prerelease || version[3] === 0)) continue;
     if (!release.html_url.startsWith(RELEASE_URL_PREFIX)) continue;

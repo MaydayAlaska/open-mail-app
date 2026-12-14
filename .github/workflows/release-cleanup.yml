@@ -1,9 +1,9 @@
 name: Remove replaced betas
 
-# Only one beta is kept. Publishing a release removes, with their tags:
-#  - for a beta vX.Y.Zb: every older beta;
-#  - for a stable vX.Y.Z: every beta up to and including X.Y.Z.
-# It runs on publish, so the old beta stays downloadable until the new one is out.
+# Only one beta is kept, under the `beta` tag. Publishing a release removes:
+#  - for a beta: every other beta release, and the old vX.Y.Zb tags;
+#  - for a stable vX.Y.Z: the betas up to and including X.Y.Z, with their tags.
+# It runs on publish.
 
 on:
   release:
@@ -30,36 +30,42 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pattern='^v([0-9]+\.[0-9]+\.[0-9]+)(b?)$'
-          [[ "$TAG" =~ $pattern ]] || { echo "Tag $TAG is not a version: nothing to do"; exit 0; }
-          version=${BASH_REMATCH[1]}
-          beta=${BASH_REMATCH[2]}
+          stable='^v([0-9]+\.[0-9]+\.[0-9]+)$'
+          old_beta='^v([0-9]+\.[0-9]+\.[0-9]+)b$'
+          version=""
+          if [[ "$TAG" =~ $stable ]]; then
+            version=${BASH_REMATCH[1]}
+          elif [[ "$TAG" != beta ]]; then
+            echo "Tag $TAG is not a release tag: nothing to do"; exit 0
+          fi
 
-          # True when the given tag is a beta replaced by the one just published.
+          # True when a beta of the given version (vX.Y.Zb) is replaced by what was just published.
           replaced() {
-            [[ "$1" != "$TAG" && "$1" =~ $pattern && -n "${BASH_REMATCH[2]}" ]] || return 1
-            local other=${BASH_REMATCH[1]}
-            if [[ "$other" == "$version" ]]; then
-              [[ -z "$beta" ]]
-            else
-              [[ "$(printf '%s\n' "$other" "$version" | sort -V | head -n 1)" == "$other" ]]
-            fi
+            [[ "$1" =~ $old_beta ]] || return 1
+            [[ -z "$version" ]] && return 0
+            [[ "$(printf '%s\n' "${BASH_REMATCH[1]}" "$version" | sort -V | head -n 1)" == "${BASH_REMATCH[1]}" ]]
           }
 
-          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | "\(.id) \(.tag_name)"')
-          while read -r id tag; do
+          keep_beta_tag=true
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | "\(.id) \(.tag_name) \(.name // "" | split(" ") | last)"')
+          while read -r id tag name; do
             [[ -n "$id" && "$id" != "$RELEASE_ID" ]] || continue
+            # A beta carries its version in the title, not in the tag.
+            of="$tag"
+            [[ "$tag" == beta ]] && of="$name"
             # The second test catches a leftover draft of the tag just published.
-            if replaced "$tag" || [[ "$tag" == "$TAG" ]]; then
-              echo "Deleting release $tag ($id)"
+            if replaced "$of" || [[ "$tag" == "$TAG" ]]; then
+              echo "Deleting release $of ($id)"
               gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+              [[ "$tag" == beta && "$TAG" != beta ]] && keep_beta_tag=false
             fi
           done <<< "$releases"
 
-          refs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref')
+          refs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/" --jq '.[].ref')
           while read -r ref; do
             tag=${ref#refs/tags/}
-            if replaced "$tag"; then
+            if replaced "$tag" || [[ "$tag" == beta && "$keep_beta_tag" == false ]]; then
               echo "Deleting tag $tag"
               gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/$ref"
             fi

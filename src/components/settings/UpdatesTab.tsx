@@ -33,7 +33,7 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange }) =>
       } else {
         setOtaStatus({
           state: 'available',
-          message: `Nuova versione disponibile: ${latest.tag_name}`,
+          message: `Nuova versione disponibile: ${latest.name?.split(' ').pop() ?? latest.tag_name}`,
           url: latest.html_url,
         });
       }

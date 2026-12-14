@@ -45,7 +45,8 @@ icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
 ## Rami e release
 
 - Si lavora su `staging`. Su `main` arriva solo ciò che è pronto per una release stable.
-- Beta: tag `vX.Y.Zb` su `staging`. Stable: tag `vX.Y.Z` su `main`.
+- Beta: un solo tag `beta`, spostato su `staging` (`git tag -f beta && git push -f origin beta`); la versione `X.Y.Zb` sta nei file e nel titolo. Stable: tag `vX.Y.Z` su `main`. Niente altri tag.
+- Le bozze si pubblicano con `scripts/publish-release.sh`.
 - Non creare tag e non pubblicare release senza che venga chiesto.
 
 ## Prima di dire che è finito
