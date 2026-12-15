@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pubblica la bozza di una release: `scripts/publish-release.sh beta` oppure `... v1.0.0`.
+# Pubblica la bozza di una release (lo fa il workflow; a mano solo se serve): `scripts/publish-release.sh beta` oppure `... v1.0.0`.
 set -euo pipefail
 export TAG="${1:?uso: $0 beta|vX.Y.Z}"
 repo=MaydayAlaska/open-mail-app

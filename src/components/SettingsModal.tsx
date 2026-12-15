@@ -102,6 +102,9 @@ export interface MailSettings {
   menuBar: 'hover' | 'system';
   iconPack: IconPack;
   customIcons: Partial<Record<MailboxId, string>>;
+  /** Pacchetti in uso, fra quelli in archivio (`utils/packageStore`). */
+  customIconPackId?: string;
+  customFontId?: string;
   customFontName?: string;
   includeBetaUpdates: boolean;
   pdfCollapsed: boolean;
@@ -112,7 +115,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.12b';
+export const APP_VERSION = '0.0.13b';
 
 export type PrefTab =
   | 'generali'

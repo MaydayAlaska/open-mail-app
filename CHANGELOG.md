@@ -3,6 +3,15 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.13b
+
+### Aggiornamenti
+- Una barra di avanzamento mostra lo scaricamento della nuova versione.
+
+### Pacchetti personalizzati
+- I pacchetti di icone e i font caricati restano in elenco: si sceglie quale usare o si eliminano.
+- Il font scelto resta applicato anche dopo il riavvio. Un font caricato con una versione precedente va caricato di nuovo.
+
 ## 0.0.12b
 
 ### Impostazioni

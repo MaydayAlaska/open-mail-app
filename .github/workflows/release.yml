@@ -2,7 +2,8 @@ name: Release Open Mail App
 
 # Tags: `beta` is the only beta tag, moved along staging; vX.Y.Z is stable, tagged on main.
 # The version of a beta (X.Y.Zb) is the one in package.json and goes in the release title.
-# Publish with scripts/publish-release.sh; publishing removes what it replaces (release-cleanup.yml).
+# A complete build is published by itself; publishing removes what it replaces (release-cleanup.yml).
+# If a platform fails the release stays a draft and the previous one stays online.
 
 on:
   push:
@@ -246,7 +247,6 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      # The release stays a draft: check the assets, then publish it by hand.
       - name: Attach SHA256SUMS
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -276,3 +276,30 @@ jobs:
           subject-path: |
             assets/*
             SHA256SUMS
+
+  # Only a complete build: a failed or skipped job above skips this one.
+  publish:
+    needs: [create-release, build-tauri, checksums]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ format('refs/tags/{0}', env.TAG) }}
+          persist-credentials: false
+
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/publish-release.sh "$TAG"
+
+  # A release published with GITHUB_TOKEN does not trigger other workflows: call the cleanup here.
+  cleanup:
+    needs: [create-release, publish]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-cleanup.yml
+    with:
+      tag: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      release_id: ${{ needs.create-release.outputs.release_id }}

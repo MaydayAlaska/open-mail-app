@@ -15,6 +15,8 @@ export type UpdatePhase =
 export interface Updater {
   phase: UpdatePhase;
   message: string;
+  /** Avanzamento dello scaricamento, da 0 a 100. */
+  percent: number;
   release: GithubRelease | null;
   /** Falso per deb, rpm, Flatpak e tar.gz: si può solo aprire la pagina della release. */
   canInstall: boolean;
@@ -39,6 +41,7 @@ interface Options {
 export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Options): Updater {
   const [phase, setPhase] = useState<UpdatePhase>('idle');
   const [message, setMessage] = useState('');
+  const [percent, setPercent] = useState(0);
   const [release, setRelease] = useState<GithubRelease | null>(null);
   const [canInstall, setCanInstall] = useState(false);
   const [notify, setNotify] = useState(false);
@@ -97,8 +100,12 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
     locked.current = true;
     setPhase('downloading');
     setMessage('Scaricamento…');
+    setPercent(0);
     try {
-      await installUpdate(release.id, (percent) => setMessage(`Scaricamento… ${percent}%`));
+      await installUpdate(release.id, (done) => {
+        setPercent(done);
+        setMessage(`Scaricamento… ${done}%`);
+      });
       setPhase('installed');
       setMessage('Aggiornamento pronto. Riavvia Mail per usarlo.');
       setNotify(true);
@@ -123,6 +130,7 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
   return {
     phase,
     message,
+    percent,
     release,
     canInstall,
     notify,

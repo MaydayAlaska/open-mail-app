@@ -2,6 +2,9 @@ import React, { useRef, useState } from 'react';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { parseFontPackage } from '../../utils/packageLoader';
+import { savePackage } from '../../utils/packageStore';
+import { dropFont, selectFontPackage, withoutPackage } from '../../utils/packageSelection';
+import { PackageList } from './PackageList';
 
 interface TabProps {
   settings: MailSettings;
@@ -75,6 +78,7 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
 
 export const FontsTab: React.FC<TabProps> = ({ settings, onChange }) => {
   const [fontMessage, setFontMessage] = useState('');
+  const [revision, setRevision] = useState(0);
   const fontInputRef = useRef<HTMLInputElement>(null);
 
   const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) =>
@@ -85,14 +89,11 @@ export const FontsTab: React.FC<TabProps> = ({ settings, onChange }) => {
     if (!file) return;
     try {
       const { displayName, fontFamily, buffer } = await parseFontPackage(file);
-      const face = new FontFace(fontFamily, buffer);
-      await face.load();
-      document.fonts.add(face);
-      document.documentElement.style.setProperty(
-        '--font-sans',
-        `'${fontFamily}', 'SF Pro Text', 'Inter Variable', sans-serif`
-      );
-      onChange({ ...settings, customFontName: displayName, messageFont: displayName });
+      // Si controlla che il file sia un font valido prima di archiviarlo.
+      await new FontFace(fontFamily, buffer).load();
+      const pkg = await savePackage({ kind: 'font', name: displayName, data: buffer });
+      onChange(selectFontPackage(settings, pkg));
+      setRevision((r) => r + 1);
       setFontMessage(`Font “${displayName}” applicato.`);
     } catch (err) {
       setFontMessage(err instanceof Error ? err.message : 'Errore nel caricamento del font.');
@@ -140,13 +141,8 @@ export const FontsTab: React.FC<TabProps> = ({ settings, onChange }) => {
               type="button"
               className="mac-btn"
               onClick={() => {
-                document.documentElement.style.removeProperty('--font-sans');
                 setFontMessage('');
-                onChange({
-                  ...settings,
-                  customFontName: undefined,
-                  messageFont: 'SF Pro / Inter',
-                });
+                onChange(dropFont(settings));
               }}
             >
               Ripristina
@@ -154,6 +150,16 @@ export const FontsTab: React.FC<TabProps> = ({ settings, onChange }) => {
           )}
         </div>
       </div>
+      <PackageList
+        kind="font"
+        selectedId={settings.customFontId}
+        revision={revision}
+        onSelect={(pkg) => onChange(selectFontPackage(settings, pkg))}
+        onDeleted={(pkg) => {
+          setFontMessage('');
+          onChange(withoutPackage(settings, pkg));
+        }}
+      />
       {fontMessage && (
         <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{fontMessage}</div>
       )}

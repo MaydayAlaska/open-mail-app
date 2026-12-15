@@ -2,6 +2,9 @@ import React, { useRef, useState } from 'react';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { parseIconPackZip } from '../../utils/packageLoader';
+import { savePackage } from '../../utils/packageStore';
+import { selectIconPackage, withoutPackage } from '../../utils/packageSelection';
+import { PackageList } from './PackageList';
 
 interface GeneralTabProps {
   settings: MailSettings;
@@ -12,6 +15,7 @@ interface GeneralTabProps {
 export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onResetData }) => {
   const [confirmReset, setConfirmReset] = useState(false);
   const [packMessage, setPackMessage] = useState('');
+  const [revision, setRevision] = useState(0);
   const iconInputRef = useRef<HTMLInputElement>(null);
 
   const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) =>
@@ -22,7 +26,9 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
     if (!file) return;
     try {
       const { name, icons } = await parseIconPackZip(file);
-      onChange({ ...settings, iconPack: 'custom', customIcons: icons });
+      const pkg = await savePackage({ kind: 'icons', name, icons });
+      onChange(selectIconPackage(settings, pkg));
+      setRevision((r) => r + 1);
       setPackMessage(`Pacchetto “${name}” caricato (${Object.keys(icons).length}/9 icone).`);
     } catch (err) {
       setPackMessage(
@@ -125,7 +131,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
       </div>
       <div className="settings-row">
         <span className="settings-label">
-          Icone personalizzate ({Object.keys(settings.customIcons).length} caricate):
+          Pacchetti icone:
         </span>
         <div style={{ display: 'flex', gap: 6 }}>
           <input
@@ -144,6 +150,16 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
           </button>
         </div>
       </div>
+      <PackageList
+        kind="icons"
+        selectedId={settings.iconPack === 'custom' ? settings.customIconPackId : undefined}
+        revision={revision}
+        onSelect={(pkg) => onChange(selectIconPackage(settings, pkg))}
+        onDeleted={(pkg) => {
+          setPackMessage('');
+          onChange(withoutPackage(settings, pkg));
+        }}
+      />
       {packMessage && (
         <div className="settings-note in-col">{packMessage}</div>
       )}

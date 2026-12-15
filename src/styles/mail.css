@@ -783,6 +783,12 @@ body,
 .settings-body .gap-above { margin-top: 14px; }
 .settings-body .settings-heading { margin-left: 18px; }
 .settings-note { color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
+.package-list { width: 312px; max-height: 110px; overflow-y: auto; padding: 0; list-style: none; font-size: 13px; }
+.settings-body .package-list.in-col { margin-top: -4px; margin-bottom: 0; }
+.package-list li { display: flex; align-items: center; gap: 6px; min-height: 24px; }
+.package-list label { display: flex; flex: 1; min-width: 0; align-items: center; gap: 7px; }
+.package-list label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.package-list input { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); }
 .settings-body .settings-note.nested { margin: -6px 0 0 53px; }
 .settings-hit { background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 3px; }
 
@@ -811,6 +817,7 @@ body,
 .pane-font { --label: 215px; }
 .pane-font .settings-label { justify-self: start; }
 .pane-font .settings-check { margin-left: 0; }
+.pane-font .package-list.in-col { margin-left: calc(var(--label) + 9px); }
 
 .pane-firme { --label: 100px; }
 .pane-firme .signatures-3col { height: 330px; }
@@ -3048,3 +3055,5 @@ body,
   font-size: 12.5px;
   cursor: pointer;
 }
+
+.update-progress { flex: 1; min-width: 180px; height: 6px; accent-color: var(--accent); }

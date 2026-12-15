@@ -3,11 +3,19 @@ name: Remove replaced betas
 # Only one beta is kept, under the `beta` tag. Publishing a release removes:
 #  - for a beta: every other beta release, and the old vX.Y.Zb tags;
 #  - for a stable vX.Y.Z: the betas up to and including X.Y.Z, with their tags.
-# It runs on publish.
+# It runs on publish by hand, and is called by release.yml after it publishes.
 
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      release_id:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -25,8 +33,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Passed through the environment, never interpolated into the script.
-          TAG: ${{ github.event.release.tag_name }}
-          RELEASE_ID: ${{ github.event.release.id }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          RELEASE_ID: ${{ inputs.release_id || github.event.release.id }}
         shell: bash
         run: |
           set -euo pipefail

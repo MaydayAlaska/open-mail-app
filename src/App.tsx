@@ -5,6 +5,8 @@ import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoFile } from './data/demoMail';
 import { loadProfile, Profile } from './utils/storage';
+import { clearPackages } from './utils/packageStore';
+import { useCustomPackages } from './hooks/useCustomPackages';
 import { useMailSync } from './hooks/useMailSync';
 import {
   backendAvailable,
@@ -117,6 +119,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const theme = useTheme(settings.theme);
   useUiStyle(settings.uiStyle);
+  useCustomPackages(settings, setSettings);
   useEffect(() => {
     document.documentElement.setAttribute('data-dark-messages', settings.darkMessages ? 'on' : 'off');
   }, [settings.darkMessages]);
@@ -521,6 +524,7 @@ function MailApp({ initial }: { initial: Profile }) {
     setAccounts([]);
     setMessages([]);
     setSettings(DEFAULT_SETTINGS);
+    void clearPackages().catch((err) => console.error('Impossibile eliminare i pacchetti', err));
     setActiveAccountId(null);
     setActiveMailbox('inbox');
     setSelectedId(null);

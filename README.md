@@ -55,7 +55,7 @@ pnpm tauri build
 | Beta | `beta` (unico, si sposta) | `staging` |
 | Stable | `vX.Y.Z` | `main` |
 
-Si lavora su `staging`; quando una versione è pronta si porta su `main` e si crea il tag stable. La compilazione rifiuta un tag che non sta sul ramo giusto. La versione di una beta (`X.Y.Zb`) è nel titolo della release; la bozza si pubblica con `scripts/publish-release.sh`.
+Si lavora su `staging`; quando una versione è pronta si porta su `main` e si crea il tag stable. La compilazione rifiuta un tag che non sta sul ramo giusto. La versione di una beta (`X.Y.Zb`) è nel titolo della release; a compilazione riuscita la release si pubblica da sola (se una piattaforma fallisce resta in bozza).
 
 Per provare la compilazione di una sola piattaforma, senza tag né release:
 
@@ -88,6 +88,8 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 - **D — Dependency Inversion Principle (DIP)**: i componenti UI dipendono da interfacce TypeScript (`EmailMessage`, `MailboxItem`, `MailAccount`, `MailSettings`) e callback iniettate, restando disaccoppiati dal runtime Tauri e dal backend di posta.
 
 ## Regole per i Pacchetti Personalizzati (`.zip`)
+
+I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e colori*): da lì si sceglie quale usare o si eliminano. Ricaricarne uno con lo stesso nome lo sostituisce.
 
 ### Pacchetto Icone (`.zip`)
 - Formato richiesto: **`.zip`** (max **5 MB** per il pacchetto e **512 KB** per icona, formati supportati `.svg` e `.png`).
