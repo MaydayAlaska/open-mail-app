@@ -716,6 +716,11 @@ pub fn run() {
             // Se il file è illeggibile si lavora in memoria: la posta si riscarica.
             let mut warning = None;
             let store = match Store::open(&path, crypt::Vault::from_keyring) {
+                // Senza chiave nel portachiavi non si scrive posta in chiaro su disco.
+                Ok(s) if s.is_persistent() && !s.is_encrypted() => {
+                    warning = Some("Il portachiavi di sistema non è disponibile: per non salvare posta e rubrica senza cifratura, per ora si lavora in memoria. Attivalo e riavvia Mail.".into());
+                    Store::in_memory()?
+                }
                 Ok(s) => s,
                 Err(e) => {
                     eprintln!("{e}");
@@ -723,9 +728,6 @@ pub fn run() {
                     Store::in_memory()?
                 }
             };
-            if store.is_persistent() && !store.is_encrypted() {
-                warning = Some("Il portachiavi di sistema non è disponibile: la posta e la rubrica vengono salvate su questo computer senza cifratura. Attivalo e riavvia Mail.".into());
-            }
             app.manage(MailState {
                 store,
                 locks: Mutex::default(),

@@ -50,6 +50,9 @@ export function migrate(raw: unknown): Profile {
 /** Se l'archivio non si legge, non va riscritto: cancellerebbe ciò che contiene. */
 let archiveReadable = true;
 
+/** Il profilo su disco ha ancora dati riservati in chiaro (versioni precedenti): non si cancellano. */
+let legacyPrivate = false;
+
 const inTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export async function loadProfile(): Promise<Profile> {
@@ -65,8 +68,9 @@ export async function loadProfile(): Promise<Profile> {
         archiveReadable = false;
         console.error('Impossibile leggere l’archivio', err);
       }
+      legacyPrivate = hasPrivate(stored);
       // I profili delle versioni precedenti si spostano subito, senza aspettare una modifica.
-      if (hasPrivate(stored)) await saveProfile(profile);
+      if (legacyPrivate) await saveProfile(profile);
       return profile;
     }
     const text = localStorage.getItem(LS_KEY);
@@ -81,11 +85,12 @@ export async function saveProfile(profile: Profile): Promise<void> {
   try {
     if (inTauri()) {
       const { invoke } = await import('@tauri-apps/api/core');
-      // Senza un archivio su disco (si lavora in memoria) restano nel profilo, per non perderli.
       const archived =
         archiveReadable &&
         (await invoke<boolean>('private_save', { json: JSON.stringify(privatePart(profile.settings)) }));
-      const settings = archived ? publicPart(profile.settings) : profile.settings;
+      // Senza un archivio cifrato su disco (si lavora in memoria) i dati riservati restano solo in
+      // memoria: non vanno in chiaro nel profilo. Fa eccezione ciò che il profilo già conteneva.
+      const settings = archived ? (legacyPrivate = false, publicPart(profile.settings)) : legacyPrivate ? profile.settings : publicPart(profile.settings);
       await invoke('profile_save', { profile: { ...profile, settings } });
     } else {
       localStorage.setItem(LS_KEY, JSON.stringify(profile));

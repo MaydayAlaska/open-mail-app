@@ -258,7 +258,8 @@ jobs:
           mkdir assets
           gh api --paginate "$release/assets" --jq '.[] | "\(.id) \(.name)"' > list.txt
           while read -r id name; do
-            if [[ "$name" == SHA256SUMS ]]; then
+            # Checksums and signatures of an earlier run are made again below.
+            if [[ "$name" == SHA256SUMS || "$name" == *.sig ]]; then
               gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
             else
               gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" \
@@ -268,6 +269,33 @@ jobs:
           (cd assets && sha256sum -- *) > SHA256SUMS
           gh api --method POST "https://uploads.github.com/$release/assets?name=SHA256SUMS" \
             -H "Content-Type: text/plain" --input SHA256SUMS --silent
+
+      # The app installs an update only if this signature checks out against the public key built
+      # into it (UPDATE_PUBLIC_KEY in src-tauri/src/updater.rs). The private key is a repository
+      # secret: without it the release must not be published, so this step fails when it is missing.
+      - name: Sign the release files
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        shell: bash
+        run: |
+          [[ -n "$UPDATE_SIGNING_KEY" ]] || { echo "Secret UPDATE_SIGNING_KEY is missing" >&2; exit 1; }
+          release="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          [[ "$(gh api "$release" --jq .draft)" == true ]] || { echo "Release is not a draft" >&2; exit 1; }
+          key="$RUNNER_TEMP/update-signing.pem"
+          (umask 077; printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key")
+          trap 'rm -f "$key"' EXIT
+          mkdir signatures
+          for file in assets/*; do
+            name=$(basename "$file")
+            # The signed text is the one the app rebuilds: purpose, file name and SHA-256.
+            printf 'open-mail-app-update:v1\n%s\n%s\n' "$name" "$(sha256sum "$file" | cut -d' ' -f1)" > message
+            openssl pkeyutl -sign -inkey "$key" -rawin -in message -out "signatures/$name.sig"
+            [[ "$(stat -c %s "signatures/$name.sig")" == 64 ]]
+            gh api --method POST "https://uploads.github.com/$release/assets?name=$name.sig" \
+              -H "Content-Type: application/octet-stream" --input "signatures/$name.sig" --silent
+          done
 
       # Signed proof that each file was built by this workflow from this repository.
       - name: Attest the release files

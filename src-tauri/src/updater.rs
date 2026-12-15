@@ -15,13 +15,32 @@ use crate::external;
 const RELEASES_API: &str = "https://api.github.com/repos/MaydayAlaska/open-mail-app/releases";
 const DOWNLOADS: &str = "https://github.com/MaydayAlaska/open-mail-app/releases/download/";
 
+/// Chiave pubblica Ed25519 con cui si firmano le release. La chiave privata sta solo nel segreto
+/// `UPDATE_SIGNING_KEY` del workflow di release: chi controlla soltanto GitHub non può firmare.
+const UPDATE_PUBLIC_KEY: [u8; 32] = [
+    0xac, 0x95, 0x89, 0xa9, 0x1d, 0x65, 0x98, 0xcc, 0x28, 0x17, 0xe8, 0x3f, 0xc3, 0x9a, 0x8f, 0x9c, 0x52, 0xac, 0x5a, 0xd2, 0xe2, 0xb4, 0xbb, 0x99, 0x68, 0x12, 0x45, 0xe3, 0x67, 0x04, 0x8f, 0xce,
+];
+/// Lunghezza di una firma Ed25519.
+const SIGNATURE_LEN: usize = 64;
+
+/// Il testo che si firma: nome e impronta del file, con un prefisso che lo lega a questo uso.
+fn signed_message(name: &str, sha256_hex: &str) -> Vec<u8> {
+    format!("open-mail-app-update:v1\n{name}\n{}\n", sha256_hex.to_ascii_lowercase()).into_bytes()
+}
+
+fn verify_signature(public_key: &[u8], name: &str, sha256_hex: &str, signature: &[u8]) -> bool {
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, public_key)
+        .verify(&signed_message(name, sha256_hex), signature)
+        .is_ok()
+}
+
 #[derive(Deserialize)]
 struct Release {
     draft: bool,
     assets: Vec<Asset>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct Asset {
     name: String,
     size: u64,
@@ -123,7 +142,7 @@ struct Progress {
     percent: u64,
 }
 
-async fn find_asset(client: &reqwest::Client, release_id: u64, suffix: &str) -> Result<Asset, String> {
+async fn find_asset(client: &reqwest::Client, release_id: u64, suffix: &str) -> Result<(Asset, Asset), String> {
     let release: Release = client
         .get(format!("{RELEASES_API}/{release_id}"))
         .send()
@@ -133,12 +152,43 @@ async fn find_asset(client: &reqwest::Client, release_id: u64, suffix: &str) -> 
         .json()
         .await
         .map_err(|e| format!("Risposta di GitHub non valida: {e}"))?;
-    release
+    if release.draft {
+        return Err("La nuova versione non ha un file per questo computer.".into());
+    }
+    let official = |a: &&Asset| a.browser_download_url.starts_with(DOWNLOADS);
+    let file = release
         .assets
-        .into_iter()
-        .filter(|_| !release.draft)
-        .find(|a| a.name.ends_with(suffix) && a.browser_download_url.starts_with(DOWNLOADS))
-        .ok_or_else(|| "La nuova versione non ha un file per questo computer.".into())
+        .iter()
+        .filter(official)
+        .find(|a| a.name.ends_with(suffix))
+        .ok_or("La nuova versione non ha un file per questo computer.")?;
+    let signature = release
+        .assets
+        .iter()
+        .filter(official)
+        .find(|a| a.name == format!("{}.sig", file.name))
+        .ok_or("La nuova versione non è firmata: installazione annullata.")?;
+    Ok((file.clone(), signature.clone()))
+}
+
+/// La firma di un file: poche decine di byte, scaricati da un indirizzo della release.
+async fn fetch_signature(client: &reqwest::Client, asset: &Asset) -> Result<Vec<u8>, String> {
+    if asset.size != SIGNATURE_LEN as u64 {
+        return Err("La firma della nuova versione non è valida: installazione annullata.".into());
+    }
+    let bytes = client
+        .get(&asset.browser_download_url)
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| format!("Scaricamento della firma non riuscito: {e}"))?
+        .bytes()
+        .await
+        .map_err(|e| format!("Scaricamento della firma non riuscito: {e}"))?;
+    if bytes.len() != SIGNATURE_LEN {
+        return Err("La firma della nuova versione non è valida: installazione annullata.".into());
+    }
+    Ok(bytes.to_vec())
 }
 
 async fn download(
@@ -146,7 +196,7 @@ async fn download(
     asset: &Asset,
     to: &Path,
     progress: impl Fn(u64),
-) -> Result<(), String> {
+) -> Result<String, String> {
     let expected = asset
         .digest
         .as_deref()
@@ -176,10 +226,12 @@ async fn download(
         }
     }
     file.sync_all().map_err(write_error)?;
-    if !matches_digest(hash.finish().as_ref(), expected) {
+    let hash = hash.finish();
+    if !matches_digest(hash.as_ref(), expected) {
         return Err("Il file scaricato è danneggiato: l’impronta non corrisponde.".into());
     }
-    Ok(())
+    // L'impronta calcolata qui, non quella dichiarata da GitHub, è ciò che la firma deve coprire.
+    Ok(hash.as_ref().iter().map(|b| format!("{b:02x}")).collect())
 }
 
 fn matches_digest(hash: &[u8], expected: &str) -> bool {
@@ -273,14 +325,19 @@ pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), Strin
         .https_only(true)
         .build()
         .map_err(|e| e.to_string())?;
-    let asset = find_asset(&client, release_id, target.suffix()).await?;
+    let (asset, signature) = find_asset(&client, release_id, target.suffix()).await?;
+    let signature = fetch_signature(&client, &signature).await?;
     let file = target.download_path();
     let progress = |percent| {
         let _ = app.emit("update-progress", Progress { percent });
     };
     let installed = match download(&client, &asset, &file, progress).await {
         Err(e) => Err(e),
-        Ok(()) => match &target {
+        // Prima di sostituire l'app: senza una firma valida il file scaricato non si usa.
+        Ok(hash) if !verify_signature(&UPDATE_PUBLIC_KEY, &asset.name, &hash, &signature) => {
+            Err("La firma della nuova versione non è valida: installazione annullata.".into())
+        }
+        Ok(_) => match &target {
             Target::AppImage(current) => replace_appimage(&file, current),
             Target::Tar(current) => replace_from_tar(&file, current),
             Target::Mac(bundle) => replace_bundle(&file, bundle),
@@ -377,6 +434,37 @@ mod tests {
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         assert!(current.exists());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn signature_covers_name_and_hash() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let pair = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let public = pair.public_key().as_ref();
+        let hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        let sig = pair.sign(&signed_message("Mail_amd64.AppImage", hash));
+        assert!(verify_signature(public, "Mail_amd64.AppImage", hash, sig.as_ref()));
+        assert!(verify_signature(public, "Mail_amd64.AppImage", &hash.to_uppercase(), sig.as_ref()));
+        // Altro nome, altra impronta, altra chiave o firma alterata: tutti rifiutati.
+        assert!(!verify_signature(public, "Mail_arm64.AppImage", hash, sig.as_ref()));
+        assert!(!verify_signature(public, "Mail_amd64.AppImage", &hash.replace('b', "c"), sig.as_ref()));
+        let other = Ed25519KeyPair::from_seed_unchecked(&[8; 32]).unwrap();
+        assert!(!verify_signature(other.public_key().as_ref(), "Mail_amd64.AppImage", hash, sig.as_ref()));
+        let mut bad = sig.as_ref().to_vec();
+        bad[0] ^= 1;
+        assert!(!verify_signature(public, "Mail_amd64.AppImage", hash, &bad));
+        assert!(!verify_signature(&UPDATE_PUBLIC_KEY, "Mail_amd64.AppImage", hash, sig.as_ref()));
+    }
+
+    /// Firma fatta con `openssl pkeyutl -sign -rawin` come nel workflow di release: la chiave
+    /// incorporata e il formato del testo firmato devono corrispondere a quelli della CI.
+    #[test]
+    fn signature_made_by_the_release_workflow_is_accepted() {
+        const SIGNATURE: &str = "160ec308f6ad514e27d2fbba9a4b3ffedc51ada92e2612f74a040ce2196c12800ee310d933481c2307cfbd528a7955a905eadf17ab5bd15f337277811b426e0e";
+        let sig: Vec<u8> = (0..SIGNATURE.len()).step_by(2).map(|i| u8::from_str_radix(&SIGNATURE[i..i + 2], 16).unwrap()).collect();
+        let hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(verify_signature(&UPDATE_PUBLIC_KEY, "Mail_amd64.AppImage", hash, &sig));
+        assert!(!verify_signature(&UPDATE_PUBLIC_KEY, "Mail_arm64.AppImage", hash, &sig));
     }
 
     #[test]
