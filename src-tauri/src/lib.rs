@@ -622,7 +622,7 @@ struct Content {
 #[tauri::command]
 async fn mail_content(state: State<'_, MailState>, account: AccountRef, id: String) -> Result<Content, String> {
     let message = state.store.message(&account.account_id, &id)?.ok_or("Messaggio non trovato.")?;
-    let html = message.html.as_deref().map(html::for_editing);
+    let html = message.html.as_deref().map(html::for_body);
     let attachments = if message.attachments.is_empty() {
         vec![]
     } else {

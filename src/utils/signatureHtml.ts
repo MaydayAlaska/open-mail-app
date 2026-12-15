@@ -50,10 +50,10 @@ export const checkSignatureSize = (html: string): string | null => {
   return null;
 };
 
-export const readImageAsDataUrl = (file: File): Promise<string> =>
+export const readImageAsDataUrl = (file: File, maxBytes = MAX_SIGNATURE_IMAGE_BYTES): Promise<string> =>
   new Promise((resolve, reject) => {
     if (!/^image\/(png|jpe?g|gif|webp)$/.test(file.type)) return reject(new Error('Formato non supportato.'));
-    if (file.size > MAX_SIGNATURE_IMAGE_BYTES) return reject(new Error('L\'immagine supera i 200 KB.'));
+    if (file.size > maxBytes) return reject(new Error(`L'immagine supera i ${Math.round(maxBytes / 1024 / 1024 * 10) / 10 >= 1 ? `${Math.round(maxBytes / 1024 / 1024)} MB` : `${Math.round(maxBytes / 1024)} KB`}.`));
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(reader.error);

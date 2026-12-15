@@ -861,11 +861,27 @@ fn compose(mail: &OutgoingMail, keep_bcc: bool, draft: bool) -> Result<Message, 
 const ATTACHMENT_LIMIT: usize = 25 * 1024 * 1024;
 
 fn content(mail: &OutgoingMail) -> Result<MultiPart, String> {
+    let plain = MultiPart::alternative().singlepart(SinglePart::plain(mail.body.clone()));
     let text = match mail.html.as_deref().filter(|h| !h.trim().is_empty()) {
-        Some(h) => MultiPart::alternative()
-            .singlepart(SinglePart::plain(mail.body.clone()))
-            .singlepart(SinglePart::html(html::for_editing(h))),
-        None => MultiPart::alternative().singlepart(SinglePart::plain(mail.body.clone())),
+        Some(h) => {
+            let (clean, images) = html::for_sending(h);
+            if images.is_empty() {
+                plain.singlepart(SinglePart::html(clean))
+            } else {
+                // Le immagini del testo viaggiano insieme all'HTML (multipart/related) e lo
+                // richiamano con `cid:`: così le mostrano tutti i programmi di posta.
+                if images.iter().map(|i| i.data.len()).sum::<usize>() > ATTACHMENT_LIMIT {
+                    return Err("Le immagini nel testo superano i 25 MB.".into());
+                }
+                let mut related = MultiPart::related().singlepart(SinglePart::html(clean));
+                for image in images {
+                    let kind = ContentType::parse(image.kind).map_err(|e| e.to_string())?;
+                    related = related.singlepart(Attachment::new_inline(image.cid).body(image.data, kind));
+                }
+                plain.multipart(related)
+            }
+        }
+        None => plain,
     };
     let text = match &mail.calendar {
         Some(ics) => text.singlepart(
@@ -1181,6 +1197,37 @@ mod tests {
         assert!(m.message_id.is_some());
         assert_eq!(m.attachments[0].name, "nota è.txt");
         assert_eq!(extract_attachments(&raw).unwrap()[0].2, b"contenuto");
+    }
+
+    #[test]
+    fn images_in_the_text_travel_as_related_parts_and_come_back() {
+        const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
+        let mail = OutgoingMail {
+            from_name: "Mario".into(),
+            from_email: "mario@esempio.com".into(),
+            to: vec!["a@esempio.com".into()],
+            subject: "Con immagine".into(),
+            body: "testo".into(),
+            html: Some(format!(r#"<p>Guarda</p><img src="data:image/png;base64,{PNG}"><img src="http://t.it/p.gif">"#)),
+            attachments: vec![OutgoingAttachment {
+                name: "nota.txt".into(),
+                content_type: "text/plain".into(),
+                data: BASE64.encode("contenuto"),
+            }],
+            ..Default::default()
+        };
+        let raw = build_stored_copy(&mail, false).unwrap();
+        let text = String::from_utf8_lossy(&raw);
+        assert!(text.contains("multipart/related"), "{text}");
+        assert!(text.contains("Content-ID: <img1-"), "{text}");
+        assert!(!text.contains("t.it/p.gif") && !text.contains("data:image"), "{text}");
+        let m = parse_message(&raw, "a", "sent", 1, false, false, None).unwrap();
+        let html = m.html.unwrap();
+        assert!(html.contains("data:image/png;base64,"), "{html}");
+        // Riaperta come bozza, l'immagine resta; il file allegato resta l'unico allegato.
+        assert!(html::for_body(&html).contains("data:image/png;base64,"));
+        assert_eq!(m.attachments.len(), 1, "{:?}", m.attachments);
+        assert_eq!(m.attachments[0].name, "nota.txt");
     }
 
     /// Prova contro un server SMTP reale: `OMA_SMTP_TEST=host:porta`.

@@ -2009,6 +2009,11 @@ body,
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.compose-editor img {
+  max-width: 100%;
+  height: auto;
+}
+
 .compose-editor {
   flex: 1;
   padding: 16px;

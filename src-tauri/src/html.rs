@@ -26,10 +26,9 @@ pub fn for_reading(html: &str) -> String {
     b.clean(html).to_string()
 }
 
-/// Per l'editor e per ciò che inviamo: solo testo formattato, senza immagini né fogli di stile,
-/// perché finisce nella pagina dell'app.
-pub fn for_editing(html: &str) -> String {
-    let properties: HashSet<&str> = [
+/// Le proprietà di stile che il testo scritto può avere.
+fn text_properties() -> HashSet<&'static str> {
+    [
         "color",
         "background-color",
         "font-family",
@@ -41,10 +40,94 @@ pub fn for_editing(html: &str) -> String {
         "text-decoration-line",
         "margin-left",
     ]
-    .into();
+    .into()
+}
+
+/// Per l'editor e per ciò che incolliamo: solo testo formattato, senza immagini né fogli di stile,
+/// perché finisce nella pagina dell'app.
+pub fn for_editing(html: &str) -> String {
     let mut b = base();
-    b.rm_tags(["img"]).filter_style_properties(properties);
+    b.rm_tags(["img"]).filter_style_properties(text_properties());
     b.clean(html).to_string()
+}
+
+/// Un'immagine incorporata nel messaggio da spedire, con l'identificativo che la richiama.
+#[derive(Debug, PartialEq)]
+pub struct Inline {
+    pub cid: String,
+    /// Tipo MIME, per esempio `image/png`.
+    pub kind: &'static str,
+    pub data: Vec<u8>,
+}
+
+/// Il tipo di un'immagine, solo se i primi byte sono davvero quelli del formato dichiarato.
+fn image_kind(declared: &str, data: &[u8]) -> Option<&'static str> {
+    match declared {
+        "png" if data.starts_with(&[0x89, b'P', b'N', b'G']) => Some("image/png"),
+        "jpeg" | "jpg" if data.starts_with(&[0xFF, 0xD8, 0xFF]) => Some("image/jpeg"),
+        "gif" if data.starts_with(b"GIF8") => Some("image/gif"),
+        "webp" if data.len() > 12 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP" => Some("image/webp"),
+        _ => None,
+    }
+}
+
+/// `data:image/<tipo>;base64,<dati>` → immagine verificata.
+fn decode_data_image(value: &str) -> Option<(&'static str, Vec<u8>)> {
+    use base64::Engine as _;
+    let rest = value.trim().strip_prefix("data:image/")?;
+    let (declared, payload) = rest.split_once(";base64,")?;
+    let payload: String = payload.split_whitespace().collect();
+    let data = base64::engine::general_purpose::STANDARD.decode(payload).ok()?;
+    image_kind(&declared.to_ascii_lowercase(), &data).map(|kind| (kind, data))
+}
+
+fn body_builder<'a>(remote_images: bool, found: Option<std::sync::Arc<std::sync::Mutex<Vec<Inline>>>>) -> Builder<'a> {
+    let mut b = base();
+    b.add_tag_attributes("img", ["src", "alt", "width", "height"])
+        .add_url_schemes(["data", "cid"])
+        .filter_style_properties(text_properties())
+        .attribute_filter(move |element, attribute, value| {
+            if (element, attribute) != ("img", "src") {
+                return Some(value.into());
+            }
+            if let Some((kind, data)) = decode_data_image(value) {
+                // Nel messaggio da spedire l'immagine diventa una parte a sé, richiamata dal suo cid.
+                return match &found {
+                    Some(found) => {
+                        let mut found = found.lock().unwrap_or_else(|p| p.into_inner());
+                        let cid = format!("img{}-{}@open-mail-app", found.len() + 1, random_hex());
+                        found.push(Inline { cid: cid.clone(), kind, data });
+                        Some(format!("cid:{cid}").into())
+                    }
+                    None => Some(value.trim().to_string().into()),
+                };
+            }
+            // Le immagini remote solo dove le ha scelte chi scrive (la firma), mai in ciò che si legge.
+            (remote_images && value.trim().to_ascii_lowercase().starts_with("https://")).then(|| value.into())
+        });
+    b
+}
+
+fn random_hex() -> String {
+    use ring::rand::SecureRandom as _;
+    let mut bytes = [0u8; 8];
+    let _ = ring::rand::SystemRandom::new().fill(&mut bytes);
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Per riaprire una bozza nell'editor: come il testo scritto, più le immagini che l'utente vi ha
+/// inserito (solo quelle incorporate, mai indirizzi remoti).
+pub fn for_body(html: &str) -> String {
+    body_builder(false, None).clean(html).to_string()
+}
+
+/// Per ciò che si spedisce: le immagini incorporate escono dall'HTML e diventano parti del
+/// messaggio, richiamate con `cid:`. Restano i collegamenti `https:` delle immagini della firma.
+pub fn for_sending(html: &str) -> (String, Vec<Inline>) {
+    let found = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let clean = body_builder(true, Some(found.clone())).clean(html).to_string();
+    let images = std::mem::take(&mut *found.lock().unwrap_or_else(|p| p.into_inner()));
+    (clean, images)
 }
 
 /// Per le firme: formattazione e immagini, ma niente fogli di stile né posizionamento. Le immagini
@@ -151,6 +234,34 @@ mod tests {
         for good in ["data:image/png;base64,AA==", "https://logo.it/a.png", "https://esempio.it", "color:blue"] {
             assert!(clean.contains(good), "{good} not in {clean}");
         }
+    }
+
+    const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
+
+    #[test]
+    fn sent_images_become_parts_called_by_cid() {
+        let html = format!(
+            r#"<p>Ciao</p><img src="data:image/png;base64,{PNG}" alt="a"><img src="https://logo.it/a.png">
+<img src="data:image/jpeg;base64,{PNG}"><img src="http://t.it/p.gif"><img src="data:text/html;base64,AA==" onerror="x()">"#
+        );
+        let (clean, images) = for_sending(&html);
+        // Solo l'immagine vera: l'altra dichiara un formato che i byte non hanno.
+        assert_eq!(images.len(), 1, "{clean}");
+        assert_eq!(images[0].kind, "image/png");
+        assert!(images[0].data.starts_with(&[0x89, b'P', b'N', b'G']));
+        assert!(clean.contains(&format!("src=\"cid:{}\"", images[0].cid)), "{clean}");
+        assert!(clean.contains("https://logo.it/a.png"), "{clean}");
+        for bad in ["data:", "http://t.it", "onerror", "text/html", "base64"] {
+            assert!(!clean.contains(bad), "{bad} in {clean}");
+        }
+    }
+
+    #[test]
+    fn drafts_reopen_with_their_images_but_without_remote_ones() {
+        let html = format!(r#"<img src="data:image/png;base64,{PNG}"><img src="https://t.it/p.gif"><script>x</script>"#);
+        let clean = for_body(&html);
+        assert!(clean.contains("data:image/png;base64,"), "{clean}");
+        assert!(!clean.contains("t.it") && !clean.contains("<script"), "{clean}");
     }
 
     #[test]

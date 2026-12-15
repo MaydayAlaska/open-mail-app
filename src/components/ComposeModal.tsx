@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSafePaste } from '../hooks/useSafePaste';
+import { useBodyImage } from '../hooks/useBodyImage';
 import {
   ArrowUp,
   Check,
@@ -7,6 +8,7 @@ import {
   Clock,
   Eye,
   FileCode2,
+  Image as ImageIcon,
   LayoutList,
   Paperclip,
   Plus,
@@ -187,7 +189,6 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   };
 
   const editorRef = useRef<HTMLDivElement>(null);
-  const safePaste = useSafePaste();
   useSubstitutions(editorRef, typing);
   const mdTextareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -237,7 +238,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       ? renderMarkdownToHtml(markdownText)
       : editorRef.current?.innerHTML ?? '';
     const formatted =
-      /<(b|i|u|strong|em|font|span|ul|ol|h\d|a|blockquote|pre|strike|table)\b|style=|align=/i;
+      /<(b|i|u|strong|em|font|span|ul|ol|h\d|a|blockquote|pre|strike|table|img)\b|style=|align=/i;
     if (activeSignature?.html) {
       // Se la pulizia nel backend non è ancora pronta, quella locale; alla spedizione ripassa dal backend.
       return `${source}<br><br>${cleanSignature ?? sanitizeSignatureHtml(activeSignature.html)}`;
@@ -268,6 +269,10 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   const [pgp, setPgp] = useState(initialPgp ?? { sign: false, encrypt: false });
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  // Le immagini nel testo valgono solo nel testo formattato; in Markdown o in testo semplice no.
+  const insertImage = useBodyImage(editorRef, setSendError);
+  const safePaste = useSafePaste(richText && !markdownMode ? insertImage : undefined);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const triggerSend = async (later?: { at: Date; label: string }) => {
     if (!to.trim() || sending) {
@@ -613,6 +618,27 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               >
                 <Paperclip size={14} />
                 <ChevronDown size={11} />
+              </button>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void insertImage(file);
+                }}
+              />
+              <button
+                type="button"
+                className="pill-btn"
+                disabled={!richText || markdownMode}
+                onClick={() => imageInputRef.current?.click()}
+                title={richText && !markdownMode ? 'Inserisci immagine nel testo' : 'Le immagini nel testo richiedono il testo formattato'}
+                style={{ padding: '0 8px' }}
+              >
+                <ImageIcon size={14} />
               </button>
             </div>
 
