@@ -3,6 +3,13 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.19b
+
+### Messaggi
+- Con «Filtra non letti» attivo, aprire una mail la mostra nel pannello e la lascia in elenco: viene segnata come letta solo quando passi a un’altra mail o spegni il filtro.
+- Con il filtro attivo nessuna mail si apre da sola.
+- Aprendo una mail dalla ricerca il filtro si spegne, così la mail resta visibile.
+
 ## 0.0.18b
 
 ### Firme

@@ -53,10 +53,12 @@ pnpm tauri build
 ```
 
 ## Rami e release
-| Release | Tag | Ramo |
-|---|---|---|
-| Beta | `beta` (unico, si sposta) | `staging` |
-| Stable | `vX.Y.Z` | `main` |
+| Release | Versione | Nei file | Tag | Ramo |
+|---|---|---|---|---|
+| Beta | `0.0.18b` | `0.0.18-b` | `beta` (unico, si sposta) | `staging` |
+| Stable | `0.0.18` | `0.0.18` | `v0.0.18` | `main` |
+
+La stable è la beta senza il suffisso `b`; a ogni stable su `staging` si riparte con la beta successiva (`0.0.19-b`). Pubblicare la stable `X.Y.Z` rimuove le beta fino a `X.Y.Z`.
 
 Si lavora su `staging`; quando una versione è pronta si porta su `main` e si crea il tag stable. La compilazione rifiuta un tag che non sta sul ramo giusto. La versione di una beta (`X.Y.Zb`) è nel titolo della release; a compilazione riuscita la release si pubblica da sola (se una piattaforma fallisce resta in bozza).
 

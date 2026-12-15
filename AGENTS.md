@@ -46,6 +46,8 @@ icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
 
 - Si lavora su `staging`. Su `main` arriva solo ciò che è pronto per una release stable.
 - Beta: un solo tag `beta`, spostato su `staging` (`git tag -f beta && git push -f origin beta`); la versione `X.Y.Zb` sta nei file e nel titolo. Stable: tag `vX.Y.Z` su `main`. Niente altri tag.
+- Numerazione: la stable è la beta senza suffisso. Beta `0.0.18b` (nei file `0.0.18-b`, perché Cargo vuole semver) → stable `0.0.18` (nei file `0.0.18`, tag `v0.0.18`). A ogni stable su `staging` si riparte con la beta successiva (`0.0.19-b`). La beta viene prima della stable con lo stesso numero. Pubblicare la stable `X.Y.Z` cancella le beta fino a `X.Y.Z`.
+- Le versioni stanno in `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml`: cambiarle tutte e tre insieme.
 - Ogni versione ha la sua sezione in `CHANGELOG.md`: l'app la mostra in Aiuto › Novità di Mail.
 - Spingere il tag **pubblica** la release: il workflow lo fa da sé a compilazione riuscita.
 - Non creare tag e non pubblicare release senza che venga chiesto.

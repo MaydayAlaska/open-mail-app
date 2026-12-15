@@ -429,8 +429,8 @@ function MailApp({ initial }: { initial: Profile }) {
   );
 
   const selectedMessage = useMemo(
-    () => shownRows.find((m) => m.id === selectedId) ?? shownRows[0] ?? null,
-    [shownRows, selectedId]
+    () => shownRows.find((m) => m.id === selectedId) ?? (filterUnread ? null : shownRows[0]) ?? null,
+    [shownRows, selectedId, filterUnread]
   );
 
   /** La conversazione in tutte le caselle, per «messaggi correlati» ed evidenziazione. */
@@ -901,7 +901,36 @@ function MailApp({ initial }: { initial: Profile }) {
     );
   };
 
+  // Con «Filtra non letti» attivo la mail aperta resta in elenco e viene
+  // segnata come letta solo quando si passa a un'altra mail.
+  const [heldUnreadId, setHeldUnreadId] = useState<string | null>(null);
+  const flushHeldUnread = (exceptId?: string) => {
+    if (!heldUnreadId || heldUnreadId === exceptId) return;
+    const held = allMessages.find((m) => m.id === heldUnreadId);
+    setHeldUnreadId(null);
+    if (held?.unread) setRead([held], true);
+  };
+  useEffect(() => {
+    // Accesa: nessuna mail si apre da sola.
+    if (filterUnread) setSelectedId(null);
+  }, [filterUnread]);
+  useEffect(() => {
+    // Spenta, o uscita dalla casella dove era stata aperta: ora è letta.
+    if (!filterUnread || (heldUnreadId && !visibleMessages.some((m) => m.id === heldUnreadId))) {
+      flushHeldUnread();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterUnread, activeMailbox, activeAccountId]);
+
   const openRow = (msg: EmailMessage) => {
+    if (filterUnread) {
+      flushHeldUnread(msg.id);
+      if (msg.unread) {
+        setSelectedId(msg.id);
+        setHeldUnreadId(msg.id);
+        return;
+      }
+    }
     selectMessage(msg);
     const unread = members(msg).filter((m) => m.unread && m.id !== msg.id);
     if (msg.folder && unread.length > 0) setRead(unread, true);
@@ -909,6 +938,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const openMessageContextMenu = (e: React.MouseEvent, msg: EmailMessage) => {
     e.preventDefault();
+    flushHeldUnread(msg.id);
     setSelectedId(msg.id);
     if (msg.mailbox === 'outbox') {
       setContextMenu({
@@ -1420,7 +1450,8 @@ function MailApp({ initial }: { initial: Profile }) {
             onScopeChange={setSearchScope}
             onSelectSearchResult={(m) => {
               setActiveMailbox(m.mailbox);
-              selectMessage(m);
+              setFilterUnread(false);
+              openRow(m);
             }}
             onReply={(all) => selectedMessage && handleReply(selectedMessage, all)}
             onForward={() => selectedMessage && handleForward(selectedMessage)}
@@ -1593,7 +1624,8 @@ function MailApp({ initial }: { initial: Profile }) {
         onFavorite={toggleFavorite}
         onOpenMessage={(m) => {
           setActiveMailbox(m.mailbox);
-          selectMessage(m);
+          setFilterUnread(false);
+          openRow(m);
         }}
         onClose={() => extra.setDialog(null)}
       />
