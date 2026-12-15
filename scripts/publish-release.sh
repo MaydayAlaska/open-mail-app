@@ -7,8 +7,9 @@ repo=MaydayAlaska/open-mail-app
 draft=$(gh api "repos/$repo/releases" --jq '.[] | select(.draft and .tag_name == env.TAG) | .id' | head -n 1)
 [[ -n "$draft" ]] || { echo "Nessuna bozza per $TAG" >&2; exit 1; }
 # SHA256SUMS si allega per ultimo: senza, la compilazione non è finita.
-gh api "repos/$repo/releases/$draft/assets" --jq '.[].name' | grep -qx SHA256SUMS ||
-  { echo "La bozza non è completa" >&2; exit 1; }
+# Con --paginate: GitHub elenca 30 file per pagina, e con le firme la bozza ne ha di più.
+names=$(gh api --paginate "repos/$repo/releases/$draft/assets" --jq '.[].name')
+grep -qx SHA256SUMS <<< "$names" || { echo "La bozza non è completa" >&2; exit 1; }
 
 # GitHub ammette una sola release pubblicata per tag: la beta precedente lascia il posto.
 if [[ "$TAG" == beta ]]; then
