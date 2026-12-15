@@ -2,19 +2,19 @@ import type { Updater } from '../hooks/useUpdater';
 import type { SortKey } from '../utils/sortRows';
 import type { Category, Priority } from '../utils/categories';
 import type { TypingPrefs } from '../utils/substitutions';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArchiveX,
   AtSign,
   Bot,
-  Eye,
-  FileSignature,
-  Filter,
-  Lock,
-  PenLine,
+  Glasses,
+  Hand,
+  MailCheck,
   RefreshCw,
+  Search,
   Settings,
-  ShieldAlert,
-  Type,
+  Signature,
+  SquarePen,
 } from 'lucide-react';
 import { MailAccount } from './AddAccountModal';
 import { IconPack } from './SidebarIcon';
@@ -45,6 +45,7 @@ export interface MailSettings {
   followUpSuggestions: boolean;
   mailDrop: boolean;
   boldUnread: boolean;
+  darkMessages: boolean;
   smartAddresses: boolean;
   previewLines: 0 | 1 | 2 | 3;
   newestOnTop: boolean;
@@ -111,7 +112,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.11b';
+export const APP_VERSION = '0.0.12b';
 
 export type PrefTab =
   | 'generali'
@@ -127,18 +128,36 @@ export type PrefTab =
   | 'aggiornamenti';
 
 const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'generali', label: 'Generali', icon: <Settings size={18} /> },
-  { id: 'account', label: 'Account', icon: <AtSign size={18} /> },
-  { id: 'indesiderata', label: 'Indesiderata', icon: <ShieldAlert size={18} /> },
-  { id: 'font', label: 'Font e colori', icon: <Type size={18} /> },
-  { id: 'vista', label: 'Vista', icon: <Eye size={18} /> },
-  { id: 'composizione', label: 'Composizione', icon: <PenLine size={18} /> },
-  { id: 'firme', label: 'Firme', icon: <FileSignature size={18} /> },
-  { id: 'regole', label: 'Regole', icon: <Filter size={18} /> },
-  { id: 'privacy', label: 'Privacy', icon: <Lock size={18} /> },
-  { id: 'mcp', label: 'IA / MCP', icon: <Bot size={18} /> },
-  { id: 'aggiornamenti', label: 'Aggiornamenti', icon: <RefreshCw size={18} /> },
+  { id: 'generali', label: 'Generali', icon: <Settings size={24} strokeWidth={1.5} /> },
+  { id: 'account', label: 'Account', icon: <AtSign size={24} strokeWidth={1.5} /> },
+  { id: 'indesiderata', label: 'Indesiderata', icon: <ArchiveX size={24} strokeWidth={1.5} /> },
+  { id: 'font', label: 'Font e Colori', icon: <span className="settings-tab-aa">Aa</span> },
+  { id: 'vista', label: 'Vista', icon: <Glasses size={24} strokeWidth={1.5} /> },
+  { id: 'composizione', label: 'Scrittura', icon: <SquarePen size={24} strokeWidth={1.5} /> },
+  { id: 'firme', label: 'Firme', icon: <Signature size={24} strokeWidth={1.5} /> },
+  { id: 'regole', label: 'Regole', icon: <MailCheck size={24} strokeWidth={1.5} /> },
+  { id: 'privacy', label: 'Privacy', icon: <Hand size={24} strokeWidth={1.5} /> },
+  { id: 'mcp', label: 'IA / MCP', icon: <Bot size={24} strokeWidth={1.5} /> },
+  { id: 'aggiornamenti', label: 'Aggiornamenti', icon: <RefreshCw size={24} strokeWidth={1.5} /> },
 ];
+
+/** Parole che la ricerca trova in ogni scheda, oltre al suo nome. */
+const KEYWORDS: Record<PrefTab, string> = {
+  generali: 'nuovi messaggi notifiche aspetto tema chiaro scuro versione interfaccia vetro pulsanti finestra barra dei menu icone mail drop ricontattare ripristina dati',
+  account: 'e-mail indirizzo server in entrata in uscita password imap smtp',
+  indesiderata: 'spam posta indesiderata mittenti bloccati filtro',
+  font: 'font messaggio spaziatura fissa colora testo citato pacchetto caratteri',
+  vista: 'sfondi scuri tema messaggi conversazione non letti grassetto indirizzi smart anteprima elenco recente',
+  composizione: 'formato messaggio rtf solo testo annullamento invio anteprime link rubrica contatti carddav',
+  firme: 'firma testo citato',
+  regole: 'regola filtro sposta segna come letto contrassegna',
+  privacy: 'contenuti remoti indirizzo ip',
+  mcp: 'intelligenza artificiale server endpoint comando',
+  aggiornamenti: 'aggiornamento versione beta',
+};
+
+const matches = (tab: (typeof TABS)[number], needle: string) =>
+  `${tab.label} ${KEYWORDS[tab.id]}`.toLowerCase().includes(needle);
 
 interface SettingsModalProps {
   settings: MailSettings;
@@ -172,25 +191,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>(initialTab);
   const currentTab = TABS.find((t) => t.id === activeTab)!;
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // Segna nella scheda aperta le voci che contengono il testo cercato.
+  useEffect(() => {
+    bodyRef.current?.querySelectorAll('.settings-label, .settings-check > span, .settings-heading').forEach((el) => {
+      el.classList.toggle('settings-hit', needle.length > 1 && el.textContent!.toLowerCase().includes(needle));
+    });
+  });
+
+  const search = (next: string) => {
+    setQuery(next);
+    const n = next.trim().toLowerCase();
+    const found = TABS.filter((t) => matches(t, n));
+    if (n && found.length && !found.some((t) => t.id === activeTab)) setActiveTab(found[0].id);
+  };
 
   return (
     <div className="compose-overlay" onClick={onClose}>
       <div className="settings-window" onClick={(e) => e.stopPropagation()}>
         <div className="settings-titlebar">
           <div className="traffic-lights">
-            <button className="traffic-btn traffic-close" onClick={onClose} title="Chiudi" />
-            <button className="traffic-btn traffic-min" onClick={onClose} title="Riduci" />
-            <button className="traffic-btn traffic-max" title="Espandi" />
+            <button type="button" className="traffic-btn traffic-close" onClick={onClose} title="Chiudi" />
+            <button type="button" className="traffic-btn traffic-min" onClick={onClose} title="Riduci" />
+            <button type="button" className="traffic-btn traffic-max" disabled />
           </div>
           <div className="settings-title">{currentTab.label}</div>
-          <div style={{ width: 52 }} />
+          <div className="search-box settings-search">
+            <Search size={13} />
+            <input type="text" placeholder="Cerca" value={query} onChange={(e) => search(e.target.value)} />
+          </div>
         </div>
 
         <div className="settings-tabs">
           {TABS.map((tab) => (
             <button
+              type="button"
               key={tab.id}
-              className={`settings-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+              className={`settings-tab-btn ${activeTab === tab.id ? 'active' : ''} ${matches(tab, needle) ? '' : 'dim'}`}
               onClick={() => setActiveTab(tab.id)}
             >
               {tab.icon}
@@ -199,7 +239,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           ))}
         </div>
 
-        <div className="settings-body">
+        <div className={`settings-body pane-${activeTab}`} ref={bodyRef}>
           {activeTab === 'generali' && <GeneralTab settings={settings} onChange={onChange} onResetData={onResetData} />}
           {activeTab === 'account' && (
             <AccountsTab
@@ -229,9 +269,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
           {activeTab === 'privacy' && (
             <div className="settings-group">
-              <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                I contenuti remoti dei messaggi sono bloccati finché non scegli di caricarli.
-                Nascondere l’indirizzo IP non è ancora possibile.
+              <div className="settings-row">
+                <span className="settings-label">Protezione della privacy di Mail:</span>
+                <div className="settings-note">
+                  I contenuti remoti dei messaggi sono bloccati finché non scegli di caricarli.
+                  Nascondere l’indirizzo IP non è ancora possibile.
+                </div>
               </div>
             </div>
           )}

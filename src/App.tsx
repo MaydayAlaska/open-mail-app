@@ -117,6 +117,9 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const theme = useTheme(settings.theme);
   useUiStyle(settings.uiStyle);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-dark-messages', settings.darkMessages ? 'on' : 'off');
+  }, [settings.darkMessages]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [contextMenu, setContextMenu] = useState<{
     x: number;

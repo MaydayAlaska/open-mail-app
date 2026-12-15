@@ -1,5 +1,5 @@
-import React from 'react';
-import { Minus, Plus, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { X } from 'lucide-react';
 import { ConditionsEditor } from '../ConditionsEditor';
 import { MacSelect } from '../MacSelect';
 import type { MailSettings } from '../SettingsModal';
@@ -45,81 +45,106 @@ export const RulesTab: React.FC<Props & { targets: { value: MailboxId; label: st
   const rules = settings.rules;
   const save = (next: MailRule[]) => onChange({ ...settings, rules: next });
   const update = (rule: MailRule) => save(rules.map((r) => (r.id === rule.id ? rule : r)));
+  const [selectedId, setSelectedId] = useState('');
+  const rule = rules.find((r) => r.id === selectedId) ?? rules[0];
+  const add = (next: MailRule) => {
+    save([...rules, next]);
+    setSelectedId(next.id);
+  };
 
   return (
     <>
-      <div className="settings-group">
-        <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          Le regole agiscono sulla posta in arrivo mentre l’app è aperta, nell’ordine in cui sono
-          elencate. Dopo il primo spostamento le successive si saltano.
-        </div>
+      <div className="settings-note">
+        Le regole agiscono sulla posta in arrivo mentre l’app è aperta, nell’ordine in cui sono
+        elencate. Dopo il primo spostamento le successive si saltano.
       </div>
-      {rules.map((rule) => (
-        <div className="settings-group rule-card" key={rule.id}>
-          <div className="settings-row">
-            <span className="settings-label">Nome:</span>
-            <input
-              className="mac-input"
-              value={rule.name}
-              onChange={(e) => update({ ...rule, name: e.target.value })}
-            />
-            <button
-              type="button"
-              className="accounts-pm-btn"
-              title="Elimina regola"
-              onClick={() => save(rules.filter((r) => r.id !== rule.id))}
-            >
-              <Minus size={13} />
-            </button>
+      <div className="rules-layout">
+        <div className="rules-table">
+          <div className="rules-table-head">Descrizione</div>
+          <div className="rules-table-body">
+            {rules.map((r) => (
+              <div
+                key={r.id}
+                className={`accounts-list-item ${rule?.id === r.id ? 'active' : ''}`}
+                onClick={() => setSelectedId(r.id)}
+              >
+                {r.name}
+              </div>
+            ))}
           </div>
-          <ConditionsEditor value={rule} onChange={(c) => update({ ...rule, ...c })} />
-          <div className="settings-row">
-            <span className="settings-label">Sposta in:</span>
-            <MacSelect
-              value={rule.moveTo ?? ''}
-              onChange={(v) => update({ ...rule, moveTo: (v || undefined) as MailboxId })}
-              options={[{ value: '', label: 'Non spostare' }, ...targets]}
-            />
-          </div>
-          <label className="settings-check">
-            <input
-              type="checkbox"
-              checked={rule.markRead}
-              onChange={(e) => update({ ...rule, markRead: e.target.checked })}
-            />
-            <span>Segna come letto</span>
-          </label>
-          <label className="settings-check">
-            <input
-              type="checkbox"
-              checked={rule.flag}
-              onChange={(e) => update({ ...rule, flag: e.target.checked })}
-            />
-            <span>Contrassegna</span>
-          </label>
         </div>
-      ))}
-      <div className="settings-group">
-        <button
-          type="button"
-          className="mac-btn"
-          onClick={() =>
-            save([
-              ...rules,
-              {
+        <div className="rules-buttons">
+          <button
+            type="button"
+            className="mac-btn"
+            onClick={() =>
+              add({
                 id: `rule-${Date.now()}`,
                 name: `Regola ${rules.length + 1}`,
                 match: 'all',
                 conditions: [{ field: 'from', value: '' }],
                 markRead: false,
                 flag: false,
-              },
-            ])
-          }
-        >
-          <Plus size={13} /> Aggiungi regola
-        </button>
+              })
+            }
+          >
+            Aggiungi regola
+          </button>
+          <button
+            type="button"
+            className="mac-btn"
+            disabled={!rule}
+            onClick={() => rule && add({ ...rule, id: `rule-${Date.now()}`, name: `${rule.name} copia` })}
+          >
+            Duplica
+          </button>
+          <button
+            type="button"
+            className="mac-btn"
+            disabled={!rule}
+            onClick={() => rule && save(rules.filter((r) => r.id !== rule.id))}
+          >
+            Rimuovi
+          </button>
+        </div>
       </div>
+      {rule && (
+        <div className="settings-group rule-card" key={rule.id}>
+          <div className="settings-row">
+            <span className="settings-label">Descrizione:</span>
+            <input
+              className="mac-input"
+              value={rule.name}
+              onChange={(e) => update({ ...rule, name: e.target.value })}
+            />
+          </div>
+        <ConditionsEditor value={rule} onChange={(c) => update({ ...rule, ...c })} />
+        <div className="settings-row">
+          <span className="settings-label">Sposta in:</span>
+          <MacSelect
+            value={rule.moveTo ?? ''}
+            onChange={(v) => update({ ...rule, moveTo: (v || undefined) as MailboxId })}
+            options={[{ value: '', label: 'Non spostare' }, ...targets]}
+          />
+        </div>
+        <label className="settings-check">
+          <input
+            type="checkbox"
+            checked={rule.markRead}
+            onChange={(e) => update({ ...rule, markRead: e.target.checked })}
+          />
+          <span>Segna come letto</span>
+        </label>
+        <label className="settings-check">
+          <input
+            type="checkbox"
+            checked={rule.flag}
+            onChange={(e) => update({ ...rule, flag: e.target.checked })}
+          />
+          <span>Contrassegna</span>
+        </label>
+        </div>
+      )}
       <AddressList
         title="Mittenti VIP"
         empty="Nessun VIP. Aggiungili dal menu di un messaggio."

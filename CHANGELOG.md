@@ -3,6 +3,22 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.12b
+
+### Impostazioni
+- Finestra ridisegnata come in Mail: dimensioni fisse, nuove icone delle schede e voci allineate in colonne.
+- La ricerca trova la scheda giusta ed evidenzia le voci che contengono il testo.
+- Regole: elenco a sinistra e pulsanti Aggiungi, Duplica e Rimuovi.
+
+### Lettura
+- Con il tema scuro anche i messaggi hanno lo sfondo scuro; si disattiva in Impostazioni › Vista.
+
+### Aspetto
+- Con l’interfaccia 27.2 gli sfondi delle finestre sovrapposte e la barra dei menu seguono gli angoli arrotondati.
+
+### Linux
+- L’archivio tar.gz include uno script che installa programma, icona e voce nel menu, senza sudo.
+
 ## 0.0.11b
 
 ### Aggiornamenti

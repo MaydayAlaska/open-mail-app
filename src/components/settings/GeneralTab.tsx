@@ -49,7 +49,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
           ]}
         />
       </div>
-      <label className="settings-check">
+      <label className="settings-check in-col">
         <input
           type="checkbox"
           checked={settings.notifications}
@@ -57,7 +57,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         />
         <span>Notifica la posta in arrivo</span>
       </label>
-      <div className="settings-row">
+      <div className="settings-row gap-above">
         <span className="settings-label">Aspetto interfaccia:</span>
         <MacSelect
           value={settings.theme}
@@ -103,7 +103,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         />
       </div>
       {settings.menuBar === 'hover' && /Linux/.test(navigator.userAgent) && (
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+        <div className="settings-note in-col">
           Su Wayland la barra a comparsa usa XWayland: altre applicazioni possono leggere il contenuto
           della finestra. Il cambio ha effetto al riavvio.
         </div>
@@ -145,9 +145,9 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         </div>
       </div>
       {packMessage && (
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{packMessage}</div>
+        <div className="settings-note in-col">{packMessage}</div>
       )}
-      <label className="settings-check">
+      <label className="settings-check gap-above">
         <input
           type="checkbox"
           checked={settings.followUpSuggestions}
@@ -163,11 +163,11 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         />
         <span>Invia allegati grandi usando Mail Drop</span>
       </label>
-      <div className="settings-row" style={{ marginTop: 12 }}>
+      <div className="settings-row gap-above">
         <span className="settings-label">Dati dell’app:</span>
         {confirmReset ? (
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          <div className="settings-confirm">
+            <span className="settings-note">
               Verranno eliminati account, firme e impostazioni.
             </span>
             <button

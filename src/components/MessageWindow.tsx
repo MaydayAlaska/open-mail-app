@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { EmailMessage } from '../types';
 import { useTheme } from '../hooks/useTheme';
 import { openAttachment, openLink } from '../utils/mailBackend';
@@ -10,12 +10,16 @@ export interface OpenedWindow {
   message: EmailMessage;
   account: MailAccount | null;
   theme: MailSettings['theme'];
+  darkMessages: boolean;
 }
 
 /** La finestra di un solo messaggio, in sola lettura. */
 export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
   const theme = useTheme(data.theme);
   const [error, setError] = useState('');
+  useEffect(() => {
+    document.documentElement.setAttribute('data-dark-messages', data.darkMessages === false ? 'off' : 'on');
+  }, [data.darkMessages]);
   const { message, account } = data;
   const fail = (err: unknown) => setError(err instanceof Error ? err.message : String(err));
   const link = (url: string) => {

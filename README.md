@@ -21,6 +21,15 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - I messaggi oltre 50 MB restano sul server: si scarica solo l'intestazione
 - Su Wayland la barra dei menu a comparsa richiede XWayland
 
+## Installazione dal tar.gz
+Estrai l'archivio ed esegui lo script: installa programma, icona e voce nel menu in `~/.local`, senza `sudo`. Le dipendenze di esecuzione (`webkit2gtk-4.1`, GTK 3) vanno installate con il gestore dei pacchetti.
+```bash
+tar -xzf open-mail-app-*.tar.gz
+```
+```bash
+./open-mail-app-*/install.sh
+```
+
 ## Requisiti su Linux
 - **Node.js** >= 18 e **pnpm**
 - **Rust / Cargo**

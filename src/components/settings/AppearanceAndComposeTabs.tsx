@@ -14,6 +14,20 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
 
   return (
     <div className="settings-group">
+      <div className="settings-row">
+        <span className="settings-label">Anteprima elenco:</span>
+        <MacSelect
+          value={settings.previewLines}
+          onChange={(v) => update('previewLines', v)}
+          options={[
+            { value: 0, label: 'Nessuna' },
+            { value: 1, label: '1 linea' },
+            { value: 2, label: '2 linee' },
+            { value: 3, label: '3 linee' },
+          ]}
+        />
+      </div>
+      <div className="settings-heading gap-above">Visualizza conversazioni:</div>
       <label className="settings-check">
         <input
           type="checkbox"
@@ -38,19 +52,7 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
         />
         <span>Usa indirizzi smart</span>
       </label>
-      <div className="settings-row">
-        <span className="settings-label">Anteprima elenco:</span>
-        <MacSelect
-          value={settings.previewLines}
-          onChange={(v) => update('previewLines', v)}
-          options={[
-            { value: 0, label: 'Nessuna' },
-            { value: 1, label: '1 linea' },
-            { value: 2, label: '2 linee' },
-            { value: 3, label: '3 linee' },
-          ]}
-        />
-      </div>
+      <div className="settings-note nested">Disabilita questa opzione per mostrare sempre nomi e indirizzi.</div>
       <label className="settings-check">
         <input
           type="checkbox"
@@ -58,6 +60,14 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
           onChange={(e) => update('newestOnTop', e.target.checked)}
         />
         <span>Mostra messaggio più recente in alto</span>
+      </label>
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={settings.darkMessages}
+          onChange={(e) => update('darkMessages', e.target.checked)}
+        />
+        <span>Usa sfondi scuri per i messaggi</span>
       </label>
     </div>
   );
@@ -184,6 +194,7 @@ export const ComposeTab: React.FC<TabProps> = ({ settings, onChange }) => {
 
   return (
     <div className="settings-group">
+      <div className="settings-heading">Scrittura:</div>
       <div className="settings-row">
         <span className="settings-label">Formato messaggio:</span>
         <MacSelect
@@ -195,8 +206,9 @@ export const ComposeTab: React.FC<TabProps> = ({ settings, onChange }) => {
           ]}
         />
       </div>
+      <div className="settings-heading gap-above">Invio:</div>
       <div className="settings-row">
-        <span className="settings-label">Ritardo annullamento invio:</span>
+        <span className="settings-label">Tempo per annullare l’invio:</span>
         <MacSelect
           value={settings.undoSendDelay}
           onChange={(v) => update('undoSendDelay', v)}

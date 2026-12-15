@@ -185,7 +185,13 @@ jobs:
         run: |
           BIN_PATH="src-tauri/target/$TARGET/release/mail-linux"
           mkdir -p dist-artifacts
-          tar -czf "dist-artifacts/open-mail-app-${VERSION}-${PLATFORM}.tar.gz" -C "$(dirname "$BIN_PATH")" mail-linux
+          # The bare binary has no icon nor menu entry: the archive carries them with an installer.
+          PACKAGE="open-mail-app-${VERSION}-${PLATFORM}"
+          mkdir -p "tar-root/$PACKAGE"
+          install -m755 "$BIN_PATH" packaging/linux/install.sh "tar-root/$PACKAGE/"
+          install -m644 packaging/linux/mail-linux.desktop "tar-root/$PACKAGE/"
+          install -m644 src-tauri/icons/128x128@2x.png "tar-root/$PACKAGE/mail-linux.png"
+          tar -czf "dist-artifacts/$PACKAGE.tar.gz" -C tar-root "$PACKAGE"
 
           flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.gnome.Platform//50 org.gnome.Sdk//50

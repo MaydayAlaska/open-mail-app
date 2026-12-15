@@ -2,8 +2,16 @@
  * Interfaccia "27.2": pannelli arrotondati e controlli a capsula. Solo differenze rispetto a mail.css.
  * L'aspetto del vetro lo disegna macOS e non è nelle risorse di Mail2.app: qui è ricostruito.
  */
-[data-ui='27.2'] .mail-shell {
+/* Anche gli sfondi scuri delle finestre sovrapposte seguono gli angoli della finestra. */
+[data-ui='27.2'] .mail-shell,
+[data-ui='27.2'] .compose-overlay,
+[data-ui='27.2'] .quicklook {
   border-radius: 24px;
+}
+
+/* La barra dei menu a comparsa sta dentro la cornice: stesso angolo, meno il bordo di 1px. */
+[data-ui='27.2'] .menubar {
+  border-radius: 23px 23px 0 0;
 }
 
 /* Barra laterale come pannello che galleggia. */

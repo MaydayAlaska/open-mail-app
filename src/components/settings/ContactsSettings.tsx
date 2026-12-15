@@ -26,7 +26,7 @@ export const ContactsSettings: React.FC<{
 
   return (
     <div className="settings-group">
-      <div style={{ fontWeight: 600 }}>Rubrica CardDAV</div>
+      <div className="settings-heading gap-above">Rubrica CardDAV:</div>
       <div className="settings-row">
         <span className="settings-label">Indirizzo della rubrica:</span>
         <input

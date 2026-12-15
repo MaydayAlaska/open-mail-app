@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Open Mail App
+Comment=macOS Mail.app inspired email client for Linux
+Exec=mail-linux %u
+Icon=mail-linux
+Terminal=false
+Type=Application
+Categories=Network;Email;
+MimeType=x-scheme-handler/mailto;message/rfc822;
+StartupWMClass=mail-linux

@@ -96,6 +96,7 @@ export function useExtendedCommands(p: Params) {
       message: withPriority(msg, settings.priorities),
       account: account ?? null,
       theme: settings.theme,
+      darkMessages: settings.darkMessages,
     }).catch((err) => p.setError(errorText(err)));
   };
 

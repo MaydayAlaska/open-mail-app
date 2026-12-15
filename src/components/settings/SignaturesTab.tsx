@@ -55,7 +55,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
   return (
     <div className="settings-group">
       <div className="signatures-3col">
-        <div className="accounts-list-col" style={{ width: 155 }}>
+        <div className="accounts-list-col" style={{ width: 190 }}>
           <div className="accounts-list-scroll">
             <div
               className={`accounts-list-item ${accountFilter === 'all' ? 'active' : ''}`}
@@ -75,7 +75,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
           </div>
         </div>
 
-        <div className="accounts-list-col" style={{ width: 175 }}>
+        <div className="accounts-list-col" style={{ width: 150 }}>
           <div className="accounts-list-scroll">
             {visibleSigs.map((sig) => (
               <div
@@ -145,7 +145,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
         />
       </div>
 
-      <label className="settings-check">
+      <label className="settings-check in-col">
         <input
           type="checkbox"
           checked={settings.signatureUseDefaultFont}
@@ -154,7 +154,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
         <span>Usa sempre il mio font di default</span>
       </label>
 
-      <label className="settings-check">
+      <label className="settings-check in-col">
         <input
           type="checkbox"
           checked={settings.signatureBeforeQuote}

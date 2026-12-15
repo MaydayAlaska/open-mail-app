@@ -671,11 +671,14 @@ body,
 
 /* Settings Modal (PreferencesWindow) */
 .settings-window {
-  width: 780px;
+  /* Misure di Mail2.app; fisse, così la finestra non cambia con la scheda aperta. */
+  width: 766px;
   max-width: 95vw;
+  height: 600px;
+  max-height: 90vh;
   background: var(--bg-window);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: var(--shadow-modal);
   overflow: hidden;
   display: flex;
@@ -683,9 +686,10 @@ body,
 }
 
 .settings-titlebar {
-  height: 40px;
+  flex-shrink: 0;
+  height: 28px;
   background: var(--bg-toolbar);
-  padding: 0 14px;
+  padding: 0 8px 0 9px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -693,16 +697,34 @@ body,
 
 .settings-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
+/* Il titolo resta al centro anche se ai lati ci sono larghezze diverse. */
+.settings-window .settings-titlebar { position: relative; }
+.settings-window .settings-title {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.settings-window .settings-search {
+  width: 150px;
+  height: 22px;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.settings-window .settings-search input { min-width: 0; }
+
 .settings-tabs {
+  flex-shrink: 0;
   display: flex;
   justify-content: center;
-  gap: 4px;
-  padding: 6px 12px 10px;
+  gap: 2px;
+  padding: 0 8px 6px;
   background: var(--bg-toolbar);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-strong);
   overflow-x: auto;
 }
 
@@ -710,32 +732,116 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 10px;
-  border-radius: 7px;
+  justify-content: space-between;
+  height: 45px;
+  min-width: 56px;
+  padding: 3px 6px 2px;
+  border-radius: 5px;
   border: none;
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 11px;
-  cursor: pointer;
-  min-width: 62px;
-}
-
-.settings-tab-btn:hover {
-  background: var(--bg-control);
-  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: default;
 }
 
 .settings-tab-btn.active {
-  background: var(--bg-control-hover);
+  background: var(--bg-control);
   color: var(--accent);
 }
 
-.settings-body {
-  padding: 22px 28px 28px;
-  min-height: 220px;
+.settings-tab-btn.dim { opacity: 0.3; }
+
+.settings-tab-aa {
+  font-size: 20px;
+  line-height: 24px;
 }
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 19px 20px 20px;
+}
+
+/* Contenuto: colonne e rientri dei nib di Mail2.app. `--label` è la colonna delle etichette. */
+.settings-body { --label: 290px; }
+.settings-body .settings-group { gap: 10px; }
+.settings-body .settings-row {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  column-gap: 9px;
+  align-items: center;
+  justify-items: start;
+  min-height: 20px;
+}
+.settings-body .settings-label { justify-self: end; text-align: right; }
+.settings-body .settings-check { gap: 7px; min-height: 16px; margin: -2px 0 -2px 20px; cursor: default; }
+.settings-body .settings-check input { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); }
+.settings-body .in-col { margin-left: calc(var(--label) + 9px); }
+.settings-body .gap-above { margin-top: 14px; }
+.settings-body .settings-heading { margin-left: 18px; }
+.settings-note { color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
+.settings-body .settings-note.nested { margin: -6px 0 0 53px; }
+.settings-hit { background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 3px; }
+
+.settings-body .mac-select-btn { height: 20px; }
+.settings-body .mac-btn { white-space: nowrap; }
+/* Il testo della conferma sta sopra i due pulsanti. */
+.settings-confirm { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-confirm > span { width: 100%; }
+.settings-body .mac-input { width: 100%; max-width: 312px; }
+
+.pane-generali .mac-select,
+.pane-generali .mac-select-btn { width: 312px; }
+
+/* Vista: etichette a sinistra (x 38), caselle rientrate (x 51). */
+.pane-vista { --label: 130px; }
+.pane-vista .settings-row { margin-left: 18px; }
+.pane-vista .settings-label { justify-self: start; }
+.pane-vista .settings-check { margin-left: 31px; }
+
+/* Scrittura: titolo di sezione (x 38), voci rientrate (x 73). */
+.pane-composizione { --label: 190px; }
+.pane-composizione .settings-row { margin-left: 53px; }
+.pane-composizione .settings-label { justify-self: start; }
+.pane-composizione .settings-check { margin-left: 53px; }
+
+.pane-font { --label: 215px; }
+.pane-font .settings-label { justify-self: start; }
+.pane-font .settings-check { margin-left: 0; }
+
+.pane-firme { --label: 100px; }
+.pane-firme .signatures-3col { height: 330px; }
+
+.pane-indesiderata .settings-check { margin-left: 18px; }
+.pane-indesiderata .settings-note { margin-left: 38px; }
+.pane-indesiderata .settings-group + .settings-group { margin: 14px 18px 0; }
+
+.pane-account,
+.pane-mcp { --label: 129px; }
+.pane-privacy { --label: 220px; }
+.pane-aggiornamenti .settings-row { display: flex; justify-content: flex-start; }
+
+.pane-regole .settings-group { margin-top: 14px; }
+.pane-regole { --label: 110px; }
+.rules-layout { display: flex; gap: 10px; margin-top: 10px; }
+.rules-table {
+  flex: 1;
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+}
+.rules-table-head {
+  padding: 3px 8px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.rules-table-body { flex: 1; overflow-y: auto; }
+.rules-buttons { width: 125px; display: flex; flex-direction: column; gap: 8px; }
+.rules-buttons .mac-btn { padding: 0 6px; white-space: nowrap; }
 
 .settings-group {
   display: flex;
@@ -2080,6 +2186,11 @@ body,
   width: 100%;
   border: 0;
   background: #fff;
+}
+
+[data-theme='dark'][data-dark-messages='on'] .viewer-html,
+[data-dark-messages='on'] [data-theme='dark'] .viewer-html {
+  background: transparent;
 }
 
 .remote-content-bar {

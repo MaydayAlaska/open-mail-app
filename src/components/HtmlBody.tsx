@@ -6,13 +6,85 @@ const REMOTE = /(?:src|background)\s*=\s*["']?\s*https?:|url\(\s*["']?\s*https?:
 const policy = (remote: boolean) =>
   `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:${remote ? ' https:' : ''}`;
 
-const page = (html: string, remote: boolean) =>
+/** Con lo sfondo scuro il fondo del riquadro resta trasparente: si vede quello dell'app. */
+const DARK = `<style>html,body{background:transparent!important}a:link,a:visited{color:#4aa3ff}</style>`;
+
+/** Il tema chiesto ai messaggi: lo scrivono `useTheme` e le impostazioni sulla radice. */
+const darkWanted = () =>
+  document.documentElement.getAttribute('data-theme') === 'dark' &&
+  document.documentElement.getAttribute('data-dark-messages') !== 'off';
+
+function useDarkMessages() {
+  const [dark, setDark] = useState(darkWanted);
+  useEffect(() => {
+    const read = () => setDark(darkWanted());
+    const watch = new MutationObserver(read);
+    watch.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-dark-messages'] });
+    read();
+    return () => watch.disconnect();
+  }, []);
+  return dark;
+}
+
+type Rgb = [number, number, number];
+
+const parse = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+const light = ([r, g, b]: number[]) => (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
+/** Inverte la luminosità lasciando tinta e saturazione. */
+const flip = ([r, g, b]: number[]): Rgb => {
+  const shift = 255 - Math.max(r, g, b) - Math.min(r, g, b);
+  return [r + shift, g + shift, b + shift];
+};
+/** Luminosità del fondo dell'app, sotto i messaggi. */
+const APP_LIGHT = 0.12;
+
+/**
+ * Sfondi scuri per i messaggi, come `apple-invert-lightness` in Mail: i fondi bianchi spariscono,
+ * quelli chiari si scuriscono, i testi poco leggibili si schiariscono. Immagini e riquadri con
+ * un'immagine di sfondo restano come sono.
+ */
+function darken(doc: Document) {
+  const view = doc.defaultView!;
+  // Prima si leggono tutti i colori originali, poi si scrive: il colore del testo si eredita.
+  const found = [doc.body, ...doc.body.querySelectorAll<HTMLElement>('*')].map((el) => {
+    const style = view.getComputedStyle(el);
+    return { el, color: parse(style.color), bg: parse(style.backgroundColor), image: style.backgroundImage !== 'none' };
+  });
+  /** Il fondo su cui sta ogni elemento, `null` dentro un'immagine di sfondo. */
+  const behind = new Map<Element, number | null>();
+  for (const { el, color, bg, image } of found) {
+    let under: number | null = behind.has(el.parentElement!) ? behind.get(el.parentElement!)! : APP_LIGHT;
+    const set = (prop: string, value: string) => el.style.setProperty(prop, value, 'important');
+    const [r, g, b, a = 1] = bg;
+    if (image || el.hasAttribute('background')) under = null;
+    else if (under !== null && a > 0.5 && el !== doc.body) {
+      if (Math.min(r, g, b) >= 240) {
+        set('background-color', 'transparent');
+        under = APP_LIGHT;
+      } else if (light(bg) > 0.75) {
+        const next = flip(bg);
+        set('background-color', `rgb(${next})`);
+        under = light(next);
+      } else under = light(bg);
+    }
+    behind.set(el, under);
+    const poor = under !== null && Math.abs(light(color) - under) < 0.4;
+    const next = poor && under! < 0.5 ? flip(color) : color;
+    // Un colore rimasto troppo vicino al fondo va portato al chiaro.
+    const readable = poor && under! < 0.5 && light(next) - under! < 0.4 ? [200, 200, 205] : next;
+    set('color', `rgb(${readable.slice(0, 3)})`);
+  }
+}
+
+const page = (html: string, remote: boolean, dark: boolean) =>
   `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${policy(remote)}">` +
   `<meta name="referrer" content="no-referrer">` +
   `<style>html,body{margin:0;background:#fff;color:#1d1d1f;overflow-y:hidden}` +
   `body{padding:22px 26px;font:13.5px/1.6 sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}` +
   `::highlight(find){background:#ffe066;color:#000}::highlight(find-current){background:#ff9f0a;color:#000}</style>` +
-  `</head><body>${html}</body></html>`;
+  (dark ? DARK : '') +
+  // Lo stile scuro proprio del messaggio si sommerebbe al nostro.
+  `</head><body>${dark ? html.replace(/prefers-color-scheme/gi, 'prefers-color-off') : html}</body></html>`;
 
 /**
  * Mostra l'HTML di un messaggio, isolato dall'app. L'HTML arriva già ripulito; qui si aggiungono
@@ -31,12 +103,14 @@ export const HtmlBody: React.FC<{
   const onLinkRef = useRef(onLink);
   onLinkRef.current = onLink;
   const observer = useRef<ResizeObserver>();
+  const dark = useDarkMessages();
   useEffect(() => () => observer.current?.disconnect(), []);
 
   const wire = () => {
     const el = frame.current;
     const doc = el?.contentDocument;
     if (!el || !doc?.body) return;
+    if (dark) darken(doc);
     const fit = () => {
       el.style.height = `${doc.documentElement.scrollHeight}px`;
     };
@@ -78,7 +152,7 @@ export const HtmlBody: React.FC<{
         className="viewer-html"
         title="Contenuto del messaggio"
         sandbox="allow-same-origin allow-scripts"
-        srcDoc={page(html, remote)}
+        srcDoc={page(html, remote, dark)}
         onLoad={wire}
       />
     </>
