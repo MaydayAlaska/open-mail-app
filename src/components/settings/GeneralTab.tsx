@@ -1,10 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
-import { parseIconPackZip } from '../../utils/packageLoader';
-import { savePackage } from '../../utils/packageStore';
-import { selectIconPackage, withoutPackage } from '../../utils/packageSelection';
-import { PackageList } from './PackageList';
+import { IconSetSetting } from './IconSetSetting';
 
 interface GeneralTabProps {
   settings: MailSettings;
@@ -14,30 +11,9 @@ interface GeneralTabProps {
 
 export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onResetData }) => {
   const [confirmReset, setConfirmReset] = useState(false);
-  const [packMessage, setPackMessage] = useState('');
-  const [revision, setRevision] = useState(0);
-  const iconInputRef = useRef<HTMLInputElement>(null);
 
   const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) =>
     onChange({ ...settings, [key]: val });
-
-  const handleCustomIconsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const { name, icons } = await parseIconPackZip(file);
-      const pkg = await savePackage({ kind: 'icons', name, icons });
-      onChange(selectIconPackage(settings, pkg));
-      setRevision((r) => r + 1);
-      setPackMessage(`Pacchetto “${name}” caricato (${Object.keys(icons).length}/9 icone).`);
-    } catch (err) {
-      setPackMessage(
-        err instanceof Error ? err.message : 'Errore nel caricamento del pacchetto .zip.'
-      );
-    } finally {
-      e.target.value = '';
-    }
-  };
 
   return (
     <div className="settings-group">
@@ -114,55 +90,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
           della finestra. Il cambio ha effetto al riavvio.
         </div>
       )}
-      <div className="settings-row">
-        <span className="settings-label">Set di icone:</span>
-        <MacSelect
-          value={settings.iconPack}
-          onChange={(v) => update('iconPack', v)}
-          options={[
-            ...(import.meta.env.VITE_ENABLE_SF_SYMBOLS === 'true'
-              ? [{ value: 'sf' as const, label: 'SF Symbols' }]
-              : []),
-            { value: 'lucide', label: 'Lucide-react' },
-            { value: 'tabler', label: 'Tabler Icons' },
-            { value: 'custom', label: 'Pacchetto personalizzato…' },
-          ]}
-        />
-      </div>
-      <div className="settings-row">
-        <span className="settings-label">
-          Pacchetti icone:
-        </span>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <input
-            ref={iconInputRef}
-            type="file"
-            accept=".zip"
-            style={{ display: 'none' }}
-            onChange={handleCustomIconsUpload}
-          />
-          <button
-            type="button"
-            className="mac-btn"
-            onClick={() => iconInputRef.current?.click()}
-          >
-            Carica pacchetto (.zip)…
-          </button>
-        </div>
-      </div>
-      <PackageList
-        kind="icons"
-        selectedId={settings.iconPack === 'custom' ? settings.customIconPackId : undefined}
-        revision={revision}
-        onSelect={(pkg) => onChange(selectIconPackage(settings, pkg))}
-        onDeleted={(pkg) => {
-          setPackMessage('');
-          onChange(withoutPackage(settings, pkg));
-        }}
-      />
-      {packMessage && (
-        <div className="settings-note in-col">{packMessage}</div>
-      )}
+      <IconSetSetting settings={settings} onChange={onChange} />
       <label className="settings-check gap-above">
         <input
           type="checkbox"

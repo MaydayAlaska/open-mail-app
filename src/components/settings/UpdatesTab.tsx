@@ -15,7 +15,7 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange, upda
   return (
     <div className="settings-group">
       <div className="settings-account-card">
-        <div style={{ fontWeight: 600 }}>Open Mail App — Versione {APP_VERSION} (Beta)</div>
+        <div style={{ fontWeight: 600 }}>Mail — Versione {APP_VERSION} (Beta)</div>
         <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 2 }}>
           Origine OTA: github.com/MaydayAlaska/open-mail-app
         </div>

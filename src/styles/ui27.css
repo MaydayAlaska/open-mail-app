@@ -82,3 +82,22 @@
 [data-ui='27.2'] .msg-row.selected {
   border-radius: 14px;
 }
+
+[data-ui='27.2'] .package-list {
+  border-radius: 14px;
+  padding: 4px;
+}
+
+[data-ui='27.2'] .package-list li {
+  border-radius: 10px;
+}
+
+/* Ingrandita o a tutto schermo la finestra ha gli angoli vivi. */
+:root[data-maximized] .mail-shell,
+:root[data-maximized] .compose-overlay,
+:root[data-maximized] .quicklook,
+:root[data-maximized] .menubar,
+:root[data-maximized]:not([data-ui='27.2']) .mail-shell > .sidebar,
+:root[data-maximized].vibrant .mail-shell > .sidebar {
+  border-radius: 0 !important;
+}

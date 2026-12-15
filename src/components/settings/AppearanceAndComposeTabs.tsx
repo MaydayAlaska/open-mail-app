@@ -1,10 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
-import { parseFontPackage } from '../../utils/packageLoader';
-import { savePackage } from '../../utils/packageStore';
-import { dropFont, selectFontPackage, withoutPackage } from '../../utils/packageSelection';
-import { PackageList } from './PackageList';
+import { FontSetting } from './FontSetting';
 
 interface TabProps {
   settings: MailSettings;
@@ -77,92 +74,12 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
 };
 
 export const FontsTab: React.FC<TabProps> = ({ settings, onChange }) => {
-  const [fontMessage, setFontMessage] = useState('');
-  const [revision, setRevision] = useState(0);
-  const fontInputRef = useRef<HTMLInputElement>(null);
-
   const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) =>
     onChange({ ...settings, [key]: val });
 
-  const handleCustomFontUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const { displayName, fontFamily, buffer } = await parseFontPackage(file);
-      // Si controlla che il file sia un font valido prima di archiviarlo.
-      await new FontFace(fontFamily, buffer).load();
-      const pkg = await savePackage({ kind: 'font', name: displayName, data: buffer });
-      onChange(selectFontPackage(settings, pkg));
-      setRevision((r) => r + 1);
-      setFontMessage(`Font “${displayName}” applicato.`);
-    } catch (err) {
-      setFontMessage(err instanceof Error ? err.message : 'Errore nel caricamento del font.');
-    } finally {
-      e.target.value = '';
-    }
-  };
-
   return (
     <div className="settings-group">
-      <div className="settings-row">
-        <span className="settings-label">Font messaggio:</span>
-        <MacSelect
-          value={settings.messageFont}
-          onChange={(v) => update('messageFont', v)}
-          options={[
-            { value: 'SF Pro / Inter', label: 'SF Pro Text / Inter (13 pt)' },
-            { value: 'Helvetica Neue', label: 'Helvetica Neue (13 pt)' },
-            { value: 'System', label: 'Sistema' },
-            ...(settings.customFontName
-              ? [{ value: settings.customFontName, label: settings.customFontName }]
-              : []),
-          ]}
-        />
-      </div>
-      <div className="settings-row">
-        <span className="settings-label">Pacchetto font (.zip / .ttf / .woff2):</span>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <input
-            ref={fontInputRef}
-            type="file"
-            accept=".zip,.ttf,.otf,.woff,.woff2"
-            style={{ display: 'none' }}
-            onChange={handleCustomFontUpload}
-          />
-          <button
-            type="button"
-            className="mac-btn"
-            onClick={() => fontInputRef.current?.click()}
-          >
-            Carica pacchetto (.zip)…
-          </button>
-          {settings.customFontName && (
-            <button
-              type="button"
-              className="mac-btn"
-              onClick={() => {
-                setFontMessage('');
-                onChange(dropFont(settings));
-              }}
-            >
-              Ripristina
-            </button>
-          )}
-        </div>
-      </div>
-      <PackageList
-        kind="font"
-        selectedId={settings.customFontId}
-        revision={revision}
-        onSelect={(pkg) => onChange(selectFontPackage(settings, pkg))}
-        onDeleted={(pkg) => {
-          setFontMessage('');
-          onChange(withoutPackage(settings, pkg));
-        }}
-      />
-      {fontMessage && (
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{fontMessage}</div>
-      )}
+      <FontSetting settings={settings} onChange={onChange} />
       <div className="settings-row">
         <span className="settings-label">Font a spaziatura fissa:</span>
         <MacSelect

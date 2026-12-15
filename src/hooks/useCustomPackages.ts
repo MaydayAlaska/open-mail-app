@@ -2,13 +2,14 @@ import { Dispatch, SetStateAction, useEffect } from 'react';
 import type { MailSettings } from '../components/SettingsModal';
 import { getPackage, savePackage } from '../utils/packageStore';
 import { dropFont } from '../utils/packageSelection';
+import { fontOverride } from '../utils/builtinFonts';
 
 /** Applica il font scelto e porta nell'archivio ciò che salvavano le versioni precedenti. */
 export function useCustomPackages(
   settings: MailSettings,
   setSettings: Dispatch<SetStateAction<MailSettings>>
 ): void {
-  const { customFontId, customFontName, customIconPackId, customIcons } = settings;
+  const { customFontId, customFontName, customIconPackId, customIcons, messageFont } = settings;
 
   // Le vecchie versioni tenevano un solo pacchetto icone, dentro le impostazioni.
   useEffect(() => {
@@ -23,6 +24,17 @@ export function useCustomPackages(
   useEffect(() => {
     if (customFontName && !customFontId) setSettings(dropFont);
   }, [customFontId, customFontName, setSettings]);
+
+  // Un font incluso vale quando non ce n'è uno caricato.
+  useEffect(() => {
+    const family = customFontId ? undefined : fontOverride(messageFont);
+    if (!family) return;
+    const root = document.documentElement;
+    root.style.setProperty('--font-sans', family);
+    return () => {
+      root.style.removeProperty('--font-sans');
+    };
+  }, [customFontId, messageFont]);
 
   useEffect(() => {
     if (!customFontId) return;

@@ -15,12 +15,16 @@ export const selectFontPackage = (settings: MailSettings, pkg: StoredPackage): M
   messageFont: pkg.name,
 });
 
-export const dropFont = (settings: MailSettings): MailSettings => ({
+/** Sceglie un font incluso: quello caricato, se c'era, smette di valere. */
+export const selectBuiltinFont = (settings: MailSettings, messageFont: string): MailSettings => ({
   ...settings,
   customFontId: undefined,
   customFontName: undefined,
-  messageFont: 'SF Pro / Inter',
+  messageFont,
 });
+
+export const dropFont = (settings: MailSettings): MailSettings =>
+  selectBuiltinFont(settings, 'SF Pro / Inter');
 
 /** Impostazioni dopo l'eliminazione di un pacchetto: se era in uso si torna al predefinito. */
 export function withoutPackage(settings: MailSettings, pkg: StoredPackage): MailSettings {

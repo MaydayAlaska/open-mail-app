@@ -1,84 +1,165 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { deletePackage, listPackages, PackageKind, StoredPackage } from '../../utils/packageStore';
+import React, { useRef, useState } from 'react';
+import { Check, Trash2 } from 'lucide-react';
+import { usePackageList } from '../../hooks/usePackageList';
+import type { PackageKind, StoredPackage } from '../../utils/packageStore';
+
+/** Una voce inclusa nell'app, che si può scegliere ma non eliminare. */
+export interface BuiltinChoice {
+  id: string;
+  name: string;
+  detail: string;
+  preview: React.ReactNode;
+}
 
 interface PackageListProps {
   kind: PackageKind;
+  label: string;
+  builtins: BuiltinChoice[];
+  /** Voce in uso: l'id di una voce inclusa o di un pacchetto. */
+  activeId?: string;
+  /** Pacchetto collegato alle impostazioni: quando cambia si rilegge l'elenco. */
   selectedId?: string;
-  /** Cambia quando si carica un pacchetto, per rileggere l'elenco. */
-  revision: number;
+  renderPreview: (pkg: StoredPackage) => React.ReactNode;
+  describe: (pkg: StoredPackage) => string;
+  /** Cosa si userà se si elimina il pacchetto in uso. */
+  fallbackName: string;
+  accept: string;
+  uploadLabel: string;
+  uploadHint: string;
+  /** Archivia il file e lo mette in uso; ritorna il messaggio di conferma. */
+  onUpload: (file: File) => Promise<string>;
+  onSelectBuiltin: (id: string) => void;
   onSelect: (pkg: StoredPackage) => void;
   onDeleted: (pkg: StoredPackage) => void;
 }
 
+interface Status {
+  text: string;
+  failed?: boolean;
+}
+
 export const PackageList: React.FC<PackageListProps> = ({
   kind,
+  label,
+  builtins,
+  activeId,
   selectedId,
-  revision,
+  renderPreview,
+  describe,
+  fallbackName,
+  accept,
+  uploadLabel,
+  uploadHint,
+  onUpload,
+  onSelectBuiltin,
   onSelect,
   onDeleted,
 }) => {
-  const [packages, setPackages] = useState<StoredPackage[]>([]);
+  const { packages, error, reload, remove } = usePackageList(kind, selectedId);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const [status, setStatus] = useState<Status | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const reload = useCallback(() => {
-    listPackages(kind)
-      .then(setPackages)
-      .catch(() => setError('Impossibile leggere i pacchetti caricati.'));
-  }, [kind]);
-
-  useEffect(reload, [reload, revision, selectedId]);
-
-  const remove = async (pkg: StoredPackage) => {
-    setConfirmId(null);
+  const upload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
     try {
-      await deletePackage(pkg.id);
-      onDeleted(pkg);
+      setStatus({ text: await onUpload(file) });
       reload();
-    } catch {
-      setError('Impossibile eliminare il pacchetto.');
+    } catch (err) {
+      setStatus({ text: err instanceof Error ? err.message : 'Errore nel caricamento del file.', failed: true });
+    } finally {
+      input.value = '';
     }
   };
 
-  if (error) return <div className="settings-note in-col">{error}</div>;
-  if (packages.length === 0) return null;
+  const confirmDelete = async (pkg: StoredPackage) => {
+    setConfirmId(null);
+    setStatus(null);
+    if (await remove(pkg)) onDeleted(pkg);
+  };
+
+  const choice = (id: string, name: string, detail: string, preview: React.ReactNode, select: () => void) => (
+    <label className="package-choice">
+      <input
+        type="radio"
+        name={`package-${kind}`}
+        checked={id === activeId}
+        onChange={() => {
+          setStatus(null);
+          select();
+        }}
+      />
+      <span className="package-check" aria-hidden="true">
+        {id === activeId && <Check size={13} strokeWidth={2.8} />}
+      </span>
+      <span className="package-text">
+        <span className="package-name" title={name}>{name}</span>
+        <span className="package-detail">
+          {id === activeId && <strong>In uso · </strong>}
+          {detail}
+        </span>
+      </span>
+      {preview}
+    </label>
+  );
+
+  const message = error ? { text: error, failed: true } : status;
 
   return (
-    <ul className="package-list in-col" aria-label={kind === 'icons' ? 'Pacchetti icone' : 'Font caricati'}>
-      {packages.map((pkg) => (
-        <li key={pkg.id}>
-          <label>
-            <input
-              type="radio"
-              name={`package-${kind}`}
-              checked={pkg.id === selectedId}
-              onChange={() => onSelect(pkg)}
-              // Un radio già scelto non emette onChange: serve per tornare a questo pacchetto.
-              onClick={() => pkg.id === selectedId && onSelect(pkg)}
-            />
-            <span title={pkg.name}>{pkg.name}</span>
-          </label>
-          {confirmId === pkg.id ? (
-            <>
-              <button type="button" className="mac-btn" onClick={() => void remove(pkg)}>
-                Conferma
-              </button>
-              <button type="button" className="mac-btn" onClick={() => setConfirmId(null)}>
+    <div className="package-picker">
+      <ul className="package-list" role="radiogroup" aria-label={label}>
+        {builtins.map((item) => (
+          <li key={item.id} className={item.id === activeId ? 'active' : undefined}>
+            {choice(item.id, item.name, item.detail, item.preview, () => onSelectBuiltin(item.id))}
+            <span className="package-action" />
+          </li>
+        ))}
+        {packages.map((pkg) =>
+          confirmId === pkg.id ? (
+            <li key={pkg.id} className="package-confirm">
+              <span className="package-text">
+                <span className="package-name" title={pkg.name}>Eliminare “{pkg.name}”?</span>
+                <span className="package-detail">
+                  {pkg.id === activeId ? `È in uso: si tornerà a ${fallbackName}.` : 'Non si può annullare.'}
+                </span>
+              </span>
+              <button type="button" className="mac-btn" autoFocus onClick={() => setConfirmId(null)}>
                 Annulla
               </button>
-            </>
+              <button type="button" className="mac-btn danger" onClick={() => void confirmDelete(pkg)}>
+                Elimina
+              </button>
+            </li>
           ) : (
-            <button
-              type="button"
-              className="mac-btn"
-              aria-label={`Elimina ${pkg.name}`}
-              onClick={() => setConfirmId(pkg.id)}
-            >
-              Elimina
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
+            <li key={pkg.id} className={pkg.id === activeId ? 'active' : undefined}>
+              {choice(pkg.id, pkg.name, describe(pkg), renderPreview(pkg), () => onSelect(pkg))}
+              <button
+                type="button"
+                className="package-action package-delete"
+                aria-label={`Elimina ${pkg.name}`}
+                title="Elimina"
+                onClick={() => setConfirmId(pkg.id)}
+              >
+                <Trash2 size={14} />
+              </button>
+            </li>
+          )
+        )}
+      </ul>
+      <div className="package-footer">
+        <input ref={inputRef} type="file" accept={accept} hidden onChange={upload} />
+        <button type="button" className="mac-btn" onClick={() => inputRef.current?.click()}>
+          {uploadLabel}
+        </button>
+        <span className="settings-note">{uploadHint}</span>
+      </div>
+      {message && (
+        <div role="status" className={`settings-note ${message.failed ? 'package-error' : ''}`}>
+          {message.text}
+        </div>
+      )}
+    </div>
   );
 };

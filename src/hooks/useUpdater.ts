@@ -71,7 +71,7 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
           if (automatic) setNotify(true);
         } else {
           setPhase('up-to-date');
-          setMessage(`Open Mail App è aggiornata (versione ${currentVersion}).`);
+          setMessage(`Mail è aggiornata (versione ${currentVersion}).`);
           setNotify(false);
         }
       } catch {

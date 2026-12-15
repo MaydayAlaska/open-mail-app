@@ -59,6 +59,7 @@ import { MessageList } from './components/MessageList';
 import { MessageViewer } from './components/MessageViewer';
 import { useActivity } from './hooks/useActivity';
 import { useTheme } from './hooks/useTheme';
+import { useMaximized } from './hooks/useMaximized';
 import { useMailFilter } from './hooks/useMailFilter';
 import { useMailActions } from './hooks/useMailActions';
 import { fullDate, isToday } from './utils/dates';
@@ -118,6 +119,10 @@ function MailApp({ initial }: { initial: Profile }) {
   usePersistedProfile({ accounts, settings, onboardingCompleted }, 400, !demoMode);
 
   const theme = useTheme(settings.theme);
+  const maximized = useMaximized();
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-maximized', maximized);
+  }, [maximized]);
   useUiStyle(settings.uiStyle);
   useCustomPackages(settings, setSettings);
   useEffect(() => {

@@ -8,6 +8,6 @@ Icon={{icon}}
 Name={{name}}
 Terminal=false
 Type=Application
-X-AppImage-Version=0.0.13b
+X-AppImage-Version=0.0.14b
 MimeType=x-scheme-handler/mailto;message/rfc822;
 StartupWMClass={{exec}}

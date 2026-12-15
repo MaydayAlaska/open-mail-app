@@ -3,6 +3,19 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.14b
+
+### Aspetto
+- Con la finestra ingrandita o a tutto schermo gli angoli non sono più arrotondati.
+
+### Pacchetti personalizzati
+- Set di icone e font stanno in un unico elenco, con anteprima e indicazione di quello in uso.
+- Scegliendo «Helvetica Neue» o «Sistema» il font cambia davvero.
+
+### Linux
+- L’app si chiama «Mail» anche se installata dal tar.gz o dal Flatpak.
+- Dopo l’installazione dal tar.gz l’icona compare subito nel menu.
+
 ## 0.0.13b
 
 ### Aggiornamenti

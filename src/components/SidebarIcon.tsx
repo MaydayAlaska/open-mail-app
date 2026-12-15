@@ -27,7 +27,7 @@ import { SF_ICONS } from '@sf-icons';
 export type IconPack = 'sf' | 'lucide' | 'tabler' | 'custom';
 
 interface SidebarIconProps {
-  box: MailboxItem;
+  box: Pick<MailboxItem, 'id'>;
   isActive: boolean;
   pack: IconPack;
   customIcons?: Partial<Record<MailboxId, string>>;
