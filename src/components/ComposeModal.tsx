@@ -22,6 +22,7 @@ import { WindowControls } from './WindowControls';
 import { ATTACHMENT_LIMIT, decodedSize, fromFile } from '../utils/attachments';
 import { renderMarkdownToHtml } from '../utils/markdown';
 import { MailSignature } from './SettingsModal';
+import { adaptSignatureColors, sanitizeSignatureHtml } from '../utils/signatureHtml';
 import { useSubstitutions } from '../hooks/useSubstitutions';
 import type { TypingPrefs } from '../utils/substitutions';
 
@@ -235,6 +236,9 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       : editorRef.current?.innerHTML ?? '';
     const formatted =
       /<(b|i|u|strong|em|font|span|ul|ol|h\d|a|blockquote|pre|strike|table)\b|style=|align=/i;
+    if (activeSignature?.html) {
+      return `${source}<br><br>${sanitizeSignatureHtml(activeSignature.html)}`;
+    }
     if (!formatted.test(source)) return undefined;
     if (!activeSignature) return source;
     const signature = document.createElement('div');
@@ -969,9 +973,14 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
         )}
 
         {activeSignature && (
-          <div className="compose-signature-preview">
-            {activeSignature.content}
-          </div>
+          activeSignature.html ? (
+            <div
+              className="compose-signature-preview html"
+              dangerouslySetInnerHTML={{ __html: adaptSignatureColors(sanitizeSignatureHtml(activeSignature.html)) }}
+            />
+          ) : (
+            <div className="compose-signature-preview">{activeSignature.content}</div>
+          )
         )}
       </div>
     </div>

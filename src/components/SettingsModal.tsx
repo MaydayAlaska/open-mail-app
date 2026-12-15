@@ -37,7 +37,10 @@ export interface MailSignature {
   id: string;
   accountId: string | 'all';
   name: string;
+  /** Testo semplice, sempre presente (anche come alternativa all'HTML). */
   content: string;
+  /** Firma formattata, con immagini e HTML libero. */
+  html?: string;
 }
 
 export interface MailSettings {
@@ -119,7 +122,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.17b';
+export const APP_VERSION = '0.0.18b';
 
 export type PrefTab =
   | 'generali'

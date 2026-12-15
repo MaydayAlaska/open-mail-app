@@ -3,6 +3,14 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.18b
+
+### Firme
+- Le firme possono avere formattazione completa, immagini e HTML (Impostazioni › Firme, schede Anteprima e HTML).
+- Limiti: testo fino a 100 KB, ogni immagine fino a 200 KB (contati separatamente).
+- L'HTML della firma viene ripulito (script e attributi pericolosi rimossi) e inviato nei messaggi.
+- Il testo nero fisso delle firme incollate resta leggibile anche col tema scuro.
+
 ## 0.0.17b
 
 ### Account

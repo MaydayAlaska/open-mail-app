@@ -3100,3 +3100,29 @@ body,
 }
 
 .update-progress { flex: 1; min-width: 180px; height: 6px; accent-color: var(--accent); }
+
+/* Firme: editor ricco (Anteprima / HTML) */
+.signatures-3col { height: 300px; }
+.sig-rich { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.sig-tabs { display: flex; gap: 14px; border-bottom: 1px solid var(--border-subtle); }
+.sig-tabs button {
+  background: none; border: 0; padding: 4px 2px; cursor: pointer;
+  color: var(--text-secondary); font-size: 12.5px; border-bottom: 2px solid transparent;
+}
+.sig-tabs button.active { color: var(--text-primary); border-bottom-color: var(--accent); }
+.sig-toolbar { display: flex; gap: 2px; }
+.sig-toolbar button {
+  background: none; border: 0; border-radius: 5px; padding: 4px 6px; cursor: pointer;
+  color: var(--text-secondary); display: inline-flex;
+}
+.sig-toolbar button:hover { background: var(--bg-control); }
+.sig-visual {
+  flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; border-radius: 8px;
+  background: var(--bg-list); color: var(--text-primary);
+  font-size: 12.5px; line-height: 1.45; outline: none;
+}
+.sig-visual img, .compose-signature-preview.html img { max-width: 100%; height: auto; }
+.sig-rich .sig-textarea { font-family: var(--font-mono, monospace); font-size: 11.5px; }
+.sig-hint { font-size: 11px; color: var(--text-muted); }
+.compose-signature-preview.html { white-space: normal; }
+.sig-visual a { color: var(--accent); }

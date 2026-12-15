@@ -1,6 +1,6 @@
 [package]
 name = "mail-linux"
-version = "0.0.17-b"
+version = "0.0.18-b"
 description = "macOS Mail.app v16.0 UI replica for Linux"
 authors = ["loris"]
 edition = "2021"

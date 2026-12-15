@@ -3,6 +3,8 @@ import { Minus, Plus } from 'lucide-react';
 import { MacSelect } from '../MacSelect';
 import { MailAccount } from '../AddAccountModal';
 import { MailSettings, MailSignature } from '../SettingsModal';
+import { SignatureEditor } from './SignatureEditor';
+import { signatureToText } from '../../utils/signatureHtml';
 
 interface SignaturesTabProps {
   settings: MailSettings;
@@ -32,6 +34,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
       accountId: accountFilter,
       name: `Firma ${settings.signatures.length + 1}`,
       content: 'Cordiali saluti,',
+      html: '<div>Cordiali saluti,</div>',
     };
     update('signatures', [...settings.signatures, newSig]);
     setSelectedSigId(newSig.id);
@@ -116,11 +119,10 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
                 onChange={(e) => updateSig({ name: e.target.value })}
                 placeholder="Nome firma"
               />
-              <textarea
-                className="sig-textarea"
-                value={activeSig.content}
-                onChange={(e) => updateSig({ content: e.target.value })}
-                placeholder="Contenuto della firma…"
+              <SignatureEditor
+                signatureId={activeSig.id}
+                html={activeSig.html ?? activeSig.content.replace(/\n/g, '<br>')}
+                onChange={(html) => updateSig({ html, content: signatureToText(html) })}
               />
             </>
           ) : (

@@ -1,0 +1,118 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Bold, Image as ImageIcon, Italic, Link as LinkIcon, Underline } from 'lucide-react';
+import {
+  checkSignatureSize,
+  readImageAsDataUrl,
+  adaptSignatureColors,
+  sanitizeSignatureHtml,
+} from '../../utils/signatureHtml';
+
+interface SignatureEditorProps {
+  /** Cambia quando si seleziona un'altra firma: riallinea l'editor. */
+  signatureId: string;
+  html: string;
+  onChange: (html: string) => void;
+}
+
+type Mode = 'preview' | 'html';
+
+const exec = (name: string, value?: string) => void document.execCommand(name, false, value);
+
+export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, html, onChange }) => {
+  const [mode, setMode] = useState<Mode>('preview');
+  const [error, setError] = useState('');
+  const editorRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // L'editor è non controllato: lo riempio solo al cambio di firma o di scheda.
+  useEffect(() => {
+    if (mode === 'preview' && editorRef.current) {
+      editorRef.current.innerHTML = adaptSignatureColors(sanitizeSignatureHtml(html));
+    }
+    setError('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signatureId, mode]);
+
+  const commit = () => {
+    const next = sanitizeSignatureHtml(editorRef.current?.innerHTML ?? '');
+    const problem = checkSignatureSize(next);
+    setError(problem ?? '');
+    if (!problem) onChange(next);
+  };
+
+  const run = (name: string, value?: string) => {
+    editorRef.current?.focus();
+    exec(name, value);
+    commit();
+  };
+
+  const addLink = () => {
+    const url = window.prompt('Indirizzo del link', 'https://');
+    if (url) run('createLink', url);
+  };
+
+  const addImage = async (file?: File) => {
+    if (!file) return;
+    try {
+      run('insertImage', await readImageAsDataUrl(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Immagine non valida.');
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  return (
+    <div className="sig-rich">
+      <div className="sig-tabs">
+        <button type="button" className={mode === 'preview' ? 'active' : ''} onClick={() => setMode('preview')}>
+          Anteprima
+        </button>
+        <button type="button" className={mode === 'html' ? 'active' : ''} onClick={() => setMode('html')}>
+          HTML
+        </button>
+      </div>
+
+      {mode === 'preview' ? (
+        <>
+          <div className="sig-toolbar">
+            <button type="button" title="Grassetto" onMouseDown={(e) => e.preventDefault()} onClick={() => run('bold')}><Bold size={13} /></button>
+            <button type="button" title="Corsivo" onMouseDown={(e) => e.preventDefault()} onClick={() => run('italic')}><Italic size={13} /></button>
+            <button type="button" title="Sottolineato" onMouseDown={(e) => e.preventDefault()} onClick={() => run('underline')}><Underline size={13} /></button>
+            <button type="button" title="Link" onMouseDown={(e) => e.preventDefault()} onClick={addLink}><LinkIcon size={13} /></button>
+            <button type="button" title="Immagine" onClick={() => fileRef.current?.click()}><ImageIcon size={13} /></button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              hidden
+              onChange={(e) => void addImage(e.target.files?.[0])}
+            />
+          </div>
+          <div
+            ref={editorRef}
+            className="sig-visual"
+            contentEditable
+            suppressContentEditableWarning
+            onInput={commit}
+            onBlur={commit}
+          />
+        </>
+      ) : (
+        <textarea
+          className="sig-textarea"
+          spellCheck={false}
+          value={html}
+          onChange={(e) => {
+            const problem = checkSignatureSize(e.target.value);
+            setError(problem ?? '');
+            if (!problem) onChange(e.target.value);
+          }}
+          placeholder="<div>Il tuo HTML…</div>"
+        />
+      )}
+      <div className="sig-hint">
+        {error || 'La dimensione massima del testo è di 100 KB e delle immagini di 200 KB'}
+      </div>
+    </div>
+  );
+};
