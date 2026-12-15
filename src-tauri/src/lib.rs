@@ -1,3 +1,4 @@
+mod confirm;
 mod contacts;
 mod desktop_extras;
 mod message_ops;
@@ -6,6 +7,7 @@ mod desktop;
 mod extras;
 mod html;
 mod invite;
+mod link;
 mod oauth;
 mod pgp;
 mod demo;
@@ -639,16 +641,6 @@ async fn mail_content(state: State<'_, MailState>, account: AccountRef, id: Stri
     Ok(Content { html, attachments })
 }
 
-/// Apre un collegamento di un messaggio nel browser.
-#[tauri::command]
-fn open_link(url: String) -> Result<(), String> {
-    let lower = url.to_ascii_lowercase();
-    if !(lower.starts_with("https://") || lower.starts_with("http://")) || url.chars().any(char::is_control) {
-        return Err("Collegamento non ammesso.".into());
-    }
-    external::open(&url).map_err(|e| format!("Impossibile aprire il collegamento: {e}"))
-}
-
 #[tauri::command]
 async fn mail_save_draft(
     state: State<'_, MailState>,
@@ -789,7 +781,7 @@ pub fn run() {
             save_as::mail_attachment_save_as,
             demo::demo_attachment,
             mail_content,
-            open_link,
+            link::open_link,
             extras::sanitize_html,
             extras::sanitize_signature,
             extras::oauth_login,

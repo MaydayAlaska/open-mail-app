@@ -10,6 +10,17 @@ Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 - Limiti: testo fino a 100 KB, ogni immagine fino a 200 KB (contati separatamente).
 - L'HTML della firma viene ripulito (script e attributi pericolosi rimossi) e inviato nei messaggi.
 - Il testo nero fisso delle firme incollate resta leggibile anche col tema scuro.
+- Le firme passano dallo stesso filtro di sicurezza dei messaggi (anche nell’anteprima).
+- Le immagini della firma ora partono davvero nei messaggi inviati.
+
+### Messaggi
+- Si possono inserire immagini nel testo: pulsante accanto alla graffetta, oppure incolla o trascina un file immagine (PNG, JPEG, GIF, WebP, fino a 10 MB). Funzionano nel testo formattato, non in Markdown.
+- Prima dell’invio si controlla la dimensione rispetto al limite dichiarato dal server di posta in uscita, con un avviso chiaro se è troppo grande.
+
+### Sicurezza
+- Gli aggiornamenti sono firmati: l’app li installa solo se la firma corrisponde alla chiave incorporata, e rifiuta una versione più vecchia di quella installata.
+- Aprendo un collegamento `http://` (non cifrato) l’app chiede conferma, mostrando l’indirizzo intero.
+- Se il portachiavi di sistema non è disponibile, posta, rubrica, firme e regole restano in memoria invece di essere salvate in chiaro.
 
 ## 0.0.17b
 

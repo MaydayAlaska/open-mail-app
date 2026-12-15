@@ -87,6 +87,12 @@ fn body_builder<'a>(remote_images: bool, found: Option<std::sync::Arc<std::sync:
         .add_url_schemes(["data", "cid"])
         .filter_style_properties(text_properties())
         .attribute_filter(move |element, attribute, value| {
+            // `data:` e `cid:` servono solo alle immagini: nei collegamenti non sono ammessi.
+            if attribute == "href" {
+                let url = value.trim().to_ascii_lowercase();
+                let allowed = ["https://", "http://", "mailto:", "tel:"].iter().any(|s| url.starts_with(s));
+                return allowed.then(|| value.into());
+            }
             if (element, attribute) != ("img", "src") {
                 return Some(value.into());
             }
@@ -253,6 +259,18 @@ mod tests {
         assert!(clean.contains("https://logo.it/a.png"), "{clean}");
         for bad in ["data:", "http://t.it", "onerror", "text/html", "base64"] {
             assert!(!clean.contains(bad), "{bad} in {clean}");
+        }
+    }
+
+    #[test]
+    fn links_cannot_carry_data_or_cid() {
+        let html = r#"<a href="data:text/html;base64,AA==">d</a><a href="cid:x@y">c</a><a href="javascript:x()">j</a>
+<a href="https://esempio.it">b</a><a href="mailto:a@b.it">m</a>"#;
+        for clean in [for_body(html), for_sending(html).0] {
+            for bad in ["data:", "cid:", "javascript:"] {
+                assert!(!clean.contains(bad), "{bad} in {clean}");
+            }
+            assert!(clean.contains("https://esempio.it") && clean.contains("mailto:a@b.it"), "{clean}");
         }
     }
 

@@ -8,7 +8,6 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::AppHandle;
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 const PROTOCOL: &str = "2025-06-18";
 const MAX_RESPONSE: usize = 1 << 20;
@@ -220,32 +219,13 @@ async fn http(url: reqwest::Url) -> Result<Vec<Tool>, String> {
     tools(read_answer(post(&client, &url, &session, list_tools()).await?, 2).await?)
 }
 
-/// Chiede conferma con una finestra di sistema, che uno script nella pagina non può premere.
-async fn confirm(app: AppHandle, title: &'static str, message: String) -> Result<(), String> {
-    let allowed = tauri::async_runtime::spawn_blocking(move || {
-        app.dialog()
-            .message(message)
-            .title(title)
-            .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom("Continua".into(), "Annulla".into()))
-            .blocking_show()
-    })
-    .await
-    .map_err(|e| e.to_string())?;
-    if allowed {
-        Ok(())
-    } else {
-        Err("Operazione annullata.".into())
-    }
-}
-
 /// Avvia il programma scelto nelle impostazioni e ne elenca i tool.
 #[tauri::command]
 pub async fn mcp_stdio_tools(app: AppHandle, command: String, args: String) -> Result<Vec<Tool>, String> {
     let args = split_args(&args)?;
     let line = command_line(&command, &args)?;
     let message = format!("Mail sta per eseguire questo programma con i tuoi permessi:\n\n{line}");
-    confirm(app, "Eseguire il server MCP?", message).await?;
+    crate::confirm::ask(app, "Eseguire il server MCP?", message).await?;
     tauri::async_runtime::spawn_blocking(move || stdio(&command, &args)).await.map_err(|e| e.to_string())?
 }
 
@@ -255,7 +235,7 @@ pub async fn mcp_http_tools(app: AppHandle, url: String) -> Result<Vec<Tool>, St
     let url = endpoint(&url)?;
     if !is_local(&url) {
         let shown: String = url.as_str().chars().take(300).collect();
-        confirm(app, "Contattare il server MCP?", format!("Mail sta per collegarsi a:\n\n{shown}")).await?;
+        crate::confirm::ask(app, "Contattare il server MCP?", format!("Mail sta per collegarsi a:\n\n{shown}")).await?;
     }
     http(url).await
 }

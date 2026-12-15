@@ -273,14 +273,18 @@ jobs:
       # The app installs an update only if this signature checks out against the public key built
       # into it (UPDATE_PUBLIC_KEY in src-tauri/src/updater.rs). The private key is a repository
       # secret: without it the release must not be published, so this step fails when it is missing.
+      # The signed text holds the release version too, so an old file cannot pass for a new one.
+      # Each .sig file is two lines: the version, then the signature in base64.
       - name: Sign the release files
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          VERSION: ${{ needs.create-release.outputs.version }}
         shell: bash
         run: |
           [[ -n "$UPDATE_SIGNING_KEY" ]] || { echo "Secret UPDATE_SIGNING_KEY is missing" >&2; exit 1; }
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+b?$ ]] || { echo "Unexpected release version: $VERSION" >&2; exit 1; }
           release="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
           [[ "$(gh api "$release" --jq .draft)" == true ]] || { echo "Release is not a draft" >&2; exit 1; }
           key="$RUNNER_TEMP/update-signing.pem"
@@ -289,10 +293,11 @@ jobs:
           mkdir signatures
           for file in assets/*; do
             name=$(basename "$file")
-            # The signed text is the one the app rebuilds: purpose, file name and SHA-256.
-            printf 'open-mail-app-update:v1\n%s\n%s\n' "$name" "$(sha256sum "$file" | cut -d' ' -f1)" > message
-            openssl pkeyutl -sign -inkey "$key" -rawin -in message -out "signatures/$name.sig"
-            [[ "$(stat -c %s "signatures/$name.sig")" == 64 ]]
+            # The signed text is the one the app rebuilds: purpose, version, file name and SHA-256.
+            printf 'open-mail-app-update:v2\n%s\n%s\n%s\n' "$VERSION" "$name" "$(sha256sum "$file" | cut -d' ' -f1)" > message
+            openssl pkeyutl -sign -inkey "$key" -rawin -in message -out raw.sig
+            [[ "$(stat -c %s raw.sig)" == 64 ]]
+            printf '%s\n%s\n' "$VERSION" "$(base64 -w0 raw.sig)" > "signatures/$name.sig"
             gh api --method POST "https://uploads.github.com/$release/assets?name=$name.sig" \
               -H "Content-Type: application/octet-stream" --input "signatures/$name.sig" --silent
           done

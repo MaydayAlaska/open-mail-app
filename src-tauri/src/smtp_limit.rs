@@ -18,6 +18,9 @@ use crate::mail::{host_key, tls_connector, Endpoint};
 const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
 /// Se il server non dichiara un limite: prudente, perché i provider più restrittivi stanno sui 10-20 MB.
 pub const DEFAULT_LIMIT: u64 = 10 * 1024 * 1024;
+/// Le sole porte a cui si prova: la pagina indica il server, e a una porta qualunque (un database,
+/// un servizio interno) non si manda nemmeno un saluto.
+const PORTS: [u16; 4] = [25, 465, 587, 2525];
 const MAX_LINES: usize = 64;
 const MAX_LINE: u64 = 4096;
 
@@ -131,6 +134,9 @@ fn cached(key: &str) -> Option<SizeLimit> {
 /// la volta dopo si riprova.
 #[tauri::command]
 pub async fn mail_size_limit(outgoing: Endpoint) -> SizeLimit {
+    if !PORTS.contains(&outgoing.port) {
+        return resolve(None);
+    }
     let key = cache_key(&outgoing);
     if let Some(limit) = cached(&key) {
         return limit;
@@ -160,6 +166,13 @@ mod tests {
         assert_eq!(size_from(&lines(&["size 1000"])), Some(1000));
         assert_eq!(size_from(&lines(&["SIZE", "SIZE x", "8BITMIME"])), None);
         assert_eq!(size_from(&lines(&["SIZEABLE 5"])), None);
+    }
+
+    #[tokio::test]
+    async fn odd_ports_are_never_contacted() {
+        // La porta 9 (discard) rifiuterebbe o si bloccherebbe: la risposta deve essere immediata.
+        let ep = Endpoint { host: "127.0.0.1".into(), port: 9 };
+        assert_eq!(mail_size_limit(ep).await, SizeLimit { bytes: DEFAULT_LIMIT, declared: false });
     }
 
     #[test]

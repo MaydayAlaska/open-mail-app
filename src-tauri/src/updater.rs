@@ -23,15 +23,37 @@ const UPDATE_PUBLIC_KEY: [u8; 32] = [
 /// Lunghezza di una firma Ed25519.
 const SIGNATURE_LEN: usize = 64;
 
-/// Il testo che si firma: nome e impronta del file, con un prefisso che lo lega a questo uso.
-fn signed_message(name: &str, sha256_hex: &str) -> Vec<u8> {
-    format!("open-mail-app-update:v1\n{name}\n{}\n", sha256_hex.to_ascii_lowercase()).into_bytes()
+/// Il testo che si firma: versione, nome e impronta del file, con un prefisso che lo lega a questo
+/// uso. La versione è dentro la firma: un file vecchio non si può presentare come nuovo.
+fn signed_message(version: &str, name: &str, sha256_hex: &str) -> Vec<u8> {
+    format!("open-mail-app-update:v2\n{version}\n{name}\n{}\n", sha256_hex.to_ascii_lowercase()).into_bytes()
 }
 
-fn verify_signature(public_key: &[u8], name: &str, sha256_hex: &str, signature: &[u8]) -> bool {
+fn verify_signature(public_key: &[u8], version: &str, name: &str, sha256_hex: &str, signature: &[u8]) -> bool {
     ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, public_key)
-        .verify(&signed_message(name, sha256_hex), signature)
+        .verify(&signed_message(version, name, sha256_hex), signature)
         .is_ok()
+}
+
+/// Una versione come `0.0.18b` (beta), `v1.2.3` (stabile) o `0.0.18-b` (come in Cargo), ordinabile:
+/// a parità di numeri la stabile viene dopo la beta.
+fn parse_version(text: &str) -> Option<(u64, u64, u64, u8)> {
+    let text = text.trim().trim_start_matches('v').replace('-', "");
+    let (numbers, stable) = match text.strip_suffix('b') {
+        Some(rest) => (rest.to_string(), 0),
+        None => (text, 1),
+    };
+    let mut parts = numbers.split('.').map(|p| p.parse::<u64>().ok());
+    let version = (parts.next()??, parts.next()??, parts.next()??, stable);
+    parts.next().is_none().then_some(version)
+}
+
+/// Vero se `offered` è una versione leggibile e non più vecchia di quella installata.
+fn is_not_older(offered: &str, installed: &str) -> bool {
+    match (parse_version(offered), parse_version(installed)) {
+        (Some(offered), Some(installed)) => offered >= installed,
+        _ => false,
+    }
 }
 
 #[derive(Deserialize)]
@@ -171,24 +193,31 @@ async fn find_asset(client: &reqwest::Client, release_id: u64, suffix: &str) -> 
     Ok((file.clone(), signature.clone()))
 }
 
-/// La firma di un file: poche decine di byte, scaricati da un indirizzo della release.
-async fn fetch_signature(client: &reqwest::Client, asset: &Asset) -> Result<Vec<u8>, String> {
-    if asset.size != SIGNATURE_LEN as u64 {
-        return Err("La firma della nuova versione non è valida: installazione annullata.".into());
+/// Versione e firma di un file: un breve testo `versione\nfirma-in-base64`, scaricato dalla release.
+async fn fetch_signature(client: &reqwest::Client, asset: &Asset) -> Result<(String, Vec<u8>), String> {
+    let invalid = || "La firma della nuova versione non è valida: installazione annullata.".to_string();
+    if asset.size == 0 || asset.size > 512 {
+        return Err(invalid());
     }
-    let bytes = client
+    let text = client
         .get(&asset.browser_download_url)
         .send()
         .await
         .and_then(|r| r.error_for_status())
         .map_err(|e| format!("Scaricamento della firma non riuscito: {e}"))?
-        .bytes()
+        .text()
         .await
         .map_err(|e| format!("Scaricamento della firma non riuscito: {e}"))?;
-    if bytes.len() != SIGNATURE_LEN {
-        return Err("La firma della nuova versione non è valida: installazione annullata.".into());
-    }
-    Ok(bytes.to_vec())
+    parse_signature_file(&text).ok_or_else(invalid)
+}
+
+fn parse_signature_file(text: &str) -> Option<(String, Vec<u8>)> {
+    use base64::Engine as _;
+    let mut lines = text.lines();
+    let version = lines.next()?.trim().to_string();
+    let signature = base64::engine::general_purpose::STANDARD.decode(lines.next()?.trim()).ok()?;
+    (lines.next().is_none() && signature.len() == SIGNATURE_LEN && parse_version(&version).is_some())
+        .then_some((version, signature))
 }
 
 async fn download(
@@ -326,7 +355,11 @@ pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), Strin
         .build()
         .map_err(|e| e.to_string())?;
     let (asset, signature) = find_asset(&client, release_id, target.suffix()).await?;
-    let signature = fetch_signature(&client, &signature).await?;
+    let (version, signature) = fetch_signature(&client, &signature).await?;
+    // Con la versione ancora da confermare con la firma: se è più vecchia si evita il download.
+    if !is_not_older(&version, env!("CARGO_PKG_VERSION")) {
+        return Err("La versione offerta è più vecchia di quella installata: installazione annullata.".into());
+    }
     let file = target.download_path();
     let progress = |percent| {
         let _ = app.emit("update-progress", Progress { percent });
@@ -334,7 +367,7 @@ pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), Strin
     let installed = match download(&client, &asset, &file, progress).await {
         Err(e) => Err(e),
         // Prima di sostituire l'app: senza una firma valida il file scaricato non si usa.
-        Ok(hash) if !verify_signature(&UPDATE_PUBLIC_KEY, &asset.name, &hash, &signature) => {
+        Ok(hash) if !verify_signature(&UPDATE_PUBLIC_KEY, &version, &asset.name, &hash, &signature) => {
             Err("La firma della nuova versione non è valida: installazione annullata.".into())
         }
         Ok(_) => match &target {
@@ -437,34 +470,71 @@ mod tests {
     }
 
     #[test]
-    fn signature_covers_name_and_hash() {
+    fn signature_covers_version_name_and_hash() {
         use ring::signature::{Ed25519KeyPair, KeyPair};
         let pair = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
         let public = pair.public_key().as_ref();
         let hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        let sig = pair.sign(&signed_message("Mail_amd64.AppImage", hash));
-        assert!(verify_signature(public, "Mail_amd64.AppImage", hash, sig.as_ref()));
-        assert!(verify_signature(public, "Mail_amd64.AppImage", &hash.to_uppercase(), sig.as_ref()));
-        // Altro nome, altra impronta, altra chiave o firma alterata: tutti rifiutati.
-        assert!(!verify_signature(public, "Mail_arm64.AppImage", hash, sig.as_ref()));
-        assert!(!verify_signature(public, "Mail_amd64.AppImage", &hash.replace('b', "c"), sig.as_ref()));
-        let other = Ed25519KeyPair::from_seed_unchecked(&[8; 32]).unwrap();
-        assert!(!verify_signature(other.public_key().as_ref(), "Mail_amd64.AppImage", hash, sig.as_ref()));
+        let sig = pair.sign(&signed_message("v0.0.18b", "Mail_amd64.AppImage", hash));
+        let ok = |version: &str, name: &str, hash: &str, sig: &[u8]| verify_signature(public, version, name, hash, sig);
+        assert!(ok("v0.0.18b", "Mail_amd64.AppImage", hash, sig.as_ref()));
+        assert!(ok("v0.0.18b", "Mail_amd64.AppImage", &hash.to_uppercase(), sig.as_ref()));
+        // Altra versione, altro nome, altra impronta o firma alterata: tutti rifiutati.
+        assert!(!ok("v0.0.19b", "Mail_amd64.AppImage", hash, sig.as_ref()));
+        assert!(!ok("v0.0.18b", "Mail_arm64.AppImage", hash, sig.as_ref()));
+        assert!(!ok("v0.0.18b", "Mail_amd64.AppImage", &hash.replace('b', "c"), sig.as_ref()));
         let mut bad = sig.as_ref().to_vec();
         bad[0] ^= 1;
-        assert!(!verify_signature(public, "Mail_amd64.AppImage", hash, &bad));
-        assert!(!verify_signature(&UPDATE_PUBLIC_KEY, "Mail_amd64.AppImage", hash, sig.as_ref()));
+        assert!(!ok("v0.0.18b", "Mail_amd64.AppImage", hash, &bad));
+        // Un'altra chiave, e la chiave incorporata, non accettano questa firma.
+        let other = Ed25519KeyPair::from_seed_unchecked(&[8; 32]).unwrap();
+        assert!(!verify_signature(other.public_key().as_ref(), "v0.0.18b", "Mail_amd64.AppImage", hash, sig.as_ref()));
+        assert!(!verify_signature(&UPDATE_PUBLIC_KEY, "v0.0.18b", "Mail_amd64.AppImage", hash, sig.as_ref()));
     }
 
     /// Firma fatta con `openssl pkeyutl -sign -rawin` come nel workflow di release: la chiave
     /// incorporata e il formato del testo firmato devono corrispondere a quelli della CI.
     #[test]
     fn signature_made_by_the_release_workflow_is_accepted() {
-        const SIGNATURE: &str = "160ec308f6ad514e27d2fbba9a4b3ffedc51ada92e2612f74a040ce2196c12800ee310d933481c2307cfbd528a7955a905eadf17ab5bd15f337277811b426e0e";
+        const SIGNATURE: &str = "2b45ca4a1c376f775a8acd697a8ce0b166e368eb4d664d8899cf956312b6483c1faaefceae113e4c6bac1a145fe2223d3d1b41e579461b99e2b71900594f880b";
         let sig: Vec<u8> = (0..SIGNATURE.len()).step_by(2).map(|i| u8::from_str_radix(&SIGNATURE[i..i + 2], 16).unwrap()).collect();
         let hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        assert!(verify_signature(&UPDATE_PUBLIC_KEY, "Mail_amd64.AppImage", hash, &sig));
-        assert!(!verify_signature(&UPDATE_PUBLIC_KEY, "Mail_arm64.AppImage", hash, &sig));
+        assert!(verify_signature(&UPDATE_PUBLIC_KEY, "v0.0.18b", "Mail_amd64.AppImage", hash, &sig));
+        // Con un'altra versione la stessa firma non vale: un file vecchio non passa per nuovo.
+        assert!(!verify_signature(&UPDATE_PUBLIC_KEY, "v0.0.17b", "Mail_amd64.AppImage", hash, &sig));
+        assert!(!verify_signature(&UPDATE_PUBLIC_KEY, "v0.0.18b", "Mail_arm64.AppImage", hash, &sig));
+    }
+
+    #[test]
+    fn an_older_version_is_refused() {
+        // `0.0.18-b` è la versione di Cargo, `v0.0.18b` quella della release.
+        assert!(is_not_older("v0.0.18b", "0.0.18-b"));
+        assert!(is_not_older("v0.0.19b", "0.0.18-b"));
+        assert!(is_not_older("v0.1.0", "0.0.18-b"));
+        assert!(is_not_older("v0.0.18", "0.0.18-b"));
+        assert!(!is_not_older("v0.0.17b", "0.0.18-b"));
+        assert!(!is_not_older("v0.0.9", "0.0.18-b"));
+        // La beta di una versione viene prima della stabile della stessa.
+        assert!(!is_not_older("v0.0.18b", "0.0.18"));
+        for unreadable in ["", "beta", "v1.2", "v1.2.3.4", "v1.x.3", "1.2.3c"] {
+            assert!(!is_not_older(unreadable, "0.0.18-b"), "{unreadable}");
+        }
+    }
+
+    #[test]
+    fn signature_file_has_version_then_signature() {
+        use base64::Engine as _;
+        let b64 = base64::engine::general_purpose::STANDARD.encode([5u8; 64]);
+        assert_eq!(parse_signature_file(&format!("v0.0.18b\n{b64}\n")), Some(("v0.0.18b".into(), vec![5u8; 64])));
+        for bad in [
+            String::new(),
+            format!("{b64}\n"),
+            format!("beta\n{b64}\n"),
+            format!("v0.0.18b\n{b64}\nextra\n"),
+            "v0.0.18b\nAAAA\n".to_string(),
+        ] {
+            assert_eq!(parse_signature_file(&bad), None, "{bad:?}");
+        }
     }
 
     #[test]
