@@ -722,8 +722,13 @@ function MailApp({ initial }: { initial: Profile }) {
   };
 
   const [openedFile, setOpenedFile] = useState<EmailMessage | null>(null);
-  const showSaved = (path: string) =>
-    setPrompt({ title: 'File salvato', message: path, confirmLabel: 'OK', onConfirm: () => {} });
+  const [savedPath, setSavedPath] = useState<string | null>(null);
+  const showSaved = setSavedPath;
+  useEffect(() => {
+    if (!savedPath) return;
+    const timer = setTimeout(() => setSavedPath(null), 8000);
+    return () => clearTimeout(timer);
+  }, [savedPath]);
 
   const saveEml = (msg: EmailMessage) => {
     const acc = realAccount(msg.accountId);
@@ -1528,6 +1533,18 @@ function MailApp({ initial }: { initial: Profile }) {
           <button type="button" className="mac-btn" onClick={() => takeBack(pendingUndo.id, true)}>
             Annulla invio
           </button>
+        </div>
+      )}
+
+      {savedPath && (
+        <div className="update-card" role="status">
+          <div className="update-card-title">File salvato</div>
+          <div className="update-card-text">{savedPath}</div>
+          <div className="update-card-actions">
+            <button type="button" className="mac-btn" onClick={() => setSavedPath(null)}>
+              Chiudi
+            </button>
+          </div>
         </div>
       )}
 
