@@ -33,17 +33,21 @@ struct Asset {
 enum Target {
     /// Il file AppImage in esecuzione.
     AppImage(PathBuf),
+    /// Il programma installato dal tar.gz con `install.sh`, in `~/.local/bin`.
+    Tar(PathBuf),
     Windows,
     /// La cartella `.app`.
     Mac(PathBuf),
 }
 
 impl Target {
-    /// `None` per deb, rpm, Flatpak e tar.gz: li aggiorna il gestore dei pacchetti o l'utente.
+    /// `None` per deb, rpm e Flatpak: li aggiorna il gestore dei pacchetti o l'utente.
     fn current() -> Option<Self> {
         if cfg!(target_os = "linux") {
             let exe = std::env::current_exe().ok()?;
-            return own_appimage(std::env::var_os("APPIMAGE"), std::env::var_os("APPDIR"), &exe).map(Self::AppImage);
+            return own_appimage(std::env::var_os("APPIMAGE"), std::env::var_os("APPDIR"), &exe)
+                .map(Self::AppImage)
+                .or_else(|| own_tar_install(std::env::var_os("HOME"), &exe).map(Self::Tar));
         }
         if cfg!(windows) {
             return Some(Self::Windows);
@@ -62,6 +66,8 @@ impl Target {
         match self {
             Self::AppImage(_) if arm => "_aarch64.AppImage",
             Self::AppImage(_) => "_amd64.AppImage",
+            Self::Tar(_) if arm => "-linux-arm64.tar.gz",
+            Self::Tar(_) => "-linux-x86_64.tar.gz",
             Self::Windows if arm => "_arm64-setup.exe",
             Self::Windows => "_x64-setup.exe",
             Self::Mac(_) if arm => "_aarch64.app.tar.gz",
@@ -72,7 +78,7 @@ impl Target {
     /// Dove scaricare: accanto all'app, così la sostituzione è un semplice cambio di nome.
     fn download_path(&self) -> PathBuf {
         match self {
-            Self::AppImage(path) | Self::Mac(path) => {
+            Self::AppImage(path) | Self::Tar(path) | Self::Mac(path) => {
                 let mut name = path.file_name().unwrap_or_default().to_os_string();
                 name.push(".aggiornamento");
                 path.with_file_name(name)
@@ -87,6 +93,29 @@ impl Target {
 fn own_appimage(appimage: Option<OsString>, appdir: Option<OsString>, exe: &Path) -> Option<PathBuf> {
     let appdir = appdir.filter(|d| !d.is_empty())?;
     exe.starts_with(appdir).then(|| appimage.map(PathBuf::from))?
+}
+
+/// Vale solo per il programma messo lì da `install.sh`: gli altri li aggiorna chi li ha installati.
+fn own_tar_install(home: Option<OsString>, exe: &Path) -> Option<PathBuf> {
+    let installed = PathBuf::from(home.filter(|h| !h.is_empty())?).join(".local/bin/mail-linux");
+    // Dopo la sostituzione Linux indica l'eseguibile in uso come "… (deleted)".
+    let running = exe.to_str()?.trim_end_matches(" (deleted)");
+    (Path::new(running) == installed).then_some(installed)
+}
+
+/// Toglie ciò che un aggiornamento precedente può aver lasciato: download interrotti, cartelle di
+/// lavoro e, su Windows, l'installer già usato. Si chiama all'avvio, prima di ogni nuovo download.
+pub fn clean_leftovers() {
+    if let Some(target) = Target::current() {
+        remove_leftovers(&target);
+    }
+}
+
+fn remove_leftovers(target: &Target) {
+    let _ = std::fs::remove_file(target.download_path());
+    if let Target::Tar(path) | Target::Mac(path) = target {
+        let _ = std::fs::remove_dir_all(path.with_extension("aggiornamento-dir"));
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -171,6 +200,36 @@ fn replace_appimage(_: &Path, _: &Path) -> Result<(), String> {
     Err("AppImage non disponibile su questo sistema.".into())
 }
 
+/// Estrae dal tar.gz il solo programma e lo mette al posto di quello attuale.
+fn replace_from_tar(archive: &Path, current: &Path) -> Result<(), String> {
+    let error = |e: std::io::Error| format!("Impossibile sostituire {}: {e}", current.display());
+    let work = current.with_extension("aggiornamento-dir");
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir(&work).map_err(error)?;
+    let result = (|| {
+        let unpacked = external::command("tar")
+            .arg("-xzf")
+            .arg(archive)
+            .arg("-C")
+            .arg(&work)
+            .status()
+            .map_err(error)?;
+        // Nell'archivio c'è una sola cartella, con dentro il programma.
+        let new = std::fs::read_dir(&work)
+            .map_err(error)?
+            .filter_map(|e| Some(e.ok()?.path().join("mail-linux")))
+            .find(|p| p.is_file())
+            .filter(|_| unpacked.success())
+            .ok_or("L’archivio scaricato non contiene l’app.")?;
+        replace_appimage(&new, current)
+    })();
+    let _ = std::fs::remove_dir_all(&work);
+    if result.is_ok() {
+        let _ = std::fs::remove_file(archive);
+    }
+    result
+}
+
 /// Scompatta la nuova `.app` in una cartella di lavoro e la scambia con quella attuale.
 fn replace_bundle(archive: &Path, bundle: &Path) -> Result<(), String> {
     let error = |e: std::io::Error| format!("Impossibile sostituire {}: {e}", bundle.display());
@@ -223,6 +282,7 @@ pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), Strin
         Err(e) => Err(e),
         Ok(()) => match &target {
             Target::AppImage(current) => replace_appimage(&file, current),
+            Target::Tar(current) => replace_from_tar(&file, current),
             Target::Mac(bundle) => replace_bundle(&file, bundle),
             // L'installer parte al riavvio: deve trovare l'app chiusa.
             Target::Windows => Ok(()),
@@ -240,7 +300,7 @@ pub fn update_restart(app: AppHandle) -> Result<(), String> {
     let target = Target::current().ok_or("Riavvio non disponibile.")?;
     let started = match &target {
         Target::Windows => external::command(target.download_path()).args(["/P", "/R"]).spawn(),
-        Target::AppImage(path) | Target::Mac(path) => {
+        Target::AppImage(path) | Target::Tar(path) | Target::Mac(path) => {
             // Si aspetta la chiusura: finché questa è aperta, la nuova le passerebbe il comando.
             let program = if matches!(target, Target::Mac(_)) { "open -n \"$2\"" } else { "exec \"$2\"" };
             external::command("/bin/sh")
@@ -270,6 +330,53 @@ mod tests {
         let system = Path::new("/usr/bin/mail-linux");
         assert_eq!(own_appimage(var("/a/Altro.AppImage"), var("/tmp/.mount_Altro"), system), None);
         assert_eq!(own_appimage(var("/a/Altro.AppImage"), None, system), None);
+    }
+
+    #[test]
+    fn only_the_installed_binary_is_replaced() {
+        let home = || Some(OsString::from("/home/a"));
+        let installed = Some(PathBuf::from("/home/a/.local/bin/mail-linux"));
+        assert_eq!(own_tar_install(home(), Path::new("/home/a/.local/bin/mail-linux")), installed);
+        assert_eq!(own_tar_install(home(), Path::new("/home/a/.local/bin/mail-linux (deleted)")), installed);
+        assert_eq!(own_tar_install(home(), Path::new("/usr/bin/mail-linux")), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn binary_is_replaced_from_the_archive() {
+        let dir = std::env::temp_dir().join(format!("oma-tar-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("pacchetto")).unwrap();
+        std::fs::write(dir.join("pacchetto/mail-linux"), "nuova").unwrap();
+        let archive = dir.join("a.tar.gz");
+        let packed = std::process::Command::new("tar")
+            .arg("-czf")
+            .arg(&archive)
+            .arg("-C")
+            .arg(&dir)
+            .arg("pacchetto")
+            .status()
+            .unwrap();
+        assert!(packed.success());
+        let current = dir.join("mail-linux");
+        std::fs::write(&current, "vecchia").unwrap();
+        replace_from_tar(&archive, &current).unwrap();
+        assert_eq!(std::fs::read_to_string(&current).unwrap(), "nuova");
+        assert!(!archive.exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn leftovers_are_removed_and_the_app_stays() {
+        let dir = std::env::temp_dir().join(format!("oma-leftovers-{}", std::process::id()));
+        let current = dir.join("mail-linux");
+        let target = Target::Tar(current.clone());
+        std::fs::create_dir_all(dir.join("mail-linux.aggiornamento-dir/pacchetto")).unwrap();
+        std::fs::write(&current, "app").unwrap();
+        std::fs::write(target.download_path(), "parziale").unwrap();
+        remove_leftovers(&target);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        assert!(current.exists());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

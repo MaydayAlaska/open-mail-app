@@ -711,6 +711,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             private_folders(app.handle());
+            updater::clean_leftovers();
             let path = app.path().app_data_dir()?.join("mail.db");
             // Se il file è illeggibile si lavora in memoria: la posta si riscarica.
             let mut warning = None;

@@ -13,7 +13,7 @@ use crate::mail::RemoteMessage;
 use crate::outbox::{Item, Job};
 use crate::sync::Folder;
 
-const CACHE_VERSION: i64 = 2;
+const CACHE_VERSION: i64 = 3;
 
 /// Connessione, se sta su disco, chiave dei contenuti.
 pub struct Store(Mutex<Connection>, bool, Vault);

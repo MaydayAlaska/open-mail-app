@@ -3,6 +3,20 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.16b
+
+### Aggiornamenti
+- Anche l’installazione da tar.gz si aggiorna dall’app.
+- All’avvio si cancellano i file rimasti da un aggiornamento precedente.
+- Dopo «Scarica» un messaggio conferma che la pagina si è aperta nel browser.
+
+### Messaggi
+- Le lettere accentate si leggono anche nelle mail che dichiarano la codifica sbagliata.
+
+### Area di notifica
+- Un clic sull’icona riapre la finestra; il clic destro mostra il menu. Su GNOME si riapre col doppio clic.
+- Su Linux non serve più la libreria `libayatana-appindicator`.
+
 ## 0.0.15b
 
 ### Finestra

@@ -14,7 +14,8 @@ use lettre::message::{Attachment, Body, Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::{Credentials, Mechanism};
 use lettre::transport::smtp::client::{Certificate, Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
-use mail_parser::{HeaderValue, Message as ParsedMessage, MessageParser, MessagePart, MimeHeaders, PartType};
+use mail_parser::decoders::{base64::base64_decode, quoted_printable::quoted_printable_decode};
+use mail_parser::{Encoding, HeaderValue, Message as ParsedMessage, MessageParser, MessagePart, MimeHeaders, PartType};
 use serde::{Deserialize, Serialize};
 use tokio::net::TcpStream;
 use tokio::time::{timeout, Duration};
@@ -501,6 +502,33 @@ pub fn calendar_text(raw: &[u8]) -> Option<String> {
         .and_then(|p| String::from_utf8(p.contents().to_vec()).ok())
 }
 
+/// Molti server dichiarano UTF-8 (o niente) ma spediscono Windows-1252: le accentate
+/// diventerebbero "\u{FFFD}". In quel caso il testo si rilegge dai byte originali.
+fn repair_charset(msg: &mut ParsedMessage<'_>) {
+    let raw: &[u8] = &msg.raw_message;
+    for part in &mut msg.parts {
+        let declared = part.content_type().and_then(|c| c.attribute("charset")).map(str::to_ascii_lowercase);
+        if !matches!(declared.as_deref(), None | Some("utf-8" | "utf8" | "us-ascii")) {
+            continue;
+        }
+        let (PartType::Text(text) | PartType::Html(text)) = &mut part.body else { continue };
+        if !text.contains('\u{FFFD}') {
+            continue;
+        }
+        let Some(source) = raw.get(part.offset_body..part.offset_end) else { continue };
+        let bytes = match part.encoding {
+            Encoding::QuotedPrintable => quoted_printable_decode(source),
+            Encoding::Base64 => base64_decode(source),
+            Encoding::None => Some(source.to_vec()),
+        };
+        let Some(bytes) = bytes else { continue };
+        // Se c'è già dell'UTF-8 valido, è solo un byte rovinato: meglio non toccare il resto.
+        if !bytes.utf8_chunks().any(|c| !c.valid().is_ascii()) {
+            *text = encoding_rs::WINDOWS_1252.decode(&bytes).0.into_owned().into();
+        }
+    }
+}
+
 pub fn parse_message(
     raw: &[u8],
     account_id: &str,
@@ -510,7 +538,8 @@ pub fn parse_message(
     flagged: bool,
     fallback_date: Option<String>,
 ) -> Option<RemoteMessage> {
-    let msg = MessageParser::default().parse(raw)?;
+    let mut msg = MessageParser::default().parse(raw)?;
+    repair_charset(&mut msg);
     let from = msg.from().and_then(|a| a.first());
     let from_email = from.and_then(|f| f.address()).unwrap_or("").to_string();
     let from_name = from
@@ -1062,6 +1091,19 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn windows_1252_dichiarato_male() {
+        for head in ["", "Content-Type: text/plain; charset=utf-8\r\n", "Content-Type: text/html; charset=us-ascii\r\n"] {
+            let mut raw = format!("Subject: x\r\n{head}\r\nL'ordine ").into_bytes();
+            raw.extend_from_slice(b"\xE8 stato preso");
+            let m = super::parse_message(&raw, "a", "inbox", 1, false, false, None).unwrap();
+            assert!(m.body.contains("\u{E8} stato"), "{head}: {}", m.body);
+        }
+        let qp = b"Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n=E8 ok";
+        let m = super::parse_message(qp, "a", "inbox", 1, false, false, None).unwrap();
+        assert_eq!(m.body, "\u{E8} ok");
+    }
 
     const RAW: &[u8] = b"From: =?UTF-8?Q?Mar=C3=ACa_Rossi?= <maria@esempio.it>\r\nTo: me@esempio.com, Altro <altro@esempio.com>\r\nCc: cc@esempio.com\r\nSubject: Ciao\r\nDate: Tue, 8 Dec 2026 10:30:00 +0100\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n--b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nCorpo del messaggio\r\ndi prova.\r\n--b\r\nContent-Type: application/pdf; name=\"doc.pdf\"\r\nContent-Disposition: attachment; filename=\"doc.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8=\r\n--b--\r\n";
 

@@ -8,6 +8,8 @@ export type UpdatePhase =
   | 'checking'
   | 'up-to-date'
   | 'available'
+  /** La pagina della release è stata aperta nel browser. */
+  | 'manual'
   | 'downloading'
   | 'installed'
   | 'error';
@@ -18,7 +20,7 @@ export interface Updater {
   /** Avanzamento dello scaricamento, da 0 a 100. */
   percent: number;
   release: GithubRelease | null;
-  /** Falso per deb, rpm, Flatpak e tar.gz: si può solo aprire la pagina della release. */
+  /** Falso per deb, rpm e Flatpak: si può solo aprire la pagina della release. */
   canInstall: boolean;
   /** La card di avviso va mostrata. */
   notify: boolean;
@@ -124,7 +126,11 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
       window.open(url, '_blank', 'noreferrer');
       return;
     }
-    openLink(url).catch(() => setMessage(`Non riesco ad aprire il browser. Scarica da ${url}`));
+    // Il browser può aprire la scheda senza venire in primo piano: va detto qui.
+    openLink(url)
+      .then(() => setMessage('Pagina di download aperta nel browser.'))
+      .catch(() => setMessage(`Non riesco ad aprire il browser. Scarica da ${url}`))
+      .finally(() => setPhase('manual'));
   }, [release]);
 
   return {
