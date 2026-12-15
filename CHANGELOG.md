@@ -3,6 +3,13 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.17b
+
+### Account
+- Gli account salvati si possono modificare: Impostazioni › Account › Modifica….
+- Se cambiano password, utente, server o porte, il collegamento viene verificato prima di salvare.
+- Lo stesso indirizzo non si può più aggiungere due volte.
+
 ## 0.0.16b
 
 ### Aggiornamenti

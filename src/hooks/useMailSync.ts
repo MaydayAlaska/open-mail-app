@@ -59,6 +59,17 @@ interface Options {
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** Quel che, se cambia, obbliga a ricollegarsi al server. */
+const connectionKey = (a: MailAccount) =>
+  JSON.stringify([
+    a.incomingServer,
+    a.incomingPort,
+    a.outgoingServer,
+    a.outgoingPort,
+    a.username,
+    a.revision,
+  ]);
+
 /**
  * Mostra subito la copia locale degli account reali, poi la allinea al server: all'avvio,
  * a intervalli e quando il server segnala novità (IDLE).
@@ -72,7 +83,7 @@ export function useMailSync({ accounts, setMessages, frequency, onArrived }: Opt
   accountsRef.current = accounts;
   const inFlight = useRef(new Set<string>());
   const again = useRef(new Set<string>());
-  const started = useRef(new Set<string>());
+  const started = useRef(new Map<string, string>());
   const listening = useRef<Promise<unknown>>(Promise.resolve());
 
   const apply = useCallback(
@@ -102,7 +113,8 @@ export function useMailSync({ accounts, setMessages, frequency, onArrived }: Opt
       await listening.current;
       do {
         again.current.delete(acc.id);
-        await syncMail(acc);
+        // L'account può essere stato modificato nel frattempo.
+        await syncMail(accountsRef.current.find((a) => a.id === acc.id) ?? acc);
       } while (again.current.has(acc.id));
       setStatus((s) => ({ ...s, [acc.id]: { state: 'ok', at: Date.now() } }));
     } catch (err) {
@@ -150,11 +162,12 @@ export function useMailSync({ accounts, setMessages, frequency, onArrived }: Opt
     return () => void stop.then((s) => s());
   }, [apply, syncNow]);
 
-  // Ogni account appena compare: copia locale, scaricamento, ascolto.
+  // Ogni account appena compare o cambia accesso: copia locale, scaricamento, ascolto.
   useEffect(() => {
     for (const acc of accounts) {
-      if (acc.demo || !backendAvailable() || started.current.has(acc.id)) continue;
-      started.current.add(acc.id);
+      const key = connectionKey(acc);
+      if (acc.demo || !backendAvailable() || started.current.get(acc.id) === key) continue;
+      started.current.set(acc.id, key);
       void (async () => {
         try {
           apply(await loadMail(acc.id));
@@ -166,7 +179,7 @@ export function useMailSync({ accounts, setMessages, frequency, onArrived }: Opt
       })();
     }
     const ids = new Set(accounts.map((a) => a.id));
-    started.current.forEach((id) => !ids.has(id) && started.current.delete(id));
+    started.current.forEach((_, id) => !ids.has(id) && started.current.delete(id));
     const keep = <T,>(o: Record<string, T>) =>
       Object.fromEntries(Object.entries(o).filter(([id]) => ids.has(id)));
     setStatus(keep);

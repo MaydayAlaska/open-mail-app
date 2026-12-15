@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { MailAccount, REMOVE_AFTER } from '../AddAccountModal';
 import { MacSelect } from '../MacSelect';
+import { AccountEditForm } from './AccountEditForm';
 import { backendAvailable, ConnectionCheck, diagnose } from '../../utils/mailBackend';
 import type { SyncStatus } from '../../hooks/useMailSync';
 
@@ -30,6 +31,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
 }) => {
   const [selectedId, setSelectedId] = useState(accounts[0]?.id ?? '');
   const selected = accounts.find((a) => a.id === selectedId) ?? accounts[0];
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [checks, setChecks] = useState<{ id: string; list: ConnectionCheck[] | string } | null>(null);
   const runDiagnosis = async (acc: MailAccount) => {
     setChecks({ id: acc.id, list: 'Verifica in corso…' });
@@ -48,7 +50,10 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
             <div
               key={acc.id}
               className={`accounts-list-item ${selected?.id === acc.id ? 'active' : ''}`}
-              onClick={() => setSelectedId(acc.id)}
+              onClick={() => {
+                setSelectedId(acc.id);
+                setEditingId(null);
+              }}
             >
               <div style={{ fontWeight: 600, fontSize: 12.5 }}>{acc.description}</div>
               <div style={{ fontSize: 11, opacity: 0.75 }}>{acc.accountType}</div>
@@ -82,7 +87,19 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
             Nessun account configurato. Usa il pulsante + per aggiungerne uno.
           </div>
         )}
-        {selected && (
+        {selected && editingId === selected.id && (
+          <AccountEditForm
+            key={selected.id}
+            account={selected}
+            onCancel={() => setEditingId(null)}
+            onSave={(next) => {
+              onUpdateAccount(next);
+              setChecks(null);
+              setEditingId(null);
+            }}
+          />
+        )}
+        {selected && editingId !== selected.id && (
           <div className="settings-group">
             <div className="settings-account-card">
               <div style={{ fontWeight: 600 }}>{selected.description}</div>
@@ -106,13 +123,19 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
               <span className="settings-label">Server in uscita:</span>
               <span style={{ color: 'var(--text-secondary)' }}>{selected.outgoingServer}</span>
             </div>
-            {!selected.demo && backendAvailable() && (
-              <div className="settings-row">
-                <button type="button" className="mac-btn" onClick={() => runDiagnosis(selected)}>
-                  Verifica connessione
+            <div className="settings-row">
+              <span />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="mac-btn" onClick={() => setEditingId(selected.id)}>
+                  Modifica…
                 </button>
+                {!selected.demo && backendAvailable() && (
+                  <button type="button" className="mac-btn" onClick={() => runDiagnosis(selected)}>
+                    Verifica connessione
+                  </button>
+                )}
               </div>
-            )}
+            </div>
             {checks?.id === selected.id &&
               (typeof checks.list === 'string' ? (
                 <div style={{ color: 'var(--text-secondary)' }}>{checks.list}</div>

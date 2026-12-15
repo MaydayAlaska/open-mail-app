@@ -33,9 +33,13 @@ export interface MailAccount {
   auth?: 'oauth2';
   /** Account dimostrativo: non si collega a nessun server. */
   demo?: boolean;
+  /** Cresce quando si salvano di nuovo le credenziali: fa ripartire la connessione. */
+  revision?: number;
 }
 
 interface AddAccountModalProps {
+  /** Gli account già configurati: lo stesso indirizzo non si aggiunge due volte. */
+  accounts: MailAccount[];
   onClose: () => void;
   onAdd: (account: MailAccount) => void;
 }
@@ -138,6 +142,7 @@ const ARUBA_FREE_SERVERS = { incoming: 'imap.aruba.it', outgoing: 'smtp.aruba.it
 const isArubaFreeAddress = (email: string) => /@(aruba|technet)\.it$/i.test(email.trim());
 
 interface AccountAssistantProps {
+  accounts?: MailAccount[];
   onCancel: () => void;
   onAdd: (account: MailAccount) => void;
   cancelLabel?: string;
@@ -145,6 +150,7 @@ interface AccountAssistantProps {
 
 /** Procedura guidata in due passi, senza cornice: la usano sia il modale sia l'onboarding. */
 export const AccountAssistant: React.FC<AccountAssistantProps> = ({
+  accounts = [],
   onCancel,
   onAdd,
   cancelLabel = 'Annulla',
@@ -198,6 +204,13 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || busy) return;
+    const address = email.trim().toLowerCase();
+    if (accounts.some((a) => a.email.toLowerCase() === address)) {
+      setError(
+        'Questo indirizzo è già configurato. Per cambiarne i dati usa “Modifica…” in Impostazioni › Account.'
+      );
+      return;
+    }
     const arubaFree = provider === 'aruba' && isArubaFreeAddress(email);
     const account: MailAccount = {
       id: `acc-${Date.now()}`,
@@ -445,7 +458,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   );
 };
 
-export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd }) => (
+export const AddAccountModal: React.FC<AddAccountModalProps> = ({ accounts, onClose, onAdd }) => (
   <div className="compose-overlay" onClick={onClose}>
     <div className="assistant-window" onClick={(e) => e.stopPropagation()}>
       <div className="settings-titlebar">
@@ -457,7 +470,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ onClose, onAdd
         <div className="settings-title">Aggiungi account</div>
         <div style={{ width: 52 }} />
       </div>
-      <AccountAssistant onCancel={onClose} onAdd={onAdd} />
+      <AccountAssistant accounts={accounts} onCancel={onClose} onAdd={onAdd} />
     </div>
   </div>
 );
