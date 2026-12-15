@@ -10,7 +10,7 @@ const FILE: &str = "profile.json";
 /// Il contenuto sta sotto questa chiave, come lo scrivevano le versioni precedenti.
 const KEY: &str = "profile";
 
-fn read(dir: &Path) -> Result<Option<Value>, String> {
+pub(crate) fn read(dir: &Path) -> Result<Option<Value>, String> {
     let fail = |e: String| format!("Impossibile leggere il profilo: {e}");
     let data = match std::fs::read(dir.join(FILE)) {
         Ok(data) => data,

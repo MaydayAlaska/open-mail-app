@@ -18,8 +18,10 @@ mod mcp;
 mod outbox;
 mod pop3;
 mod profile;
+mod startup;
 mod store;
 mod sync;
+mod tray;
 mod utf7;
 
 use std::collections::HashMap;
@@ -699,8 +701,12 @@ pub fn run() {
     tauri::Builder::default()
         // Va registrato per primo: un secondo avvio passa i suoi argomenti a questo.
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
-            desktop::launched(app, &args, std::path::Path::new(&cwd), true);
+            // L'avvio all'accesso con l'app già aperta non deve portarla davanti.
+            if !args.iter().any(|a| a == startup::ARG) {
+                desktop::launched(app, &args, std::path::Path::new(&cwd), true);
+            }
         }))
+        .plugin(tauri_plugin_autostart::Builder::new().arg(startup::ARG).build())
         // Solo dal codice Rust: la pagina non riceve permessi sulle finestre di dialogo.
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -733,6 +739,7 @@ pub fn run() {
             }
             let args: Vec<String> = std::env::args().collect();
             desktop::launched(app.handle(), &args, &std::env::current_dir().unwrap_or_default(), false);
+            startup::open_window(app.handle(), &args);
             // Allegati aperti in precedenza: non servono più.
             remove_opened_attachments(app.handle());
             tauri::async_runtime::spawn(dispatch_outbox(app.handle().clone()));
@@ -790,7 +797,12 @@ pub fn run() {
             desktop::mail_export,
             desktop::mail_source,
             desktop::mail_import,
-            mail_watch
+            mail_watch,
+            tray::hide_to_tray,
+            tray::tray_new_mail,
+            tray::quit_app,
+            startup::autostart_enabled,
+            startup::autostart_set
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

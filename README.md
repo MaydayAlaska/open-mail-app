@@ -12,6 +12,7 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **Composizione** con formattazione o Markdown, firme, allegati (fino a 25 MB), *annulla invio* e *invia più tardi* (l'app deve essere aperta)
 - **Organizzazione**: VIP, contrassegni colorati, caselle smart, regole, menu contestuali
 - **OpenPGP** (tramite `gpg`), risposta agli inviti di calendario, rubrica CardDAV, importazione ed esportazione `.eml` / `.mbox`, collegamenti `mailto:`
+- **In background**: chiudendo la finestra l'app può restare attiva nell'area di notifica e avvisare della nuova posta (lo chiede la prima volta; si cambia in *Generali*). Sempre da *Generali* si può avviarla all'accesso, anche ridotta a icona (non nel Flatpak)
 - **Privacy**: l'HTML dei messaggi è ripulito e isolato, i contenuti remoti sono bloccati finché non li carichi
 - **Impostazioni** (`Ctrl+,`): Generali, Account, Indesiderata, Font e colori, Vista, Composizione, Firme, Regole, Privacy, IA / MCP, Aggiornamenti. Da *Generali* si può ripristinare l'app
 - **Primo avvio**: l'app parte vuota; la procedura guidata si può completare o saltare, e la **modalità demo** usa dati di esempio senza salvarli
@@ -20,9 +21,10 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 ### Limiti noti
 - I messaggi oltre 50 MB restano sul server: si scarica solo l'intestazione
 - Su Wayland la barra dei menu a comparsa richiede XWayland
+- Nel Flatpak l'icona nell'area di notifica non è disponibile: la finestra viene ridotta a icona
 
 ## Installazione dal tar.gz
-Estrai l'archivio ed esegui lo script: installa programma, icona e voce nel menu in `~/.local`, senza `sudo`. Le dipendenze di esecuzione (`webkit2gtk-4.1`, GTK 3) vanno installate con il gestore dei pacchetti.
+Estrai l'archivio ed esegui lo script: installa programma, icona e voce nel menu in `~/.local`, senza `sudo`. Le dipendenze di esecuzione (`webkit2gtk-4.1`, GTK 3, `libayatana-appindicator` per l'icona nell'area di notifica) vanno installate con il gestore dei pacchetti.
 ```bash
 tar -xzf open-mail-app-*.tar.gz
 ```
@@ -36,6 +38,7 @@ tar -xzf open-mail-app-*.tar.gz
 - Dipendenze di sistema Tauri (`webkit2gtk-4.1`, `libgtk-3-dev`, `pkg-config`)
 - Un portachiavi di sistema (GNOME Keyring, KWallet o compatibile) per password e cifratura
 - `gpg`, solo per OpenPGP
+- `libayatana-appindicator` per l'icona nell'area di notifica (su GNOME serve anche l'estensione AppIndicator); senza, la finestra viene solo ridotta a icona
 
 ## Avvio in sviluppo
 ```bash

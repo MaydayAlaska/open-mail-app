@@ -3,6 +3,18 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.15b
+
+### Finestra
+- Chiudendo la finestra, Mail può restare attiva nell’area di notifica e continuare ad avvisare della nuova posta. Lo chiede la prima volta; si cambia in Impostazioni › Generali.
+- L’icona nell’area di notifica segnala la posta arrivata mentre la finestra è chiusa.
+
+### Avvio
+- In Impostazioni › Generali: «Avvia Mail all’accesso» e, con questa attiva, «Avvia ridotta a icona». Aprendola a mano la finestra compare sempre.
+
+### Icone
+- Set di icone Lucide e Tabler aggiornati.
+
 ## 0.0.14b
 
 ### Aspetto

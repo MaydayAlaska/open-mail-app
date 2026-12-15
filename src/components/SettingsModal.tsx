@@ -62,6 +62,10 @@ export interface MailSettings {
   blockedSenders: string[];
   junkFilter: boolean;
   notifications: boolean;
+  /** Cosa fa la chiusura della finestra; `ask` finché non si è scelto. */
+  closeBehavior: 'ask' | 'tray' | 'quit';
+  /** Vale solo per l'avvio all'accesso; lo legge anche il backend. */
+  startMinimized: boolean;
   cardDav: { url: string; username: string };
   contacts: Contact[];
   /** Destinatari tolti da «Destinatari precedenti»: indirizzo → quando. */
@@ -115,7 +119,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.14b';
+export const APP_VERSION = '0.0.15b';
 
 export type PrefTab =
   | 'generali'

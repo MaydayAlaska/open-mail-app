@@ -25,6 +25,8 @@ export const DEFAULT_SETTINGS: MailSettings = {
   blockedSenders: [],
   junkFilter: false,
   notifications: true,
+  closeBehavior: 'ask',
+  startMinimized: false,
   cardDav: { url: '', username: '' },
   contacts: [],
   forgottenRecipients: {},

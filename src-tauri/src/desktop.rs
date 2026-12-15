@@ -62,10 +62,7 @@ pub fn launched(app: &AppHandle, args: &[String], cwd: &Path, again: bool) {
         pending.extend(found);
     }
     if again {
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.unminimize();
-            let _ = window.set_focus();
-        }
+        crate::tray::show(app);
         let _ = app.emit("launch-target", ());
     }
 }

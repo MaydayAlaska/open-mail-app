@@ -4,7 +4,7 @@ import { MAILBOXES } from './data/mailboxes';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoFile } from './data/demoMail';
-import { loadProfile, Profile } from './utils/storage';
+import { loadProfile, Profile, saveProfile, SCHEMA_VERSION } from './utils/storage';
 import { clearPackages } from './utils/packageStore';
 import { useCustomPackages } from './hooks/useCustomPackages';
 import { useMailSync } from './hooks/useMailSync';
@@ -89,6 +89,8 @@ import { canBeFavorite, favoriteBoxes } from './utils/favorites';
 import { useHoverMenu, useNativeMenu } from './hooks/useMenuBar';
 import { MenuBar } from './components/MenuBar';
 import { parseMailto } from './utils/mailto';
+import { markTrayNewMail, quitApp, setAutostart } from './utils/appWindow';
+import { useCloseBehavior } from './hooks/useCloseBehavior';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -325,11 +327,11 @@ function MailApp({ initial }: { initial: Profile }) {
 
   arrivedRef.current = (incoming) => {
     // Chi è bloccato non si annuncia.
-    announce(
-      incoming.filter(
-        (m) => !m.muted && !settings.blockedSenders.includes(addressKey(m.fromEmail))
-      )
+    const wanted = incoming.filter(
+      (m) => !m.muted && !settings.blockedSenders.includes(addressKey(m.fromEmail))
     );
+    announce(wanted);
+    if (wanted.length > 0 && !settings.focusMode) void markTrayNewMail().catch(() => {});
     void organize(incoming, settings.junkFilter);
   };
 
@@ -529,6 +531,7 @@ function MailApp({ initial }: { initial: Profile }) {
     setAccounts([]);
     setMessages([]);
     setSettings(DEFAULT_SETTINGS);
+    if (backendAvailable()) void setAutostart(false).catch(() => {});
     void clearPackages().catch((err) => console.error('Impossibile eliminare i pacchetti', err));
     setActiveAccountId(null);
     setActiveMailbox('inbox');
@@ -1129,6 +1132,7 @@ function MailApp({ initial }: { initial: Profile }) {
       },
       addContact,
       windowControl: handleWindowControl,
+      quit: () => void quitApp().catch(() => {}),
       setError: setActionError,
       compose: () => openCompose(),
       reply: handleReply,
@@ -1172,6 +1176,20 @@ function MailApp({ initial }: { initial: Profile }) {
     onboardingCompleted,
     typingKeys(MENUS)
   );
+
+  useCloseBehavior({
+    behavior: settings.closeBehavior,
+    enabled: onboardingCompleted,
+    ask: setPrompt,
+    // Salvataggio immediato: l'app può chiudersi prima di quello ritardato.
+    remember: async (closeBehavior) => {
+      const next: MailSettings = { ...settings, closeBehavior };
+      setSettings(next);
+      if (!demoMode) {
+        await saveProfile({ schemaVersion: SCHEMA_VERSION, accounts, settings: next, onboardingCompleted });
+      }
+    },
+  });
 
   useDesktop(
     settings.focusMode ? 0 : unreadCounts.inbox ?? 0,

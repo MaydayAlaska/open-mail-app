@@ -56,6 +56,7 @@ interface MenuActions {
   addLink: () => void;
   addContact: (name: string, email: string) => void;
   windowControl: (action: 'close' | 'minimize' | 'maximize') => void;
+  quit: () => void;
   setError: (message: string) => void;
   compose: () => void;
   reply: (msg: EmailMessage, all: boolean) => void;
@@ -162,7 +163,7 @@ export function useMenuCommands({
     addAccount: actions.addAccount,
     minimize: () => actions.windowControl('minimize'),
     maximize: () => actions.windowControl('maximize'),
-    quit: () => actions.windowControl('close'),
+    quit: actions.quit,
     close: composing ? compose('close') : () => actions.windowControl('close'),
     fullscreen: backendAvailable() && toggleFullscreen,
 

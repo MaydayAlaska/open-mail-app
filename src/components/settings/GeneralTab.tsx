@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { IconSetSetting } from './IconSetSetting';
+import { useAutostart } from '../../hooks/useAutostart';
 
 interface GeneralTabProps {
   settings: MailSettings;
@@ -11,6 +12,7 @@ interface GeneralTabProps {
 
 export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onResetData }) => {
   const [confirmReset, setConfirmReset] = useState(false);
+  const autostart = useAutostart();
 
   const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) =>
     onChange({ ...settings, [key]: val });
@@ -39,6 +41,35 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         />
         <span>Notifica la posta in arrivo</span>
       </label>
+      <label className="settings-check in-col">
+        <input
+          type="checkbox"
+          checked={settings.closeBehavior === 'tray'}
+          onChange={(e) => update('closeBehavior', e.target.checked ? 'tray' : 'quit')}
+        />
+        <span>Alla chiusura, resta attiva nell’area di notifica</span>
+      </label>
+      {autostart.enabled !== null && (
+        <label className="settings-check in-col">
+          <input
+            type="checkbox"
+            checked={autostart.enabled}
+            onChange={(e) => autostart.set(e.target.checked)}
+          />
+          <span>Avvia Mail all’accesso</span>
+        </label>
+      )}
+      {autostart.enabled && (
+        <label className="settings-check in-col">
+          <input
+            type="checkbox"
+            checked={settings.startMinimized}
+            onChange={(e) => update('startMinimized', e.target.checked)}
+          />
+          <span>Avvia ridotta a icona</span>
+        </label>
+      )}
+      {autostart.error && <div className="settings-note in-col">{autostart.error}</div>}
       <div className="settings-row gap-above">
         <span className="settings-label">Aspetto interfaccia:</span>
         <MacSelect
