@@ -207,7 +207,7 @@ export const AttachmentArea: React.FC<Props> = ({
   };
 
   const events = (index: number) => ({
-    onClick: () => setSelected(index),
+    onClick: () => setSelected((current) => (current === index ? null : index)),
     onDoubleClick: () => onAttachment?.(index, false),
     onContextMenu: (e: React.MouseEvent) => {
       e.preventDefault();
