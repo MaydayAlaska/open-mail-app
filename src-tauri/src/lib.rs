@@ -20,6 +20,7 @@ mod pop3;
 mod profile;
 mod startup;
 mod store;
+mod smtp_limit;
 mod sync;
 mod tray;
 mod utf7;
@@ -750,6 +751,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             mcp::mcp_stdio_tools,
+            smtp_limit::mail_size_limit,
             mcp::mcp_http_tools,
             updater::update_install_supported,
             updater::update_install,
@@ -789,6 +791,7 @@ pub fn run() {
             mail_content,
             open_link,
             extras::sanitize_html,
+            extras::sanitize_signature,
             extras::oauth_login,
             extras::pgp_open,
             extras::invite_reply,

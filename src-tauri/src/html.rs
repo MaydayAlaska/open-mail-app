@@ -47,6 +47,55 @@ pub fn for_editing(html: &str) -> String {
     b.clean(html).to_string()
 }
 
+/// Per le firme: formattazione e immagini, ma niente fogli di stile né posizionamento. Le immagini
+/// possono essere incorporate (`data:image/...`) o `https:`; gli altri indirizzi si tolgono, e
+/// `data:` non è ammesso nei collegamenti.
+pub fn for_signature(html: &str) -> String {
+    let properties: HashSet<&str> = [
+        "color",
+        "background-color",
+        "font-family",
+        "font-size",
+        "font-weight",
+        "font-style",
+        "line-height",
+        "text-align",
+        "text-decoration",
+        "text-decoration-line",
+        "vertical-align",
+        "margin",
+        "margin-left",
+        "padding",
+        "width",
+        "height",
+        "max-width",
+        "border",
+    ]
+    .into();
+    let mut b = base();
+    b.add_tag_attributes("img", ["alt", "width", "height", "src"])
+        .add_tag_attributes("table", ["border", "cellpadding", "cellspacing", "width"])
+        .add_tag_attributes("td", ["width", "height", "valign", "colspan", "rowspan"])
+        .add_url_schemes(["data", "cid"])
+        .filter_style_properties(properties)
+        .attribute_filter(|element, attribute, value| {
+            let url = value.trim().to_ascii_lowercase();
+            let allowed = match (element, attribute) {
+                ("img", "src") => {
+                    url.starts_with("https://")
+                        || url.starts_with("cid:")
+                        || ["png", "jpeg", "jpg", "gif", "webp"]
+                            .iter()
+                            .any(|kind| url.starts_with(&format!("data:image/{kind};base64,")))
+                }
+                (_, "href") => ["https://", "http://", "mailto:", "tel:"].iter().any(|s| url.starts_with(s)),
+                _ => true,
+            };
+            allowed.then(|| value.into())
+        });
+    b.clean(html).to_string()
+}
+
 /// Sostituisce i riferimenti `cid:` con le immagini incluse nel messaggio.
 pub fn inline_images(html: &str, images: &HashMap<String, String>) -> String {
     let mut out = html.to_string();
@@ -82,6 +131,26 @@ mod tests {
         let clean = for_editing(HOSTILE);
         assert!(!clean.contains("<img") && !clean.contains("<style") && !clean.contains("position"), "{clean}");
         assert!(clean.contains("color:blue"), "{clean}");
+    }
+
+    #[test]
+    fn signature_keeps_images_but_nothing_active() {
+        let hostile = r#"<p style="position:fixed;color:blue;background:url(https://t.it/x)" onclick="x()">Ciao</p>
+<img src="data:image/png;base64,AA==" alt="logo"><img src="https://logo.it/a.png" srcset="https://t.it/p.gif 2x">
+<img src="http://t.it/p.gif"><img src="data:text/html;base64,AA=="><img src="javascript:x()">
+<a href="data:text/html;base64,AA==">d</a><a href="javascript:x()">j</a><a href="https://esempio.it">b</a>
+<svg><a xlink:href="javascript:x()"><text>s</text></a></svg><math><mi>m</mi></math><style>p{color:red}</style>
+<script>alert(1)</script><iframe src="https://x.it"></iframe><form action="https://x.it"><input></form>"#;
+        let clean = for_signature(hostile);
+        for bad in [
+            "onclick", "position", "url(", "srcset", "http://t.it", "data:text", "javascript:", "<svg", "<math",
+            "<style", "<script", "<iframe", "<form", "<input", "xlink",
+        ] {
+            assert!(!clean.contains(bad), "{bad} in {clean}");
+        }
+        for good in ["data:image/png;base64,AA==", "https://logo.it/a.png", "https://esempio.it", "color:blue"] {
+            assert!(clean.contains(good), "{good} not in {clean}");
+        }
     }
 
     #[test]

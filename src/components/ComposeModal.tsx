@@ -23,6 +23,7 @@ import { ATTACHMENT_LIMIT, decodedSize, fromFile } from '../utils/attachments';
 import { renderMarkdownToHtml } from '../utils/markdown';
 import { MailSignature } from './SettingsModal';
 import { adaptSignatureColors, sanitizeSignatureHtml } from '../utils/signatureHtml';
+import { useCleanSignature } from '../hooks/useCleanSignature';
 import { useSubstitutions } from '../hooks/useSubstitutions';
 import type { TypingPrefs } from '../utils/substitutions';
 
@@ -222,6 +223,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
   const fromAccount = accounts.find((a) => a.id === fromId) ?? accounts[0];
   const activeSignature = signatures.find((s) => s.id === selectedSigId) ?? null;
+  const cleanSignature = useCleanSignature(activeSignature?.html);
 
   const bodyText = () => {
     const raw = markdownMode ? markdownText : editorRef.current?.innerText ?? '';
@@ -237,7 +239,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     const formatted =
       /<(b|i|u|strong|em|font|span|ul|ol|h\d|a|blockquote|pre|strike|table)\b|style=|align=/i;
     if (activeSignature?.html) {
-      return `${source}<br><br>${sanitizeSignatureHtml(activeSignature.html)}`;
+      // Se la pulizia nel backend non è ancora pronta, quella locale; alla spedizione ripassa dal backend.
+      return `${source}<br><br>${cleanSignature ?? sanitizeSignatureHtml(activeSignature.html)}`;
     }
     if (!formatted.test(source)) return undefined;
     if (!activeSignature) return source;
@@ -976,7 +979,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           activeSignature.html ? (
             <div
               className="compose-signature-preview html"
-              dangerouslySetInnerHTML={{ __html: adaptSignatureColors(sanitizeSignatureHtml(activeSignature.html)) }}
+              dangerouslySetInnerHTML={{ __html: cleanSignature === null ? '' : adaptSignatureColors(cleanSignature) }}
             />
           ) : (
             <div className="compose-signature-preview">{activeSignature.content}</div>

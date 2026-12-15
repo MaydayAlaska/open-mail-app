@@ -6,7 +6,7 @@ export const MAX_SIGNATURE_IMAGE_BYTES = 200 * 1024;
 const BLOCKED_TAGS = 'script, style, iframe, object, embed, form, link, meta, base, frame, frameset';
 const SAFE_URL = /^(https?:|mailto:|tel:|cid:|#|data:image\/(png|jpe?g|gif|webp);base64,)/i;
 
-/** Toglie script, gestori di eventi e indirizzi pericolosi; conserva la formattazione. */
+/** Pulizia locale, solo per l'anteprima nel browser: nell'app le firme passano dal backend (`sanitizeSignature`). */
 export const sanitizeSignatureHtml = (html: string): string => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   doc.body.querySelectorAll(BLOCKED_TAGS).forEach((el) => el.remove());
@@ -27,7 +27,7 @@ export const sanitizeSignatureHtml = (html: string): string => {
 
 /** La versione solo testo, per i messaggi senza HTML. */
 export const signatureToText = (html: string): string => {
-  const doc = new DOMParser().parseFromString(sanitizeSignatureHtml(html), 'text/html');
+  const doc = new DOMParser().parseFromString(html, 'text/html');
   doc.body.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
   doc.body.querySelectorAll('p, div, li, tr, h1, h2, h3, hr').forEach((el) => el.append('\n'));
   return (doc.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();

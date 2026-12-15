@@ -1,5 +1,6 @@
 import type { MailAccount } from '../components/AddAccountModal';
 import type { SignatureInfo } from './protected';
+import { sanitizeSignatureHtml } from './signatureHtml';
 import type { Attachment, EmailMessage, MailboxId, MailFolder } from '../types';
 
 /** Il backend IMAP/SMTP esiste solo nell'app desktop, non nell'anteprima nel browser. */
@@ -236,6 +237,10 @@ export const loadContent = (a: MailAccount, id: string) =>
   });
 
 export const sanitizeHtml = (html: string) => call<string>('sanitize_html', { html });
+
+/** Le firme si puliscono nel backend; nell'anteprima nel browser resta la pulizia locale. */
+export const sanitizeSignature = (html: string) =>
+  backendAvailable() ? call<string>('sanitize_signature', { html }) : Promise.resolve(sanitizeSignatureHtml(html));
 export const openLink = (url: string) => call<void>('open_link', { url });
 
 export async function listenOutbox(

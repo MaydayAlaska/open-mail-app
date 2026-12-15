@@ -4,8 +4,8 @@ import {
   checkSignatureSize,
   readImageAsDataUrl,
   adaptSignatureColors,
-  sanitizeSignatureHtml,
 } from '../../utils/signatureHtml';
+import { sanitizeSignature } from '../../utils/mailBackend';
 
 interface SignatureEditorProps {
   /** Cambia quando si seleziona un'altra firma: riallinea l'editor. */
@@ -26,15 +26,25 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
 
   // L'editor è non controllato: lo riempio solo al cambio di firma o di scheda.
   useEffect(() => {
-    if (mode === 'preview' && editorRef.current) {
-      editorRef.current.innerHTML = adaptSignatureColors(sanitizeSignatureHtml(html));
+    let current = true;
+    if (mode === 'preview') {
+      void sanitizeSignature(html).then((clean) => {
+        if (current && editorRef.current) editorRef.current.innerHTML = adaptSignatureColors(clean);
+      });
     }
     setError('');
+    return () => {
+      current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signatureId, mode]);
 
-  const commit = () => {
-    const next = sanitizeSignatureHtml(editorRef.current?.innerHTML ?? '');
+  const turn = useRef(0);
+  const commit = async () => {
+    const mine = ++turn.current;
+    const next = await sanitizeSignature(editorRef.current?.innerHTML ?? '');
+    // Una modifica più recente ha già avviato la sua pulizia: questa risposta è superata.
+    if (mine !== turn.current) return;
     const problem = checkSignatureSize(next);
     setError(problem ?? '');
     if (!problem) onChange(next);
@@ -43,7 +53,7 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
   const run = (name: string, value?: string) => {
     editorRef.current?.focus();
     exec(name, value);
-    commit();
+    void commit();
   };
 
   const addLink = () => {

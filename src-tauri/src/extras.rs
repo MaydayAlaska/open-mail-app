@@ -12,6 +12,12 @@ pub fn sanitize_html(html: String) -> String {
     crate::html::for_editing(&html)
 }
 
+/// Ripulisce una firma HTML: la tiene con le immagini, ma senza nulla di attivo.
+#[tauri::command]
+pub fn sanitize_signature(html: String) -> String {
+    crate::html::for_signature(&html)
+}
+
 #[tauri::command]
 pub async fn oauth_login(
     account_id: String,
