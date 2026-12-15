@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSafePaste } from '../hooks/useSafePaste';
 import { useBodyImage } from '../hooks/useBodyImage';
+import { useSizeLimit } from '../hooks/useSizeLimit';
+import { estimateMessageBytes, sizeProblem } from '../utils/messageSize';
 import {
   ArrowUp,
   Check,
@@ -223,6 +225,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   }, [openPopover]);
 
   const fromAccount = accounts.find((a) => a.id === fromId) ?? accounts[0];
+  const sizeLimitOfAccount = useSizeLimit(fromAccount);
   const activeSignature = signatures.find((s) => s.id === selectedSigId) ?? null;
   const cleanSignature = useCleanSignature(activeSignature?.html);
 
@@ -278,9 +281,18 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     if (!to.trim() || sending) {
       return;
     }
+    const base = payload();
+    // Meglio dirlo prima: un messaggio troppo grande verrebbe rifiutato dal server dopo l'invio.
+    const problem = sizeProblem(
+      estimateMessageBytes({ ...base, encrypted: pgp.encrypt }),
+      sizeLimitOfAccount
+    );
+    if (problem) {
+      setSendError(problem);
+      return;
+    }
     setSending(true);
     setSendError('');
-    const base = payload();
     const result = await onSend({
       ...base,
       subject: base.subject || '(Nessun oggetto)',

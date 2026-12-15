@@ -241,6 +241,11 @@ export const sanitizeHtml = (html: string) => call<string>('sanitize_html', { ht
 /** Le firme si puliscono nel backend; nell'anteprima nel browser resta la pulizia locale. */
 export const sanitizeSignature = (html: string) =>
   backendAvailable() ? call<string>('sanitize_signature', { html }) : Promise.resolve(sanitizeSignatureHtml(html));
+/** Il limite di dimensione del server di posta in uscita; nell'anteprima e nella demo non c'è un server. */
+export const sizeLimit = (a: MailAccount): Promise<{ bytes: number; declared: boolean }> =>
+  backendAvailable() && !a.demo
+    ? call('mail_size_limit', { outgoing: outgoing(a) })
+    : Promise.resolve({ bytes: 10 * 1024 * 1024, declared: false });
 export const openLink = (url: string) => call<void>('open_link', { url });
 
 export async function listenOutbox(
