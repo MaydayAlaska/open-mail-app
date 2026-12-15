@@ -1,8 +1,8 @@
 {
   ".github/workflows/release.yml": {
-    "mtime": 1797295577.770358,
-    "seen": 1797297334.2329063,
-    "ast_hash": "3a2f08550432bbf2a86314350d51204c",
+    "mtime": 1797328704.4983194,
+    "seen": 1797328800.4145503,
+    "ast_hash": "4c942207e3ffe3f4b2046c05255b90be",
     "semantic_hash": ""
   },
   "flatpak/com.loris.OpenMailApp.yml": {
@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797298582.9929826,
-    "seen": 1797299896.9475946,
-    "ast_hash": "f1ff7c4dcb66b2904fdedfcb228c0015",
+    "mtime": 1797326090.9316888,
+    "seen": 1797326367.865422,
+    "ast_hash": "3f6017a9b10392147efb0067533c321a",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1797299710.9514446,
-    "seen": 1797299896.9476116,
-    "ast_hash": "9785329fdb226566db8fd97fe32e4182",
+    "mtime": 1797326090.9324362,
+    "seen": 1797326367.8654344,
+    "ast_hash": "2be9096ac7b3259dd981165f18441241",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1797299873.7840185,
-    "seen": 1797299896.947664,
-    "ast_hash": "d7face69a1dc139f4c449070ae085fdc",
+    "mtime": 1797328219.0227344,
+    "seen": 1797328800.4146059,
+    "ast_hash": "6459307e46b64ae12514af0b8a7c2ea0",
     "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {
@@ -78,27 +78,27 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1797299873.7854414,
-    "seen": 1797299896.9477253,
-    "ast_hash": "c92da8b72e0acb84c3e35b9d060829a1",
+    "mtime": 1797326090.9326766,
+    "seen": 1797326367.8655243,
+    "ast_hash": "50142ca4f1a0b6a485116574e642d41d",
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1797298291.4526904,
-    "seen": 1797298398.9989417,
-    "ast_hash": "01b9d0d4383ebe7c85a66a5814e02d84",
+    "mtime": 1797301241.9227529,
+    "seen": 1797326367.8655348,
+    "ast_hash": "3271c221365899e91e9b9ef7aea2bb57",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
-    "mtime": 1797237183.105367,
-    "seen": 1797237317.394313,
-    "ast_hash": "9326e877b38401379088cdbba02baf54",
+    "mtime": 1797300173.277618,
+    "seen": 1797326367.8655388,
+    "ast_hash": "a9e5ae3416e1677c25edce6fcebdc226",
     "semantic_hash": ""
   },
   "src/components/ComposeModal.tsx": {
-    "mtime": 1797266970.9560158,
-    "seen": 1797267150.4860225,
-    "ast_hash": "a557ce64fcd1b62d7a16a47aa134fedb",
+    "mtime": 1797325741.577588,
+    "seen": 1797326367.8655424,
+    "ast_hash": "f76e673ec93cce057291388efd4fc73e",
     "semantic_hash": ""
   },
   "src/components/ContextMenu.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1797298582.9936044,
-    "seen": 1797299896.9478192,
-    "ast_hash": "03e8d35696c8f01f91056aa7a3e739fe",
+    "mtime": 1797326090.934519,
+    "seen": 1797326367.8655868,
+    "ast_hash": "24b20f5e2fa02eecf5e5f1853ef07b7a",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -1644,9 +1644,9 @@
     "semantic_hash": ""
   },
   "src/components/settings/AccountsTab.tsx": {
-    "mtime": 1797199585.385814,
-    "seen": 1797199816.9050016,
-    "ast_hash": "b8064aa4555ab23e11307c067e91ffdc",
+    "mtime": 1797300118.3882205,
+    "seen": 1797326367.865615,
+    "ast_hash": "b0db3232c58c4707193146b79b23b67e",
     "semantic_hash": ""
   },
   "src/components/settings/AppearanceAndComposeTabs.tsx": {
@@ -1668,9 +1668,9 @@
     "semantic_hash": ""
   },
   "src/components/settings/SignaturesTab.tsx": {
-    "mtime": 1797293611.838517,
-    "seen": 1797297334.233028,
-    "ast_hash": "ad1b52df0fc0a0666feb81d2b95084d8",
+    "mtime": 1797325309.1014085,
+    "seen": 1797326367.8656335,
+    "ast_hash": "888307bd1cc989707af1b7ca0d1966d8",
     "semantic_hash": ""
   },
   "src/components/settings/UpdatesTab.tsx": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useMailSync.ts": {
-    "mtime": 1797199020.6521378,
-    "seen": 1797199816.9050245,
-    "ast_hash": "58922766ff7a74c4433569e61f757b7f",
+    "mtime": 1797300118.3933156,
+    "seen": 1797326367.8656707,
+    "ast_hash": "7bc085839f1ed114dff47252fcd895a2",
     "semantic_hash": ""
   },
   "src/hooks/usePersistedProfile.ts": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "src/utils/storage.ts": {
-    "mtime": 1797245699.3167212,
-    "seen": 1797245834.061049,
-    "ast_hash": "4582ee5e6a67c35d0a267f9ffd74f428",
+    "mtime": 1797328584.5276031,
+    "seen": 1797328800.4148643,
+    "ast_hash": "afd2c1b99d36d028573218c5dcddf32d",
     "semantic_hash": ""
   },
   "src-tauri/src/store.rs": {
@@ -2196,9 +2196,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797299891.7510996,
-    "seen": 1797299896.9480681,
-    "ast_hash": "7d04acf100cb25d731411fbd7f043105",
+    "mtime": 1797326090.9653714,
+    "seen": 1797326367.8657746,
+    "ast_hash": "76521bad7206c59ef66a45aa0e51dff5",
     "semantic_hash": ""
   },
   "src-tauri/capabilities/message.json": {
@@ -2364,9 +2364,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/updater.rs": {
-    "mtime": 1797299812.4047496,
-    "seen": 1797299896.9477189,
-    "ast_hash": "adb61ce496321963516337f9e577c519",
+    "mtime": 1797328711.6213868,
+    "seen": 1797328800.4146514,
+    "ast_hash": "4e286b6e8bcb4e750e7bee6a794d10bf",
     "semantic_hash": ""
   },
   "src/components/UpdateActions.tsx": {
@@ -2511,6 +2511,30 @@
     "mtime": 1797299710.9375253,
     "seen": 1797299896.947716,
     "ast_hash": "c60e30b0ed2b9e7e38c909782acfd351",
+    "semantic_hash": ""
+  },
+  ".claude/launch.json": {
+    "mtime": 1797325433.666299,
+    "seen": 1797326367.8653495,
+    "ast_hash": "aa3e5d6359def496ca11207e22833b85",
+    "semantic_hash": ""
+  },
+  "src/components/settings/AccountEditForm.tsx": {
+    "mtime": 1797300118.3753152,
+    "seen": 1797326367.8656123,
+    "ast_hash": "806c732a58686a4581e33a1b17c363a6",
+    "semantic_hash": ""
+  },
+  "src/components/settings/SignatureEditor.tsx": {
+    "mtime": 1797325741.5767565,
+    "seen": 1797326367.8656318,
+    "ast_hash": "d26067ba9815e76de9912a8de8755efc",
+    "semantic_hash": ""
+  },
+  "src/utils/signatureHtml.ts": {
+    "mtime": 1797325741.5765827,
+    "seen": 1797326367.8657484,
+    "ast_hash": "53d34ee3d0d1bc5edfe9cd9058b8dca5",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
