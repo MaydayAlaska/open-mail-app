@@ -2,6 +2,7 @@ import type { Updater } from '../hooks/useUpdater';
 import type { SortKey } from '../utils/sortRows';
 import type { Category, Priority } from '../utils/categories';
 import type { TypingPrefs } from '../utils/substitutions';
+import { WindowControls } from './WindowControls';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArchiveX,
@@ -223,11 +224,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <div className="compose-overlay" onClick={onClose}>
       <div className="settings-window" onClick={(e) => e.stopPropagation()}>
         <div className="settings-titlebar">
-          <div className="traffic-lights">
-            <button type="button" className="traffic-btn traffic-close" onClick={onClose} title="Chiudi" />
-            <button type="button" className="traffic-btn traffic-min" onClick={onClose} title="Riduci" />
-            <button type="button" className="traffic-btn traffic-max" disabled />
-          </div>
+          <WindowControls variant={settings.windowControlsStyle} onAction={(a) => a !== 'maximize' && onClose()} />
           <div className="settings-title">{currentTab.label}</div>
           <div className="search-box settings-search">
             <Search size={13} />

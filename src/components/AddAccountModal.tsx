@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { WindowControls } from './WindowControls';
 import { MacSelect } from './MacSelect';
 import { backendAvailable, forgetPassword, oauthLogin, storePassword, testConnection } from '../utils/mailBackend';
 
@@ -38,6 +39,7 @@ export interface MailAccount {
 }
 
 interface AddAccountModalProps {
+  windowControlsStyle: 'apple' | 'standard';
   /** Gli account già configurati: lo stesso indirizzo non si aggiunge due volte. */
   accounts: MailAccount[];
   onClose: () => void;
@@ -458,15 +460,11 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   );
 };
 
-export const AddAccountModal: React.FC<AddAccountModalProps> = ({ accounts, onClose, onAdd }) => (
+export const AddAccountModal: React.FC<AddAccountModalProps> = ({ accounts, onClose, onAdd, windowControlsStyle }) => (
   <div className="compose-overlay" onClick={onClose}>
     <div className="assistant-window" onClick={(e) => e.stopPropagation()}>
       <div className="settings-titlebar">
-        <div className="traffic-lights">
-          <button className="traffic-btn traffic-close" onClick={onClose} title="Chiudi" />
-          <button className="traffic-btn traffic-min" onClick={onClose} title="Riduci" />
-          <button className="traffic-btn traffic-max" title="Espandi" />
-        </div>
+        <WindowControls variant={windowControlsStyle} onAction={(a) => a !== 'maximize' && onClose()} />
         <div className="settings-title">Aggiungi account</div>
         <div style={{ width: 52 }} />
       </div>

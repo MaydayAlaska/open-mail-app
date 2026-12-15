@@ -1549,6 +1549,7 @@ function MailApp({ initial }: { initial: Profile }) {
       {addAccountOpen && (
         <AddAccountModal
           accounts={accounts}
+          windowControlsStyle={settings.windowControlsStyle}
           onClose={() => setAddAccountOpen(false)}
           onAdd={(acc) => {
             setAccounts((prev) => [...prev, acc]);
