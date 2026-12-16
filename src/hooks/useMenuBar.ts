@@ -160,7 +160,12 @@ export function useHoverMenu(enabled: boolean) {
       if (state.current.open && !state.current.menu) later(800);
     };
     const onDown = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement).closest('.menubar')) hide();
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target || !target.closest('.menubar')) {
+        hide();
+      } else if (state.current.menu && !target.closest('.menubar-title, .menubar-panel')) {
+        setOpenMenu(null);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !state.current.open) return;
@@ -178,16 +183,48 @@ export function useHoverMenu(enabled: boolean) {
       window.clearTimeout(resizing);
       resizing = window.setTimeout(reserve, 100);
     };
+    const frameDocs = () =>
+      [...document.querySelectorAll('iframe')].flatMap((f) => {
+        try {
+          return f.contentDocument ? [f.contentDocument] : [];
+        } catch {
+          return [];
+        }
+      });
+    // Gli iframe del lettore non fanno risalire click e tasti alla finestra padre.
+    const onFrameDown = () => hide();
+    const attachFrames = () => {
+      for (const doc of frameDocs()) {
+        doc.addEventListener('mousedown', onFrameDown, true);
+        doc.addEventListener('keydown', onKey, true);
+      }
+    };
+    const detachFrames = () => {
+      for (const doc of frameDocs()) {
+        doc.removeEventListener('mousedown', onFrameDown, true);
+        doc.removeEventListener('keydown', onKey, true);
+      }
+    };
+    const observer = new MutationObserver(() => {
+      detachFrames();
+      attachFrames();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    attachFrames();
     reserve();
     window.addEventListener('resize', onResize);
     window.addEventListener('mousemove', onMove);
-    window.addEventListener('mousedown', onDown);
+    window.addEventListener('mousedown', onDown, true);
     window.addEventListener('keydown', onKey, true);
+    window.addEventListener('blur', hide);
     document.documentElement.addEventListener('mouseleave', onLeave);
     return () => {
+      observer.disconnect();
+      detachFrames();
       window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('mousedown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('blur', hide);
       document.documentElement.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('resize', onResize);
       window.clearTimeout(resizing);

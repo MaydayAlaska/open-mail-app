@@ -20,9 +20,13 @@ const INTERVALS_MS: Record<string, number> = {
   auto: 5 * 60_000,
   '1m': 60_000,
   '5m': 5 * 60_000,
+  '15m': 15 * 60_000,
   '30m': 30 * 60_000,
   '1h': 60 * 60_000,
 };
+
+const AUTO_BACKGROUND_MS = 30 * 60_000;
+const RESUME_STALE_MS = 60_000;
 
 /** Ciò che esiste solo qui e il server non conosce. */
 const localFields = (from: EmailMessage, flagged: boolean) => ({
@@ -85,6 +89,8 @@ export function useMailSync({ accounts, setMessages, frequency, onArrived }: Opt
   const again = useRef(new Set<string>());
   const started = useRef(new Map<string, string>());
   const listening = useRef<Promise<unknown>>(Promise.resolve());
+  const lastSyncAt = useRef(0);
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
 
   const apply = useCallback(
     (delta: MailDelta) => {
@@ -116,7 +122,9 @@ export function useMailSync({ accounts, setMessages, frequency, onArrived }: Opt
         // L'account può essere stato modificato nel frattempo.
         await syncMail(accountsRef.current.find((a) => a.id === acc.id) ?? acc);
       } while (again.current.has(acc.id));
-      setStatus((s) => ({ ...s, [acc.id]: { state: 'ok', at: Date.now() } }));
+      const now = Date.now();
+      lastSyncAt.current = now;
+      setStatus((s) => ({ ...s, [acc.id]: { state: 'ok', at: now } }));
     } catch (err) {
       setStatus((s) => ({
         ...s,
@@ -186,11 +194,38 @@ export function useMailSync({ accounts, setMessages, frequency, onArrived }: Opt
     setFolders(keep);
   }, [accounts, apply, syncAccount]);
 
-  // Aggiornamento periodico secondo l'impostazione.
+  // In modalità Automatica sincronizza al rientro se sono passati più di 60 s.
   useEffect(() => {
-    const t = window.setInterval(() => syncNow(), INTERVALS_MS[frequency] ?? INTERVALS_MS.auto);
-    return () => window.clearInterval(t);
+    const onResume = () => {
+      const isVisible = document.visibilityState === 'visible';
+      setVisible(isVisible);
+      if (
+        isVisible &&
+        frequency === 'auto' &&
+        lastSyncAt.current > 0 &&
+        Date.now() - lastSyncAt.current >= RESUME_STALE_MS
+      ) {
+        syncNow();
+      }
+    };
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onResume);
+    return () => {
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onResume);
+    };
   }, [frequency, syncNow]);
+
+  // Aggiornamento periodico secondo l'impostazione (in Auto rallenta in background).
+  const autoBackground = frequency === 'auto' && !visible;
+  useEffect(() => {
+    if (frequency === 'manual') return;
+    const ms = autoBackground
+      ? AUTO_BACKGROUND_MS
+      : (INTERVALS_MS[frequency] ?? INTERVALS_MS.auto);
+    const t = window.setInterval(() => syncNow(), ms);
+    return () => window.clearInterval(t);
+  }, [frequency, autoBackground, syncNow]);
 
   return { status, folders, syncNow, apply, reload };
 }

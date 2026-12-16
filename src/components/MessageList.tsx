@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Flag, ListFilter, MoreHorizontal, PanelLeft, Paperclip, SquarePen } from 'lucide-react';
+import { Flag, ListFilter, MoreHorizontal, PanelLeft, Paperclip, RefreshCw, SquarePen } from 'lucide-react';
 import { EmailMessage } from '../types';
 import { WindowControls } from './WindowControls';
 import { listDateTime, listLabel } from '../utils/dates';
@@ -114,6 +114,15 @@ export const MessageList: React.FC<MessageListProps> = ({
               <MoreHorizontal size={15} />
             </button>
           </div>
+          <button
+            className="glass-circle-btn"
+            onClick={onRetrySync}
+            title={hasAccounts ? 'Ricevi nuovi messaggi (Ctrl+Shift+N)' : 'Aggiungi un account per ricevere'}
+            aria-label="Ricevi nuovi messaggi"
+            disabled={!hasAccounts}
+          >
+            <RefreshCw size={15} />
+          </button>
           <button
             className="glass-circle-btn"
             onClick={onOpenCompose}

@@ -26,8 +26,10 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
           onChange={(v) => update('checkFrequency', v)}
           options={[
             { value: 'auto', label: 'Automaticamente' },
+            { value: 'manual', label: 'Manualmente' },
             { value: '1m', label: 'Ogni minuto' },
             { value: '5m', label: 'Ogni 5 minuti' },
+            { value: '15m', label: 'Ogni 15 minuti' },
             { value: '30m', label: 'Ogni 30 minuti' },
             { value: '1h', label: 'Ogni ora' },
           ]}
