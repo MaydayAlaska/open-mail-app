@@ -32,7 +32,7 @@ fn create(app: &AppHandle) -> tauri::Result<()> {
 
 pub fn show_icon(app: &AppHandle) -> Result<(), String> {
     let result = match app.tray_by_id(ID) {
-        Some(tray) => tray.set_visible(true),
+        Some(_) => Ok(()),
         None => create(app),
     };
     result.map_err(|e| e.to_string())
@@ -44,9 +44,8 @@ pub fn mark_unread(app: &AppHandle) {
     }
 }
 
-pub fn remove(app: &AppHandle) {
+pub fn mark_read(app: &AppHandle) {
     if let Some(tray) = app.tray_by_id(ID) {
         let _ = tray.set_icon(Some(super::PLAIN));
-        let _ = tray.set_visible(false);
     }
 }

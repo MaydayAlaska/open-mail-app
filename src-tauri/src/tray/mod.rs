@@ -1,5 +1,5 @@
-//! Finestra chiusa ma app attiva: resta un'icona nell'area di notifica, finché non si riapre.
-//! Un clic sull'icona riapre la finestra, il clic destro mostra il menu. L'icona cambia da un
+//! Icona nell'area di notifica, presente per tutta la vita dell'app, con la finestra aperta o no.
+//! Il clic sull'icona riapre la finestra, il clic destro mostra il menu. L'icona cambia da un
 //! sistema all'altro (`platform`); qui c'è ciò che vale per tutti.
 
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
@@ -16,14 +16,19 @@ const UNREAD: Image<'static> = tauri::include_image!("icons/tray/mail-dot.png");
 const OPEN_LABEL: &str = "Apri Mail";
 const QUIT_LABEL: &str = "Esci da Mail";
 
-/// Riporta la finestra principale davanti e toglie l'icona.
+/// Mette l'icona all'avvio. Se l'area di notifica non c'è ancora, ci riprova `hide_to_tray`.
+pub fn init(app: &AppHandle) {
+    let _ = platform::show_icon(app);
+}
+
+/// Riporta la finestra principale davanti e segna la posta come vista.
 pub fn show(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
     }
-    platform::remove(app);
+    platform::mark_read(app);
 }
 
 /// Nasconde la finestra. Se l'icona non si può mostrare torna un errore e la finestra resta.

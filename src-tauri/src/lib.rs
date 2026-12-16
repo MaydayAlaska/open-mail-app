@@ -705,6 +705,7 @@ pub fn run() {
         .setup(|app| {
             private_folders(app.handle());
             updater::clean_leftovers();
+            tray::init(app.handle());
             let path = app.path().app_data_dir()?.join("mail.db");
             // Se il file è illeggibile si lavora in memoria: la posta si riscarica.
             let mut warning = None;

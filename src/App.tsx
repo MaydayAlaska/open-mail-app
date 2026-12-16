@@ -936,6 +936,31 @@ function MailApp({ initial }: { initial: Profile }) {
     if (msg.folder && unread.length > 0) setRead(unread, true);
   };
 
+  /** "Invia di nuovo": riapre in scrittura un messaggio spedito da un proprio account. */
+  const resend = (msg: EmailMessage, accountId: string) => {
+    const compose = (html?: string, attachments: Attachment[] = []) =>
+      openCompose({
+        accountId,
+        to: msg.to.join(', '),
+        cc: msg.cc?.join(', '),
+        bcc: msg.bcc?.join(', '),
+        subject: msg.subject === '(nessun oggetto)' ? '' : msg.subject,
+        body: msg.body,
+        html,
+        attachments,
+        signed: true,
+      });
+    const acc = realAccount(msg.accountId);
+    if (acc && msg.folder) {
+      loadContent(acc, msg.id).then(
+        (content) => compose(content.html ?? undefined, content.attachments.map(fromRemote)),
+        (err) => setActionError(errorText(err))
+      );
+    } else {
+      compose(msg.html ?? undefined);
+    }
+  };
+
   const openMessageContextMenu = (e: React.MouseEvent, msg: EmailMessage) => {
     e.preventDefault();
     flushHeldUnread(msg.id);
@@ -957,10 +982,16 @@ function MailApp({ initial }: { initial: Profile }) {
       });
       return;
     }
+    const sender = accounts.find((a) => a.email.toLowerCase() === msg.fromEmail.toLowerCase());
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
       items: buildMessageContextMenu(msg, {
+        onResend: sender && msg.mailbox !== 'drafts' ? () => resend(msg, sender.id) : undefined,
+        onRedirect:
+          msg.folder && realAccount(msg.accountId) && backendAvailable()
+            ? () => extra.redirectMessage(msg)
+            : undefined,
         onOpen: openRow,
         onReply: (all) => handleReply(msg, all),
         onForward: () => handleForward(msg),
@@ -1054,11 +1085,22 @@ function MailApp({ initial }: { initial: Profile }) {
       boxId.startsWith('folder:') || ['inbox', 'archive', 'sent', 'junk', 'trash', 'drafts'].includes(boxId)
         ? accounts.find((a) => !a.demo && (!accountId || a.id === accountId))
         : undefined;
+    const unread = messages.filter((m) => m.unread && inBox(m));
+    const has = (box: 'junk' | 'trash') =>
+      messages.some((m) => m.mailbox === box && (!accountId || m.accountId === accountId));
+    const owner = accounts.find((a) => a.id === accountId);
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
       items: buildMailboxContextMenu(boxId, {
-        onMarkAllRead: () => setRead(messages.filter((m) => m.unread && inBox(m)), true),
+        onMarkAllRead: unread.length > 0 ? () => setRead(unread, true) : undefined,
+        accountName: owner?.description,
+        onEditAccount:
+          owner &&
+          (() => {
+            setSettingsTab('account');
+            setSettingsOpen(true);
+          }),
         onSync: () => {
           const name = accounts.find((a) => a.id === accountId)?.description ?? 'tutti gli account';
           runActivity(`Sincronizzo “${name}”`, 4);
@@ -1071,8 +1113,8 @@ function MailApp({ initial }: { initial: Profile }) {
             MAILBOXES.find((b) => b.id === boxId)?.label ?? folder?.name ?? 'Posta'
           ),
         onImport: importTarget && (() => importInto(importTarget, boxId)),
-        onEmptyJunk: () => confirmEmpty('junk', accountId),
-        onEmptyTrash: () => confirmEmpty('trash', accountId),
+        onEmptyJunk: has('junk') ? () => confirmEmpty('junk', accountId) : undefined,
+        onEmptyTrash: has('trash') ? () => confirmEmpty('trash', accountId) : undefined,
         onOpenSettings: () => setSettingsOpen(true),
         onOpenAddAccount: () => setAddAccountOpen(true),
         onNewFolder: acc && (() => newFolder(acc.id)),
@@ -1082,6 +1124,12 @@ function MailApp({ initial }: { initial: Profile }) {
         isFavorite: settings.favoriteMailboxes.includes(boxId),
       }),
     });
+  };
+
+  /** Clic destro sull'intestazione di una sezione: solo la voce per aggiungere. */
+  const openSectionContextMenu = (e: React.MouseEvent, label: string, onClick: () => void) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY, items: [{ label, onClick }] });
   };
 
   const step = (by: number) => {
@@ -1305,6 +1353,7 @@ function MailApp({ initial }: { initial: Profile }) {
           onMailboxContextMenu={openMailboxContextMenu}
           folders={folders}
           onNewFolder={newFolder}
+          onSectionContextMenu={openSectionContextMenu}
           outboxCount={outbox.messages.length}
           smartMailboxes={settings.smartMailboxes.filter(
             (b) => !settings.smartFolders.some((f) => f.id === b.folderId)

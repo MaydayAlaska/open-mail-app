@@ -100,8 +100,9 @@ export function useExtendedCommands(p: Params) {
     }).catch((err) => p.setError(errorText(err)));
   };
 
-  const redirect = () => {
-    if (!msg || !online) return;
+  const redirectMessage = (msg: EmailMessage) => {
+    const online = accounts.find((a) => a.id === msg.accountId && !a.demo);
+    if (!online || !msg.folder || !backendAvailable()) return;
     p.setPrompt({
       title: `Reindirizza “${msg.subject}”`,
       message: 'Il messaggio riparte com’è, con il mittente originale. Separa gli indirizzi con la virgola.',
@@ -113,6 +114,10 @@ export function useExtendedCommands(p: Params) {
         redirectMail(online, msg.id, to).catch((err) => p.setError(errorText(err)));
       },
     });
+  };
+
+  const redirect = () => {
+    if (msg) redirectMessage(msg);
   };
 
   const strip = () => {
@@ -267,5 +272,5 @@ export function useExtendedCommands(p: Params) {
     ? { suggested: `Sposta nella casella suggerita: ${suggestedName}` }
     : {};
 
-  return { commands, checked, labels, tabs, dialog, setDialog };
+  return { commands, checked, labels, tabs, dialog, setDialog, redirectMessage };
 }

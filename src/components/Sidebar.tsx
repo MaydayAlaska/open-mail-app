@@ -22,6 +22,7 @@ interface SidebarProps {
   onSelectMailbox: (mailbox: MailboxId, accountId: string | null) => void;
   folders: Record<string, MailFolder[]>;
   onNewFolder: (accountId: string) => void;
+  onSectionContextMenu: (e: React.MouseEvent, label: string, onClick: () => void) => void;
   /** Messaggi in attesa di partire: la casella compare solo se ce ne sono. */
   outboxCount: number;
   smartMailboxes: { id: string; name: string }[];
@@ -50,6 +51,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectMailbox,
   folders,
   onNewFolder,
+  onSectionContextMenu,
   outboxCount,
   smartMailboxes,
   onNewSmartMailbox,
@@ -88,7 +90,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     return (
       <div className="sidebar-section">
-        <div className="sidebar-section-header" onClick={() => toggleSection(sectionKey)}>
+        <div
+          className="sidebar-section-header"
+          onClick={() => toggleSection(sectionKey)}
+          onContextMenu={(e) => {
+            if (accountId) onSectionContextMenu(e, 'Nuova casella…', () => onNewFolder(accountId));
+            else if (section === 'smart')
+              onSectionContextMenu(e, 'Nuova casella smart…', onNewSmartMailbox);
+            else if (onAddFavorite)
+              onSectionContextMenu(e, 'Aggiungi casella preferita…', onAddFavorite);
+          }}
+        >
           <span className="sidebar-section-title">{title}</span>
           <div className="sidebar-section-actions" onClick={(e) => e.stopPropagation()}>
             <button
@@ -217,14 +229,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           (folders[accountId] ?? [])
             .filter((f) => !f.kind && f.selectable)
             .sort((a, b) => a.path.localeCompare(b.path))
-            .map((folder) => {
+            .map((folder, _, listed) => {
               const parts = folder.path.split('/');
+              // Si rientra solo sotto le cartelle madri elencate qui: INBOX/Templates resta al primo livello.
+              const depth = listed.filter((f) => folder.path.startsWith(`${f.path}/`)).length;
               const count = messages.filter((m) => m.unread && m.mailbox === folder.mailbox).length;
               return (
                 <div
                   key={folder.mailbox}
                   className={`sidebar-item ${activeMailbox === folder.mailbox ? 'active' : ''}`}
-                  style={{ paddingLeft: 13 + (parts.length - 1) * 12 }}
+                  style={{ paddingLeft: 13 + depth * 12 }}
                   title={folder.path}
                   onClick={() => onSelectMailbox(folder.mailbox, accountId)}
                   onContextMenu={(e) => onMailboxContextMenu(e, folder.mailbox, accountId)}

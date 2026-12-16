@@ -3,6 +3,23 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.20b
+
+### Menu del clic destro
+- Messaggi: nuove voci «Invia di nuovo» (sui messaggi inviati da te) e «Reindirizza»; nella posta indesiderata c'è «Sposta in Entrata».
+- Caselle: voci nell'ordine di Mail, con il nome dell'account in «Sincronizza» e «Modifica»; quelle senza effetto non compaiono.
+- Intestazioni della barra laterale: il clic destro offre di aggiungere una casella, una casella smart o un preferito.
+
+### Barra laterale
+- Le cartelle rientrano solo sotto le cartelle madri presenti nell'elenco.
+
+### Area di notifica
+- L'icona resta per tutto il tempo in cui l'app è aperta; riaprendo la finestra la posta risulta vista.
+
+### Finestre e allegati
+- I popup Impostazioni e Aggiungi account seguono lo stile dei pulsanti finestra.
+- Un secondo clic su un allegato selezionato ne toglie l'evidenziazione.
+
 ## 0.0.19b
 
 ### Messaggi

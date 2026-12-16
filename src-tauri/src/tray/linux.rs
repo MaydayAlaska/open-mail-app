@@ -91,9 +91,10 @@ pub fn mark_unread(_app: &AppHandle) {
     }
 }
 
-pub fn remove(_app: &AppHandle) {
-    let handle = ICON.lock().ok().and_then(|mut icon| icon.take());
-    if let Some(handle) = handle {
-        handle.shutdown().wait();
+pub fn mark_read(_app: &AppHandle) {
+    if let Ok(icon) = ICON.lock() {
+        if let Some(handle) = icon.as_ref() {
+            handle.update(|tray| tray.unread = false);
+        }
     }
 }

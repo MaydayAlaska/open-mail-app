@@ -8,6 +8,10 @@ interface MessageMenuHandlers {
   onForward: () => void;
   /** Presente solo se il messaggio originale si può recuperare intero. */
   onForwardAsAttachment?: () => void;
+  /** Presente solo per i messaggi inviati da uno dei propri account. */
+  onResend?: () => void;
+  /** Presente solo se il server può rispedire il messaggio. */
+  onRedirect?: () => void;
   onToggleUnread: (msg: EmailMessage) => void;
   onToggleMuted: (msg: EmailMessage) => void;
   onSetFlag: (msg: EmailMessage, hex: string | null) => void;
@@ -52,12 +56,14 @@ export function buildMessageContextMenu(
     ...(msg.mailbox === 'drafts' && msg.folder
       ? [{ label: 'Modifica bozza', onClick: () => h.onEditDraft(msg) }]
       : []),
+    ...(h.onResend ? [{ label: 'Invia di nuovo', onClick: h.onResend }] : []),
     { label: 'Rispondi', onClick: () => h.onReply(false) },
     { label: 'Rispondi a tutti', onClick: () => h.onReply(true) },
     { label: 'Inoltra', onClick: h.onForward },
     ...(h.onForwardAsAttachment
       ? [{ label: 'Inoltra come allegato', onClick: h.onForwardAsAttachment }]
       : []),
+    ...(h.onRedirect ? [{ label: 'Reindirizza', onClick: h.onRedirect }] : []),
     { divider: true },
     {
       label: 'Ricordamelo',
@@ -73,23 +79,14 @@ export function buildMessageContextMenu(
           : []),
       ],
     },
-    {
-      label: h.isVip ? 'Rimuovi dai VIP' : 'Aggiungi ai VIP',
-      onClick: () => h.onToggleVip(msg),
-    },
-    {
-      label: h.isBlocked ? 'Sblocca mittente' : 'Blocca mittente',
-      onClick: () => h.onToggleBlocked(msg),
-    },
     { divider: true },
     {
       label: msg.unread ? 'Segna come letto' : 'Segna come non letto',
       onClick: () => h.onToggleUnread(msg),
     },
-    {
-      label: 'Sposta in Indesiderati',
-      onClick: () => h.onMove(msg, 'junk', 'Sposto in Indesiderati'),
-    },
+    msg.mailbox === 'junk'
+      ? { label: 'Sposta in Entrata', onClick: () => h.onMove(msg, 'inbox', 'Sposto in Entrata') }
+      : { label: 'Sposta in Indesiderati', onClick: () => h.onMove(msg, 'junk', 'Sposto in Indesiderati') },
     {
       label: msg.muted ? 'Attiva notifiche' : 'Disattiva notifiche',
       onClick: () => h.onToggleMuted(msg),
@@ -98,6 +95,10 @@ export function buildMessageContextMenu(
       label: 'Elimina',
       danger: true,
       onClick: () => h.onMove(msg, 'trash', 'Elimino messaggi'),
+    },
+    {
+      label: h.isBlocked ? 'Sblocca mittente' : 'Blocca mittente',
+      onClick: () => h.onToggleBlocked(msg),
     },
     { divider: true },
     {
@@ -127,20 +128,30 @@ export function buildMessageContextMenu(
     },
     { divider: true },
     { label: 'Applica regole', onClick: h.onApplyRules },
+    { divider: true },
+    {
+      label: h.isVip ? 'Rimuovi dai VIP' : 'Aggiungi ai VIP',
+      onClick: () => h.onToggleVip(msg),
+    },
     { label: 'Stampa…', onClick: () => h.onPrint(msg) },
     ...(h.onSaveEml ? [{ label: 'Salva come .eml', onClick: () => h.onSaveEml!(msg) }] : []),
   ];
 }
 
 interface MailboxMenuHandlers {
-  onMarkAllRead: (boxId: MailboxId) => void;
+  /** Assente se non c'è niente da segnare. */
+  onMarkAllRead?: (boxId: MailboxId) => void;
   onSync: () => void;
   onExport?: () => void;
   onImport?: () => void;
-  onEmptyJunk: () => void;
-  onEmptyTrash: () => void;
+  /** Assenti se non c'è niente da cancellare. */
+  onEmptyJunk?: () => void;
+  onEmptyTrash?: () => void;
   onOpenSettings: () => void;
   onOpenAddAccount: () => void;
+  /** Presenti solo per le caselle di un account preciso. */
+  accountName?: string;
+  onEditAccount?: () => void;
   /** Presenti solo dove il server permette l'operazione. */
   onNewFolder?: () => void;
   onRenameFolder?: () => void;
@@ -154,29 +165,44 @@ export function buildMailboxContextMenu(
   boxId: MailboxId,
   h: MailboxMenuHandlers
 ): ContextMenuEntry[] {
-  return [
-    { label: 'Segna tutti i messaggi come letti', onClick: () => h.onMarkAllRead(boxId) },
-    ...(h.onNewFolder ? [{ label: 'Nuova casella…', onClick: h.onNewFolder }] : []),
-    ...(h.onRenameFolder ? [{ label: 'Rinomina casella…', onClick: h.onRenameFolder }] : []),
-    ...(h.onDeleteFolder
-      ? [{ label: 'Elimina casella…', danger: true, onClick: h.onDeleteFolder }]
-      : []),
-    ...(h.onToggleFavorite
-      ? [{
-          label: h.isFavorite ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti',
-          onClick: h.onToggleFavorite,
-        }]
-      : []),
-    { divider: true },
-    { label: 'Sincronizza', onClick: h.onSync },
-    ...(h.onImport ? [{ label: 'Importa messaggi…', onClick: h.onImport }] : []),
-    ...(h.onExport ? [{ label: 'Esporta casella di posta…', onClick: h.onExport }] : []),
-    { divider: true },
-    { label: 'Cancella posta indesiderata…', onClick: h.onEmptyJunk },
-    { label: 'Cancella elementi eliminati…', danger: true, onClick: h.onEmptyTrash },
-    { divider: true },
-    { label: 'Ottieni informazioni account', onClick: h.onOpenSettings },
-    { label: 'Aggiungi account…', onClick: h.onOpenAddAccount },
-    { label: 'Impostazioni…', onClick: h.onOpenSettings },
+  const groups: ContextMenuEntry[][] = [
+    h.onNewFolder ? [{ label: 'Nuova casella…', onClick: h.onNewFolder }] : [],
+    [
+      ...(h.onToggleFavorite
+        ? [{
+            label: h.isFavorite ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti',
+            onClick: h.onToggleFavorite,
+          }]
+        : []),
+      ...(h.onRenameFolder ? [{ label: 'Rinomina casella…', onClick: h.onRenameFolder }] : []),
+      ...(h.onDeleteFolder
+        ? [{ label: 'Elimina casella…', danger: true, onClick: h.onDeleteFolder }]
+        : []),
+      ...(h.onExport ? [{ label: 'Esporta casella di posta…', onClick: h.onExport }] : []),
+    ],
+    [
+      ...(h.onEmptyTrash
+        ? [{ label: 'Cancella elementi eliminati…', danger: true, onClick: h.onEmptyTrash }]
+        : []),
+      ...(h.onEmptyJunk ? [{ label: 'Cancella posta indesiderata…', onClick: h.onEmptyJunk }] : []),
+      ...(h.onMarkAllRead
+        ? [{ label: 'Segna tutti i messaggi come letti', onClick: () => h.onMarkAllRead!(boxId) }]
+        : []),
+    ],
+    [
+      { label: h.accountName ? `Sincronizza “${h.accountName}”` : 'Sincronizza', onClick: h.onSync },
+      ...(h.onEditAccount
+        ? [{ label: `Modifica “${h.accountName}”…`, onClick: h.onEditAccount }]
+        : []),
+    ],
+    h.onEditAccount ? [{ label: 'Ottieni informazioni account', onClick: h.onEditAccount }] : [],
+    [
+      ...(h.onImport ? [{ label: 'Importa messaggi…', onClick: h.onImport }] : []),
+      { label: 'Aggiungi account…', onClick: h.onOpenAddAccount },
+      { label: 'Impostazioni…', onClick: h.onOpenSettings },
+    ],
   ];
+  return groups
+    .filter((g) => g.length > 0)
+    .flatMap((g, i) => (i ? [{ divider: true }, ...g] : g));
 }
