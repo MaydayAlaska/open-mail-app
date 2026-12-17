@@ -45,19 +45,41 @@ const APP_LIGHT = 0.12;
  */
 function darken(doc: Document) {
   const view = doc.defaultView!;
+  // Lo stile in linea del <body> con !important batte il nostro foglio: va forzato qui.
+  for (const root of [doc.documentElement, doc.body]) {
+    root.style.setProperty('background', 'transparent', 'important');
+  }
   // Prima si leggono tutti i colori originali, poi si scrive: il colore del testo si eredita.
   const found = [doc.body, ...doc.body.querySelectorAll<HTMLElement>('*')].map((el) => {
     const style = view.getComputedStyle(el);
-    return { el, color: parse(style.color), bg: parse(style.backgroundColor), image: style.backgroundImage !== 'none' };
+    const url = style.backgroundImage.startsWith('url(');
+    // Le immagini url() ripetute (spesso un pixel «spaziatore» quasi bianco) sono texture, non foto.
+    const texture = url && style.backgroundRepeat.includes('repeat') && !style.backgroundRepeat.includes('no-repeat');
+    return {
+      el,
+      color: parse(style.color),
+      bg: parse(style.backgroundColor),
+      image: style.backgroundImage !== 'none' && !texture,
+      texture,
+    };
   });
-  /** Il fondo su cui sta ogni elemento, `null` dentro un'immagine di sfondo. */
-  const behind = new Map<Element, number | null>();
-  for (const { el, color, bg, image } of found) {
-    let under: number | null = behind.has(el.parentElement!) ? behind.get(el.parentElement!)! : APP_LIGHT;
+  /** Il fondo su cui sta ogni elemento. */
+  const behind = new Map<Element, number>();
+  for (const { el, color, bg, image, texture } of found) {
+    let under = behind.has(el.parentElement!) ? behind.get(el.parentElement!)! : APP_LIGHT;
     const set = (prop: string, value: string) => el.style.setProperty(prop, value, 'important');
     const [r, g, b, a = 1] = bg;
-    if (image || el.hasAttribute('background')) under = null;
-    else if (under !== null && a > 0.5 && el !== doc.body) {
+    if (texture) {
+      set('background-image', 'none');
+      el.removeAttribute('background');
+    }
+    if ((image || el.hasAttribute('background')) && !(a > 0.5)) {
+      // Immagine di sfondo senza colore pieno: spesso è bloccata (rete) o è un gradiente. Il fondo
+      // si deduce dal testo: chiaro vuol dire che l'autore pensava a uno sfondo scuro.
+      const dark = light(color) > 0.6;
+      under = dark ? 0.1 : 1;
+      set('background-color', dark ? '#1a1a1f' : '#fff');
+    } else if (a > 0.5 && el !== doc.body) {
       if (Math.min(r, g, b) >= 240) {
         set('background-color', 'transparent');
         under = APP_LIGHT;
@@ -68,10 +90,10 @@ function darken(doc: Document) {
       } else under = light(bg);
     }
     behind.set(el, under);
-    const poor = under !== null && Math.abs(light(color) - under) < 0.4;
-    const next = poor && under! < 0.5 ? flip(color) : color;
+    const poor = Math.abs(light(color) - under) < 0.4;
+    const next = poor && under < 0.5 ? flip(color) : color;
     // Un colore rimasto troppo vicino al fondo va portato al chiaro.
-    const readable = poor && under! < 0.5 && light(next) - under! < 0.4 ? [200, 200, 205] : next;
+    const readable = poor && under < 0.5 && light(next) - under < 0.4 ? [200, 200, 205] : next;
     set('color', `rgb(${readable.slice(0, 3)})`);
   }
 }
