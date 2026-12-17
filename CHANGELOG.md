@@ -3,6 +3,16 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.21b
+
+### Ricezione e sincronizzazione
+- Aggiunta l’opzione **Manualmente** (e **Ogni 15 minuti**) in Impostazioni › Generali › Verifica la presenza di nuovi messaggi.
+- Con **Automaticamente**, l’app controlla subito la posta quando torna attiva dopo più di 60 secondi e rallenta il controllo periodico in background a 30 minuti (mantenendo attive le notifiche push IMAP).
+- Aggiunto il pulsante **Ricevi nuovi messaggi** nella barra superiore dell’elenco messaggi.
+
+### Messaggi e interfaccia
+- I menu a tendina della barra superiore si chiudono correttamente anche cliccando all’esterno (incluso il corpo delle email) o premendo `Esc`.
+
 ## 0.0.20b
 
 ### Menu del clic destro
@@ -22,13 +32,7 @@ Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 
 ## 0.0.19b
 
-### Ricezione e sincronizzazione
-- Aggiunta l’opzione **Manualmente** (e **Ogni 15 minuti**) in Impostazioni › Generali › Verifica la presenza di nuovi messaggi.
-- Con **Automaticamente**, l’app controlla subito la posta quando torna attiva dopo più di 60 secondi e rallenta il controllo periodico in background a 30 minuti (mantenendo attive le notifiche push IMAP).
-- Aggiunto il pulsante **Ricevi nuovi messaggi** nella barra superiore dell’elenco messaggi.
-
-### Messaggi e interfaccia
-- I menu a tendina della barra superiore si chiudono correttamente anche cliccando all’esterno (incluso il corpo delle email) o premendo `Esc`.
+### Messaggi
 - Con «Filtra non letti» attivo, aprire una mail la mostra nel pannello e la lascia in elenco: viene segnata come letta solo quando passi a un’altra mail o spegni il filtro.
 - Con il filtro attivo nessuna mail si apre da sola.
 - Aprendo una mail dalla ricerca il filtro si spegne, così la mail resta visibile.

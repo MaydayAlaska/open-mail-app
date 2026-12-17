@@ -15,6 +15,7 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.0.21b" date="2026-12-17"/>
     <release version="0.0.20b" date="2026-12-16"/>
     <release version="0.0.19b" date="2026-12-15"/>
     <release version="0.0.18b" date="2026-12-15"/>
