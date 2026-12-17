@@ -2546,7 +2546,7 @@ dependencies = [
 
 [[package]]
 name = "mail-linux"
-version = "0.0.22-b"
+version = "0.0.22"
 dependencies = [
  "ammonia",
  "async-imap",

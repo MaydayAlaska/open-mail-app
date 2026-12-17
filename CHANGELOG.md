@@ -3,6 +3,25 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.22
+
+Prima versione stabile.
+
+### Posta
+- Account IMAP/SMTP con sincronizzazione automatica o manuale, notifiche push IMAP e pulsante **Ricevi nuovi messaggi**.
+- Composizione con barra di formattazione, firme, regole, caselle smart e OpenPGP.
+- Menu del clic destro e barra dei menu come nel Mail originale.
+
+### Privacy e sicurezza
+- L'HTML dei messaggi è ripulito e isolato; i contenuti remoti restano bloccati finché non li carichi.
+- L'HTML non conserva più gli attributi `id`.
+- L'estrazione degli aggiornamenti `tar.gz` non applica più il proprietario dei file indicato dall'archivio.
+
+### App
+- Funziona anche in background, con icona nell'area di notifica, e si può avviare all'accesso.
+- Aggiornamenti verificati con SHA-256 e installazione con un clic dove possibile.
+- Correzioni di stabilità, tra cui la finestra vuota all'avvio automatico su GNOME.
+
 ## 0.0.22b
 
 ### Generale

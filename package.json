@@ -1,6 +1,6 @@
 {
   "name": "mail-linux",
-  "version": "0.0.22-b",
+  "version": "0.0.22",
   "description": "macOS Mail.app v16.0 UI replica for Linux (Tauri + Rust + React)",
   "scripts": {
     "dev": "vite",
