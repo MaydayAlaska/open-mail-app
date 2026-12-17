@@ -3,6 +3,11 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.23b
+
+### Messaggi
+- Tema scuro: le email con sfondo impostato sul corpo o con immagini texture (come quelle di PayPal) ora si leggono.
+
 ## 0.0.22
 
 Prima versione stabile.

@@ -123,7 +123,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.22';
+export const APP_VERSION = '0.0.23b';
 
 export type PrefTab =
   | 'generali'
