@@ -3,6 +3,11 @@
 Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 (Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
 
+## 0.0.22b
+
+### Avvio
+- All’accesso al computer la finestra non resta più vuota e trasparente in GNOME: viene mostrata quando la sessione è pronta.
+
 ## 0.0.21b
 
 ### Ricezione e sincronizzazione
