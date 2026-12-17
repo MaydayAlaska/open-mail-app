@@ -20,7 +20,7 @@ pub fn for_reading(html: &str) -> String {
     let mut b = base();
     b.add_tags(["style"])
         .rm_clean_content_tags(["style"])
-        .add_generic_attributes(["class", "id", "bgcolor", "width", "height", "valign", "dir"])
+        .add_generic_attributes(["class", "bgcolor", "width", "height", "valign", "dir"])
         .add_tag_attributes("table", ["border", "cellpadding", "cellspacing"])
         .add_url_schemes(["data", "cid"]);
     b.clean(html).to_string()

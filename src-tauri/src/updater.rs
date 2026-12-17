@@ -281,6 +281,9 @@ fn replace_appimage(_: &Path, _: &Path) -> Result<(), String> {
     Err("AppImage non disponibile su questo sistema.".into())
 }
 
+/// Anche con un archivio firmato: nessun proprietario imposto dall'archivio.
+const TAR_SAFE: [&str; 1] = ["--no-same-owner"];
+
 /// Estrae dal tar.gz il solo programma e lo mette al posto di quello attuale.
 fn replace_from_tar(archive: &Path, current: &Path) -> Result<(), String> {
     let error = |e: std::io::Error| format!("Impossibile sostituire {}: {e}", current.display());
@@ -289,8 +292,9 @@ fn replace_from_tar(archive: &Path, current: &Path) -> Result<(), String> {
     std::fs::create_dir(&work).map_err(error)?;
     let result = (|| {
         let unpacked = external::command("tar")
-            .arg("-xzf")
+            .args(["-xzf"])
             .arg(archive)
+            .args(TAR_SAFE)
             .arg("-C")
             .arg(&work)
             .status()
@@ -318,8 +322,9 @@ fn replace_bundle(archive: &Path, bundle: &Path) -> Result<(), String> {
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir(&work).map_err(error)?;
     let unpacked = external::command("/usr/bin/tar")
-        .arg("-xzf")
+        .args(["-xzf"])
         .arg(archive)
+        .args(TAR_SAFE)
         .arg("-C")
         .arg(&work)
         .status()
