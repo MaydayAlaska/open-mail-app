@@ -10,8 +10,6 @@ pub const ARG: &str = "--autostart";
 
 /// All'accesso l'area di notifica può non essere ancora pronta: si riprova per mezzo minuto.
 const ATTEMPTS: u32 = 60;
-/// Attesa all'accesso prima di mostrare la finestra.
-const LOGIN_DELAY: Duration = Duration::from_millis(2500);
 const PAUSE: Duration = Duration::from_millis(500);
 
 /// Nel Flatpak la voce di avvio punterebbe a un programma che esiste solo dentro la sandbox.
@@ -36,17 +34,6 @@ fn wants_hidden(app: &AppHandle, args: &[String]) -> bool {
 /// La finestra nasce invisibile: qui si decide se mostrarla o lasciarla nell'area di notifica.
 pub fn open_window(app: &AppHandle, args: &[String]) {
     if !wants_hidden(app, args) {
-        if args.iter().any(|a| a == ARG) {
-            // All'accesso il compositore e la pagina non sono pronti: mostrata subito la
-            // finestra (trasparente) resta vuota finché non la si clicca.
-            let app = app.clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(LOGIN_DELAY);
-                let handle = app.clone();
-                let _ = app.run_on_main_thread(move || crate::tray::show(&handle));
-            });
-            return;
-        }
         return crate::tray::show(app);
     }
     let app = app.clone();
