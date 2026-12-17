@@ -1461,6 +1461,7 @@ function MailApp({ initial }: { initial: Profile }) {
             onOpenSettings={() => setSettingsOpen(true)}
             hasAccounts={accounts.length > 0}
             syncError={banner}
+            syncing={Object.values(syncStatus).some((s) => s.state === 'syncing')}
             onRetrySync={() => {
               setActionError('');
               syncNow();

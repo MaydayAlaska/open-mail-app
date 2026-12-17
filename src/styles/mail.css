@@ -1296,6 +1296,27 @@ body,
   background: var(--bg-control-hover);
 }
 
+.sync-btn.is-syncing {
+  background: var(--bg-control-hover);
+}
+
+.sync-btn.is-syncing .sync-icon {
+  animation: sync-spin 0.9s cubic-bezier(0.45, 0.05, 0.35, 0.95) infinite;
+}
+
+@keyframes sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-btn.is-syncing .sync-icon {
+    animation-duration: 2.4s;
+    animation-timing-function: linear;
+  }
+}
+
 .viewer-scroll {
   flex: 1;
   overflow-y: auto;

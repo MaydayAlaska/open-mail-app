@@ -32,6 +32,8 @@ interface MessageListProps {
   bar?: React.ReactNode;
   hasAccounts: boolean;
   syncError?: string;
+  /** Uno scaricamento è in corso: le frecce ruotano. */
+  syncing?: boolean;
   onRetrySync: () => void;
   onAddAccount: () => void;
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
@@ -62,6 +64,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   bar,
   hasAccounts,
   syncError,
+  syncing = false,
   onRetrySync,
   onAddAccount,
   onWindowControl,
@@ -73,6 +76,12 @@ export const MessageList: React.FC<MessageListProps> = ({
   onMessageContextMenu,
   onOpenMessage,
 }) => {
+  const [spinning, setSpinning] = React.useState(false);
+  const syncingRef = React.useRef(syncing);
+  syncingRef.current = syncing;
+  React.useEffect(() => {
+    if (syncing) setSpinning(true);
+  }, [syncing]);
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => setLimit(PAGE), [title]);
 
@@ -115,13 +124,21 @@ export const MessageList: React.FC<MessageListProps> = ({
             </button>
           </div>
           <button
-            className="glass-circle-btn"
-            onClick={onRetrySync}
+            className={`glass-circle-btn sync-btn ${spinning ? 'is-syncing' : ''}`}
+            onClick={() => !syncing && onRetrySync()}
+            aria-busy={syncing}
             title={hasAccounts ? 'Ricevi nuovi messaggi (Ctrl+Shift+N)' : 'Aggiungi un account per ricevere'}
             aria-label="Ricevi nuovi messaggi"
             disabled={!hasAccounts}
           >
-            <RefreshCw size={15} />
+            <RefreshCw
+              size={15}
+              className="sync-icon"
+              onAnimationIteration={() => {
+                // Si ferma solo a giro completo, mai a metà.
+                if (!syncingRef.current) setSpinning(false);
+              }}
+            />
           </button>
           <button
             className="glass-circle-btn"
