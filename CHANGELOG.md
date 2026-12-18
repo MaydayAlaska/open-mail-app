@@ -1,7 +1,13 @@
-## 0.0.25b
+## 0.0.26b
 
 ### Finestra
 - In Impostazioni › Generali si sceglie se i pulsanti della finestra stanno a sinistra (come su Mac) o a destra; con i pulsanti a destra la barra di ricerca passa a sinistra.
+
+### Correzioni
+- Windows: la barra dei menu a comparsa esce anche portando il puntatore sul bordo superiore, dove c'è la fascia di ridimensionamento.
+- Account Google: con la verifica in due passaggi l'errore di autenticazione spiega di usare una password per app o OAuth2.
+
+## 0.0.25b
 
 ### Messaggi
 - Il pulsante dello sfondo ha colori leggibili sul contenuto chiaro e su quello scuro e non copre più «Carica contenuti remoti».
