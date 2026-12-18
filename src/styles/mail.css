@@ -3216,3 +3216,5 @@ body,
 .content-scheme-btn.on-light:hover { filter: brightness(0.94); }
 .viewer-body.content-dark { background: #1f1f1f; color: #e8e8ea; }
 .viewer-body.content-light { background: #fff; color: #1d1d1f; }
+/* La barra dei contenuti remoti lascia posto al pulsante dello sfondo. */
+.content-scheme-wrap .remote-content-bar { padding-right: 54px; }
