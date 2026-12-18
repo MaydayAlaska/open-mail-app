@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { InviteCard, MessageServices, ProtectedBar } from './MessageExtras';
 import type { OpenedMessage } from '../utils/mailBackend';
-import { Paperclip } from 'lucide-react';
+import { MessageHeader } from './MessageHeader';
 import { EmailMessage } from '../types';
-import { fullDate } from '../utils/dates';
+import { MAILBOXES } from '../data/mailboxes';
 import { HtmlBody } from './HtmlBody';
 import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
 
@@ -32,6 +32,7 @@ export const ThreadMessage: React.FC<Props> = ({
   services,
   pdf,
 }) => {
+  const mailboxLabel = MAILBOXES.find((b) => b.id === m.mailbox)?.label;
   const [result, setResult] = useState<OpenedMessage | null>(null);
   // Dopo la decifratura si mostrano testo e allegati veri.
   const shown = result?.message;
@@ -47,36 +48,14 @@ export const ThreadMessage: React.FC<Props> = ({
         onClick={onToggle}
         style={onToggle ? { cursor: 'pointer' } : undefined}
       >
-        <div className="avatar-circle">{m.fromName.slice(0, 1).toUpperCase()}</div>
-        <div className="viewer-sender-block">
-          <div className="viewer-sender-row">
-            <span className="viewer-sender-name">
-              {m.fromName}{' '}
-              <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>
-                &lt;{m.fromEmail}&gt;
-              </span>
-            </span>
-            <span className="viewer-date">
-              {attachments && attachments.length > 0 && <Paperclip size={12} />}{' '}
-              {m.scheduledLabel ?? fullDate(m.date)}
-            </span>
-          </div>
-          <div className="viewer-to">
-            {open ? (
-              <>
-                A: {m.to.join(', ')}
-                {m.cc?.length ? ` • Cc: ${m.cc.join(', ')}` : ''}
-                {m.bcc?.length ? ` • Ccn: ${m.bcc.join(', ')}` : ''}
-                {m.replyTo ? ` • Rispondi a: ${m.replyTo}` : ''}
-                {m.priority ? ` • Priorità ${m.priority === 'high' ? 'alta' : 'bassa'}` : ''}
-              </>
-            ) : (
-              m.preview
-            )}
-          </div>
-        </div>
+        <MessageHeader
+          message={m}
+          singleton={!onToggle}
+          showSubject={showSubject}
+          hasAttachments={Boolean(attachments && attachments.length > 0)}
+          mailboxLabel={mailboxLabel}
+        />
       </div>
-      {showSubject && <div className="viewer-subject">{m.subject}</div>}
       {open && m.unsubscribe && (
         <button
           type="button"
