@@ -85,7 +85,7 @@ const PROVIDERS: {
     defaultIncoming: 'imap.gmail.com',
     defaultOutgoing: 'smtp.gmail.com',
     defaultOutgoingPort: 465,
-    hint: 'Google richiede una password per app (con la verifica in due passaggi attiva); la password normale non funziona.',
+    hint: 'Con la verifica in due passaggi Google non invia la notifica sul telefono a IMAP/SMTP: usa una password per app (myaccount.google.com/apppasswords) oppure scegli OAuth2, che apre il browser e gestisce la verifica.',
   },
   {
     id: 'yahoo',
@@ -250,7 +250,12 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
         }
       } catch (err) {
         if (oauth) void forgetPassword(account.id).catch(() => {});
-        setError(err instanceof Error ? err.message : String(err));
+        const message = err instanceof Error ? err.message : String(err);
+        setError(
+          provider === 'google' && !oauth && /auth|credential|password|login/i.test(message)
+            ? `${message}\nGoogle non accetta la password dell’account né la conferma sul telefono: crea una password per app (myaccount.google.com/apppasswords) o scegli «OAuth2 (nel browser)» in Accesso.`
+            : message,
+        );
         setBusy(false);
         return;
       }
