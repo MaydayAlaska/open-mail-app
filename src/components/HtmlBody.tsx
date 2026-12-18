@@ -5,7 +5,7 @@ const REMOTE = /(?:src|background)\s*=\s*["']?\s*https?:|url\(\s*["']?\s*https?:
 
 /** La regola interna al riquadro: niente script, moduli o richieste di rete se non richieste. */
 const policy = (remote: boolean) =>
-  `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:${remote ? ' https:' : ''}`;
+  `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:${remote ? ` https: ${location.origin}` : ''}`;
 
 /** Con lo sfondo scuro il fondo del riquadro resta trasparente: si vede quello dell'app. */
 const DARK = `<style>html,body{background:transparent!important}a:link,a:visited{color:#4aa3ff}</style>`;

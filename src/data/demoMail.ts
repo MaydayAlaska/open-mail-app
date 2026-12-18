@@ -151,6 +151,26 @@ Alex`,
     flagged: false,
   },
   {
+    id: 'msg-7',
+    accountId: 'acc-icloud',
+    mailbox: 'inbox',
+    fromName: 'Servizio Clienti',
+    fromEmail: 'avvisi@example.com',
+    to: ['alex.conti@example.com'],
+    subject: 'Novità dal tuo account',
+    preview: 'Messaggio HTML con un’immagine remota: mostra la barra dei contenuti bloccati.',
+    body: 'Novità dal tuo account.',
+    html: `<div style="font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px">
+<img src="${new URL('demo/banner.png', document.baseURI).href}" alt="Banner" width="420" style="max-width:100%;height:auto">
+<h2 style="color:#0a6ebd">Novità per te</h2>
+<p>Questo è un messaggio di prova con un’immagine remota.</p>
+<p>Finché non carichi i contenuti remoti, l’immagine resta bloccata.</p>
+</div>`,
+    date: '2026-12-18T12:30:00',
+    unread: true,
+    flagged: false,
+  },
+  {
     id: 'msg-6',
     mailbox: 'drafts',
     fromName: 'Alex',

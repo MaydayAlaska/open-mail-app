@@ -1,3 +1,8 @@
+## 0.0.25b
+
+### Messaggi
+- Il pulsante dello sfondo ha colori leggibili sul contenuto chiaro e su quello scuro e non copre più «Carica contenuti remoti».
+
 ## 0.0.24b
 
 ### Icone
