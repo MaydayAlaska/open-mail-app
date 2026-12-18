@@ -9,3 +9,6 @@ graphify-out/.graphify_build_state.json
 graphify-out/.graphify_root
 graphify-out/.graphify_labels.pending.json
 *.tsbuildinfo
+
+# Riferimenti esterni (Mail.app originale)
+/reference/
