@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronRight, Check } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import type { MenuNode } from '../data/menus';
 import type { MenuHit } from '../utils/menuSearch';
 import { HelpSearchPanel } from './HelpSearchPanel';
@@ -206,12 +206,12 @@ const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked
             >
               <span className="menubar-label">
                 <span className="menubar-check">
-                  {item.id && checked.has(item.id) && <Check size={12} />}
+                  {item.id && checked.has(item.id) && <AppIcon id="check" size={12} />}
                 </span>
                 {item.label}
               </span>
               {item.items ? (
-                <ChevronRight size={13} className="ctx-chevron" />
+                <AppIcon id="chevronRight" size={13} className="ctx-chevron" />
               ) : (
                 <span className="menubar-key">{item.key && shortcutLabel(item.key)}</span>
               )}

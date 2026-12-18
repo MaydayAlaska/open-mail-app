@@ -109,7 +109,80 @@ I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e col
     }
   }
   ```
-- In assenza di `manifest.json`, i file devono chiamarsi come gli ID delle caselle: `inbox`, `vip`, `flagged`, `drafts`, `sent`, `archive`, `junk`, `trash`, `smart_today` (`.svg` o `.png`).
+- In assenza di `manifest.json`, i file devono chiamarsi come gli `id` delle icone (`.svg` o `.png`, in qualsiasi cartella dello `.zip`).
+- **Si può sostituire ogni icona dell'app.** Quelle che il pacchetto non ha restano quelle di **Lucide**: un pacchetto può contenere anche una sola icona.
+- Le icone del pacchetto prendono il colore del testo (come una maschera): usa forme piene o a tratto, senza colori propri.
+- Caselle della barra laterale: `inbox`, `vip`, `flagged`, `drafts`, `sent`, `archive`, `junk`, `trash`, `smart_today`.
+- Tutte le altre icone (`src/data/appIcons.ts` è l'elenco completo; un'icona nuova si aggiunge lì):
+
+| `id` | Dove compare |
+|---|---|
+| `reply` | Barra: Rispondi; modalità risposta nella composizione |
+| `replyAll` | Barra: Rispondi a tutti |
+| `forward` | Barra: Inoltra |
+| `archive` | Barra: Archivia (e casella Archivio) |
+| `trash` | Barra: Elimina; elenco dei pacchetti (e casella Cestino) |
+| `junk` | Barra: Indesiderata (e casella Indesiderata) |
+| `move` | Barra: Sposta in… |
+| `flag` | Contrassegno: barra, menu, elenco, ricerca (se manca, usa `flagged`) |
+| `filter` | Elenco: filtra non letti |
+| `more` | Elenco e barra laterale: altre azioni |
+| `sidebar` | Mostra/nascondi la barra laterale |
+| `refresh` | Elenco: Ricevi nuovi messaggi |
+| `compose` | Elenco: Nuovo messaggio |
+| `outbox` | Barra laterale: Posta in uscita |
+| `folder` | Barra laterale: cartella |
+| `smartFolder` | Barra laterale: modifica casella smart |
+| `attachment` | Graffetta: elenco, intestazione, ricerca, composizione |
+| `mailbox` | Intestazione del messaggio: casella |
+| `chevronDown` | Menu a tendina, sezioni chiuse, allegati |
+| `chevronUp` | Cerca nel messaggio: precedente |
+| `chevronRight` | Sottomenu, sezioni, allegati |
+| `chevronsUpDown` | Menu a scelta (MacSelect) |
+| `check` | Voce selezionata nei menu e nelle liste |
+| `plus` | Pulsante «+» |
+| `minus` | Pulsante «−» |
+| `close` | Chiudi (schede, ricerca, aiuto, regole) |
+| `search` | Campi di ricerca |
+| `user` | Ricerca: mittente |
+| `mail` | Ricerca: oggetto |
+| `document` | Ricerca: testo; allegati di testo |
+| `file` | Allegato generico |
+| `fileArchive` | Allegato compresso |
+| `fileImage` | Allegato immagine |
+| `send` | Composizione: Invia |
+| `sendLater` | Composizione: Invia più tardi |
+| `preview` | Composizione: anteprima |
+| `markdown` | Composizione: modalità Markdown |
+| `image` | Composizione e firme: inserisci immagine |
+| `headerFields` | Composizione: campi intestazione |
+| `emoji` | Composizione: emoji |
+| `link` | Firme: collegamento |
+| `bold` | Formato: grassetto |
+| `italic` | Formato: corsivo |
+| `underline` | Formato: sottolineato |
+| `strikethrough` | Formato: barrato |
+| `alignLeft` | Formato: allinea a sinistra |
+| `alignCenter` | Formato: centra |
+| `alignRight` | Formato: allinea a destra |
+| `list` | Formato: elenco puntato |
+| `clearFormat` | Formato: cancella formattazione |
+| `settingsGeneral` | Impostazioni: Generali |
+| `settingsAccounts` | Impostazioni: Account |
+| `settingsJunk` | Impostazioni: Indesiderata |
+| `settingsFonts` | Impostazioni: Font e Colori (di serie è il testo «Aa») |
+| `settingsView` | Impostazioni: Vista |
+| `settingsCompose` | Impostazioni: Scrittura |
+| `settingsSignatures` | Impostazioni: Firme |
+| `settingsRules` | Impostazioni: Regole |
+| `settingsPrivacy` | Impostazioni: Privacy |
+| `settingsMcp` | Impostazioni: IA / MCP |
+| `settingsUpdates` | Impostazioni: Aggiornamenti |
+| `help` | Aiuto: domanda |
+| `helpApp` | Aiuto: voce dell’app |
+| `windowMinimize` | Finestra: riduci a icona (stile standard) |
+| `windowMaximize` | Finestra: ingrandisci (stile standard) |
+| `windowClose` | Finestra: chiudi (stile standard) |
 
 ### Pacchetto Font (`.zip` o file singolo)
 - Formato richiesto: **`.zip`** (max **20 MB**; oppure file singolo `.ttf`, `.otf`, `.woff`, `.woff2`; ogni font max **15 MB**).

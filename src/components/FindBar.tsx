@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { findRanges, paint, reveal } from '../utils/find';
 
 export type FindCommand =
@@ -125,13 +125,13 @@ export const FindBar: React.FC<{
       />
       <span className="find-count">{query ? (count ? `${index + 1} di ${count}` : 'Nessun risultato') : ''}</span>
       <button type="button" className="pill-btn" title="Precedente" onClick={() => show(query, index - 1)}>
-        <ChevronUp size={14} />
+        <AppIcon id="chevronUp" size={14} />
       </button>
       <button type="button" className="pill-btn" title="Successivo" onClick={() => show(query, index + 1)}>
-        <ChevronDown size={14} />
+        <AppIcon id="chevronDown" size={14} />
       </button>
       <button type="button" className="pill-btn" title="Chiudi" onClick={() => setOpen(false)}>
-        <X size={14} />
+        <AppIcon id="close" size={14} />
       </button>
     </div>
   );

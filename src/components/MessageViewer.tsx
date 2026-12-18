@@ -1,16 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Archive,
-  Check,
-  ChevronDown,
-  Flag,
-  FolderInput,
-  Forward,
-  Reply,
-  ReplyAll,
-  Trash2,
-  XOctagon,
-} from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { EmailMessage, MailboxId, MailFolder } from '../types';
 import { MAILBOXES } from '../data/mailboxes';
 import { SearchBar, SearchToken } from './SearchBar';
@@ -139,7 +128,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onClick={() => onReply(false)}
                 title="Rispondi"
               >
-                <Reply size={15} />
+                <AppIcon id="reply" size={15} />
               </button>
               <button
                 className="pill-btn"
@@ -147,7 +136,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onClick={() => onReply(true)}
                 title="Rispondi a tutti"
               >
-                <ReplyAll size={15} />
+                <AppIcon id="replyAll" size={15} />
               </button>
               <button
                 className="pill-btn"
@@ -155,7 +144,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onClick={onForward}
                 title="Inoltra"
               >
-                <Forward size={15} />
+                <AppIcon id="forward" size={15} />
               </button>
             </div>
           )}
@@ -168,7 +157,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onClick={() => onMoveTo('archive')}
                 title="Archivia"
               >
-                <Archive size={15} />
+                <AppIcon id="archive" size={15} />
               </button>
               <button
                 className="pill-btn"
@@ -176,7 +165,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onClick={() => onMoveTo('trash')}
                 title="Elimina"
               >
-                <Trash2 size={15} />
+                <AppIcon id="trash" size={15} />
               </button>
               <button
                 className="pill-btn"
@@ -184,7 +173,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onClick={() => onMoveTo('junk')}
                 title="Indesiderata"
               >
-                <XOctagon size={15} />
+                <AppIcon id="junk" size={15} />
               </button>
             </div>
           )}
@@ -198,8 +187,8 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 title="Sposta in..."
                 style={{ gap: 2, padding: '0 8px' }}
               >
-                <FolderInput size={15} />
-                <ChevronDown size={11} />
+                <AppIcon id="move" size={15} />
+                <AppIcon id="chevronDown" size={11} />
               </button>
               {openMenu === 'move' && selectedMessage && (
                 <div className="mac-select-menu toolbar-dropdown-menu">
@@ -230,7 +219,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 onClick={onToggleFlag}
                 title="Contrassegna"
               >
-                <Flag size={15} />
+                <AppIcon id="flag" size={15} />
               </button>
               <button
                 className="pill-btn"
@@ -239,7 +228,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 title="Scegli colore contrassegno"
                 style={{ width: 22, padding: 0 }}
               >
-                <ChevronDown size={11} />
+                <AppIcon id="chevronDown" size={11} />
               </button>
               {openMenu === 'flag' && selectedMessage && (
                 <div className="mac-select-menu toolbar-dropdown-menu">
@@ -258,9 +247,9 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                         }}
                       >
                         <span className="mac-select-check">
-                          {isCurrent && <Check size={12} strokeWidth={2.5} />}
+                          {isCurrent && <AppIcon id="check" size={12} strokeWidth={2.5} />}
                         </span>
-                        <Flag size={13} fill={c.hex} color={c.hex} />
+                        <AppIcon id="flag" size={13} fill={c.hex} color={c.hex} />
                         <span>{c.name}</span>
                       </button>
                     );

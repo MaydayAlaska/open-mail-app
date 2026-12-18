@@ -3171,3 +3171,16 @@ body,
 .mh-mailbox { display: inline-flex; align-items: center; gap: 5px; }
 .mh-details { background: none; border: 0; padding: 0; font-size: 12px; line-height: 16px; color: #0a84ff; cursor: pointer; }
 .mh-details:hover { text-decoration: underline; }
+
+/* Icone dell'app fornite da un pacchetto: prendono il colore del testo. */
+.app-icon-mask {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}

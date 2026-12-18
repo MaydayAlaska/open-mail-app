@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Folder, MoreHorizontal, PanelLeft, Plus, Send } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { MAILBOXES } from '../data/mailboxes';
 import { EmailMessage, MailboxId, MailboxItem, MailFolder } from '../types';
 import { MailAccount } from './AddAccountModal';
@@ -15,7 +15,7 @@ interface SidebarProps {
   activeAccountId: string | null;
   windowControlsStyle: 'apple' | 'standard';
   iconPack: IconPack;
-  customIcons?: Partial<Record<MailboxId, string>>;
+  customIcons?: Record<string, string>;
   activity: ActivityState | null;
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   onCollapseSidebar: () => void;
@@ -122,7 +122,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }
               disabled={section === 'favorites' && !onAddFavorite}
             >
-              <Plus size={12} />
+              <AppIcon id="plus" size={12} />
             </button>
             <button
               type="button"
@@ -130,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title={isCollapsed ? 'Mostra' : 'Nascondi'}
               onClick={() => toggleSection(sectionKey)}
             >
-              {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+              {isCollapsed ? <AppIcon id="chevronRight" size={12} /> : <AppIcon id="chevronDown" size={12} />}
             </button>
           </div>
         </div>
@@ -165,12 +165,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }}
                       title={inboxExpanded ? 'Comprimi' : 'Espandi'}
                     >
-                      {inboxExpanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                      {inboxExpanded ? <AppIcon id="chevronDown" size={11} /> : <AppIcon id="chevronRight" size={11} />}
                     </button>
                   )}
                   {box.id.startsWith('folder:') ? (
                     <span className="sidebar-icon-vector" aria-hidden="true">
-                      <Folder size={15} />
+                      <AppIcon id="folder" size={15} />
                     </span>
                   ) : (
                     <SidebarIcon
@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onMailboxContextMenu(e, box.id, accountId);
                     }}
                   >
-                    <MoreHorizontal size={13} />
+                    <AppIcon id="more" size={13} />
                   </button>
                   {count > 0 && <span className="sidebar-badge">{count}</span>}
                 </div>
@@ -244,7 +244,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onContextMenu={(e) => onMailboxContextMenu(e, folder.mailbox, accountId)}
                 >
                   <span className="sidebar-icon-vector" aria-hidden="true">
-                    <Folder size={15} />
+                    <AppIcon id="folder" size={15} />
                   </span>
                   <span className="sidebar-item-label">{parts[parts.length - 1]}</span>
                   <button
@@ -256,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onMailboxContextMenu(e, folder.mailbox, accountId);
                     }}
                   >
-                    <MoreHorizontal size={13} />
+                    <AppIcon id="more" size={13} />
                   </button>
                   {count > 0 && <span className="sidebar-badge">{count}</span>}
                 </div>
@@ -275,7 +275,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={onCollapseSidebar}
           title="Nascondi barra laterale"
         >
-          <PanelLeft size={15} />
+          <AppIcon id="sidebar" size={15} />
         </button>
       </div>
       <div className="sidebar-scroll">
@@ -287,7 +287,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onSelectMailbox('outbox', null)}
             >
               <span className="sidebar-icon-vector" aria-hidden="true">
-                <Send size={15} />
+                <AppIcon id="outbox" size={15} />
               </span>
               <span className="sidebar-item-label">In uscita</span>
               <span className="sidebar-badge">{outboxCount}</span>

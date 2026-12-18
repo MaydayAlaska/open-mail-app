@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, Square, X } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { useMaximized } from '../hooks/useMaximized';
 
 interface WindowControlsProps {
@@ -17,21 +17,21 @@ export const WindowControls: React.FC<WindowControlsProps> = ({ variant, onActio
           onClick={() => onAction('minimize')}
           title="Riduci a icona"
         >
-          <Minus size={13} />
+          <AppIcon id="windowMinimize" size={13} />
         </button>
         <button
           className="win-std-btn"
           onClick={() => onAction('maximize')}
           title="Ridimensiona"
         >
-          <Square size={11} />
+          <AppIcon id="windowMaximize" size={11} />
         </button>
         <button
           className="win-std-btn win-std-close"
           onClick={() => onAction('close')}
           title="Chiudi"
         >
-          <X size={13} />
+          <AppIcon id="windowClose" size={13} />
         </button>
       </div>
     );

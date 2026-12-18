@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Folder, Settings2 } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import type { MailboxId } from '../types';
 
 interface Props {
@@ -24,8 +24,8 @@ export const SmartFolders: React.FC<Props> = ({ folders, boxes, active, onSelect
             onClick={() => setClosed((c) => ({ ...c, [folder.id]: !c[folder.id] }))}
             onContextMenu={(e) => onFolderMenu(e, folder.id)}
           >
-            {closed[folder.id] ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
-            <Folder size={15} />
+            {closed[folder.id] ? <AppIcon id="chevronRight" size={12} /> : <AppIcon id="chevronDown" size={12} />}
+            <AppIcon id="folder" size={15} />
             <span>{folder.name}</span>
           </div>
           {!closed[folder.id] &&
@@ -38,7 +38,7 @@ export const SmartFolders: React.FC<Props> = ({ folders, boxes, active, onSelect
                   onClick={() => onSelect(`smart:${box.id}` as MailboxId)}
                   onContextMenu={(e) => onBoxMenu(e, `smart:${box.id}` as MailboxId)}
                 >
-                  <Settings2 size={15} />
+                  <AppIcon id="smartFolder" size={15} />
                   <span>{box.name}</span>
                 </div>
               ))}

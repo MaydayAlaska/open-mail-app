@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { AppIcon } from '../AppIcon';
 import { MailAccount, REMOVE_AFTER } from '../AddAccountModal';
 import { MacSelect } from '../MacSelect';
 import { AccountEditForm } from './AccountEditForm';
@@ -67,7 +67,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
             onClick={onOpenAddAccount}
             title="Aggiungi account…"
           >
-            <Plus size={13} />
+            <AppIcon id="plus" size={13} />
           </button>
           <button
             type="button"
@@ -76,7 +76,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
             onClick={() => selected && onRemoveAccount(selected.id)}
             title="Rimuovi account"
           >
-            <Minus size={13} />
+            <AppIcon id="minus" size={13} />
           </button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 
 export interface MacSelectOption<T extends string | number> {
   value: T;
@@ -49,7 +49,7 @@ export function MacSelect<T extends string | number>({
       >
         <span className="mac-select-label">{current?.label}</span>
         <span className="mac-select-chevrons">
-          <ChevronsUpDown size={11} strokeWidth={2.4} />
+          <AppIcon id="chevronsUpDown" size={11} strokeWidth={2.4} />
         </span>
       </button>
 
@@ -68,7 +68,7 @@ export function MacSelect<T extends string | number>({
                 }}
               >
                 <span className="mac-select-check">
-                  {isSelected && <Check size={12} strokeWidth={2.5} />}
+                  {isSelected && <AppIcon id="check" size={12} strokeWidth={2.5} />}
                 </span>
                 <span>{opt.label}</span>
               </button>

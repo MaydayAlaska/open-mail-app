@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { AppIcon } from '../AppIcon';
 import { MacSelect } from '../MacSelect';
 import { MailAccount } from '../AddAccountModal';
 import { MailSettings, MailSignature } from '../SettingsModal';
@@ -95,7 +95,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
           </div>
           <div className="accounts-list-footer">
             <button type="button" className="accounts-pm-btn" onClick={addSignature} title="Nuova firma">
-              <Plus size={13} />
+              <AppIcon id="plus" size={13} />
             </button>
             <button
               type="button"
@@ -104,7 +104,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
               onClick={removeSignature}
               title="Elimina firma"
             >
-              <Minus size={13} />
+              <AppIcon id="minus" size={13} />
             </button>
           </div>
         </div>

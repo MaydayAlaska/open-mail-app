@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
+import { AppIconsProvider } from './components/AppIcon';
 import { replyAllRecipients } from './utils/replyRecipients';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
@@ -105,6 +106,8 @@ const handleWindowControl = (action: 'close' | 'minimize' | 'maximize') => {
     // Fallback when running in browser preview
   }
 };
+
+const NO_ICONS: Record<string, string> = {};
 
 function MailApp({ initial }: { initial: Profile }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -1293,8 +1296,12 @@ function MailApp({ initial }: { initial: Profile }) {
     onboardingCompleted
   );
 
+  // Un'icona che il pacchetto personalizzato non ha torna a quella di serie (Lucide).
+  const packIcons = settings.iconPack === 'custom' ? settings.customIcons : NO_ICONS;
+
   if (!onboardingCompleted) {
     return (
+      <AppIconsProvider value={packIcons}>
       <div className="mail-shell" data-theme={theme}>
         <Onboarding
           theme={settings.theme}
@@ -1306,10 +1313,12 @@ function MailApp({ initial }: { initial: Profile }) {
           onStartDemo={startDemo}
         />
       </div>
+      </AppIconsProvider>
     );
   }
 
   return (
+    <AppIconsProvider value={packIcons}>
     <div
       className={`mail-shell ${
         hoverMenu.view ? `menu-${hoverMenu.view.kind} ${hoverMenu.view.shown ? 'menu-in' : ''}` : ''
@@ -1724,6 +1733,7 @@ function MailApp({ initial }: { initial: Profile }) {
         />
       )}
     </div>
+    </AppIconsProvider>
   );
 }
 

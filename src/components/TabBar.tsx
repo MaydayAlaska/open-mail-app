@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 
 /** I pannelli aperti; compare quando sono almeno due. */
 export const TabBar: React.FC<{
@@ -15,7 +15,7 @@ export const TabBar: React.FC<{
           {tab.label}
         </button>
         <button type="button" title="Chiudi pannello" onClick={() => onClose(tab.id)}>
-          <X size={11} />
+          <AppIcon id="close" size={11} />
         </button>
       </div>
     ))}

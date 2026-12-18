@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { MacSelect } from './MacSelect';
 import { Criteria, FIELDS } from '../utils/rules';
 
@@ -45,7 +45,7 @@ export const ConditionsEditor: React.FC<{
             disabled={value.conditions.length === 1}
             onClick={() => set(value.conditions.filter((_, j) => j !== i))}
           >
-            <Minus size={13} />
+            <AppIcon id="minus" size={13} />
           </button>
           <button
             type="button"
@@ -53,7 +53,7 @@ export const ConditionsEditor: React.FC<{
             title="Aggiungi condizione"
             onClick={() => set([...value.conditions, { field: 'subject', value: '' }])}
           >
-            <Plus size={13} />
+            <AppIcon id="plus" size={13} />
           </button>
         </div>
       ))}

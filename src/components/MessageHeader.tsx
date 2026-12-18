@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { FolderClosed, Paperclip } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
 import { headerDate } from '../utils/dates';
 import { headerFields } from '../utils/headerFields';
@@ -77,14 +77,14 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
         <div className="mh-when">
           {singleton && mailboxLabel && width >= WIDE && (
             <span className="mh-mailbox">
-              <FolderClosed size={11} /> {mailboxLabel}
+              <AppIcon id="mailbox" size={11} /> {mailboxLabel}
             </span>
           )}
           <span className="mh-date">
             {m.scheduledLabel ?? headerDate(m.date, width >= WIDE)}
           </span>
         </div>
-        {hasAttachments && <Paperclip size={12} className="mh-clip" />}
+        {hasAttachments && <AppIcon id="attachment" size={12} className="mh-clip" />}
         {showButton && (
           <button type="button" className="mh-details" onClick={toggle}>
             {expanded ? 'Nascondi' : 'Dettagli'}

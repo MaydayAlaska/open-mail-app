@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { AppIcon } from '../AppIcon';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { McpServerConfig, McpTestResult, testMcpConnection } from '../../utils/mcpClient';
@@ -82,7 +82,7 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
         </div>
         <div className="accounts-list-footer">
           <button type="button" className="accounts-pm-btn" onClick={addServer} title="Aggiungi server MCP">
-            <Plus size={13} />
+            <AppIcon id="plus" size={13} />
           </button>
           <button
             type="button"
@@ -91,7 +91,7 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
             onClick={removeServer}
             title="Rimuovi server MCP"
           >
-            <Minus size={13} />
+            <AppIcon id="minus" size={13} />
           </button>
         </div>
       </div>

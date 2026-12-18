@@ -3,21 +3,7 @@ import { useSafePaste } from '../hooks/useSafePaste';
 import { useBodyImage } from '../hooks/useBodyImage';
 import { useSizeLimit } from '../hooks/useSizeLimit';
 import { estimateMessageBytes, sizeProblem } from '../utils/messageSize';
-import {
-  ArrowUp,
-  Check,
-  ChevronDown,
-  Clock,
-  Eye,
-  FileCode2,
-  Image as ImageIcon,
-  LayoutList,
-  Paperclip,
-  Plus,
-  Reply,
-  Smile,
-  X,
-} from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { Attachment } from '../types';
 import { ComposeFormatBar } from './compose/ComposeFormatBar';
 import { MailAccount } from './AddAccountModal';
@@ -503,7 +489,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 className="pill-btn"
                 title="Modalità risposta"
               >
-                <Reply size={14} />
+                <AppIcon id="reply" size={14} />
               </button>
               <button
                 type="button"
@@ -524,7 +510,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                   }
                   title="Inserisci emoji"
                 >
-                  <Smile size={14} />
+                  <AppIcon id="emoji" size={14} />
                 </button>
                 {openPopover === 'emoji' && (
                   <div className="mac-select-menu compose-emoji-pop">
@@ -548,7 +534,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 onClick={toggleMarkdownMode}
                 title="Modalità Markdown"
               >
-                <FileCode2 size={14} />
+                <AppIcon id="markdown" size={14} />
               </button>
 
               {markdownMode && (
@@ -558,7 +544,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                   onClick={() => setMarkdownPreview((v) => !v)}
                   title="Anteprima Markdown"
                 >
-                  <Eye size={14} />
+                  <AppIcon id="preview" size={14} />
                 </button>
               )}
             </div>
@@ -574,8 +560,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 title="Campi intestazione"
                 style={{ gap: 2, padding: '0 8px' }}
               >
-                <LayoutList size={14} />
-                <ChevronDown size={11} />
+                <AppIcon id="headerFields" size={14} />
+                <AppIcon id="chevronDown" size={11} />
               </button>
               {openPopover === 'headers' && (
                 <div className="mac-select-menu toolbar-dropdown-menu">
@@ -603,7 +589,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                       }}
                     >
                       <span className="mac-select-check">
-                        {item.state && <Check size={12} strokeWidth={2.5} />}
+                        {item.state && <AppIcon id="check" size={12} strokeWidth={2.5} />}
                       </span>
                       <span>{item.label}</span>
                     </button>
@@ -628,8 +614,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 title="Allega file"
                 style={{ gap: 2, padding: '0 8px' }}
               >
-                <Paperclip size={14} />
-                <ChevronDown size={11} />
+                <AppIcon id="attachment" size={14} />
+                <AppIcon id="chevronDown" size={11} />
               </button>
               <input
                 ref={imageInputRef}
@@ -650,7 +636,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 title={richText && !markdownMode ? 'Inserisci immagine nel testo' : 'Le immagini nel testo richiedono il testo formattato'}
                 style={{ padding: '0 8px' }}
               >
-                <ImageIcon size={14} />
+                <AppIcon id="image" size={14} />
               </button>
             </div>
 
@@ -666,8 +652,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 title="Invia più tardi"
                 style={{ gap: 2, padding: '0 8px' }}
               >
-                <Clock size={14} />
-                <ChevronDown size={11} />
+                <AppIcon id="sendLater" size={14} />
+                <AppIcon id="chevronDown" size={11} />
               </button>
               {openPopover === 'sendLater' && (
                 <div className="mac-select-menu" style={{ right: 0 }}>
@@ -699,7 +685,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             onClick={() => triggerSend()}
             title="Invia"
           >
-            <ArrowUp size={15} strokeWidth={2.5} />
+            <AppIcon id="send" size={15} strokeWidth={2.5} />
           </button>
         </div>
 
@@ -781,7 +767,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               }
               title="Aggiungi destinatario da Contatti"
             >
-              <Plus size={12} />
+              <AppIcon id="plus" size={12} />
             </button>
             {openPopover === 'contacts' && (
               <div className="mac-select-menu" style={{ right: 0, minWidth: 210 }}>
@@ -963,7 +949,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             )}
             {attachments.map((att, idx) => (
               <span key={`${att.name}-${idx}`} className="attachment-chip">
-                <Paperclip size={12} />
+                <AppIcon id="attachment" size={12} />
                 <span>{att.name}</span>
                 <span style={{ color: 'var(--text-muted)' }}>({att.size})</span>
                 <button
@@ -975,7 +961,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                   }
                   title="Rimuovi allegato"
                 >
-                  <X size={11} />
+                  <AppIcon id="close" size={11} />
                 </button>
               </span>
             ))}

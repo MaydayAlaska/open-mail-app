@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, Flag } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 
 export const FLAG_COLORS: { name: string; hex: string }[] = [
   { name: 'Arancione', hex: '#ff9f0a' },
@@ -76,7 +76,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
                   }}
                 >
                   <span className="ctx-flag-clear">
-                    <Flag size={13} />
+                    <AppIcon id="flag" size={13} />
                   </span>
                 </button>
                 {FLAG_COLORS.map((c) => (
@@ -90,7 +90,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
                       onClose();
                     }}
                   >
-                    <Flag size={13} fill={c.hex} color={c.hex} />
+                    <AppIcon id="flag" size={13} fill={c.hex} color={c.hex} />
                   </button>
                 ))}
               </div>
@@ -119,7 +119,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
               }}
             >
               <span>{item.label}</span>
-              {hasSub && <ChevronRight size={13} className="ctx-chevron" />}
+              {hasSub && <AppIcon id="chevronRight" size={13} className="ctx-chevron" />}
             </button>
 
             {hasSub && openSubIdx === idx && item.submenu && (

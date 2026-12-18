@@ -5,6 +5,9 @@ Ogni versione ha la sua sezione: l'app mostra quella della versione installata
 
 ## 0.0.23b
 
+### Icone
+- Un pacchetto di icone può sostituire tutte le icone dell'app, non solo quelle delle caselle: barra dei pulsanti, elenco, composizione, impostazioni. Quelle che mancano nel pacchetto restano quelle di Lucide.
+
 ### Messaggi
 - Tema scuro: le email con sfondo impostato sul corpo o con immagini texture (come quelle di PayPal) ora si leggono.
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { AppIcon } from '../AppIcon';
 import { ConditionsEditor } from '../ConditionsEditor';
 import { MacSelect } from '../MacSelect';
 import type { MailSettings } from '../SettingsModal';
@@ -30,7 +30,7 @@ export const AddressList: React.FC<{
           title="Rimuovi"
           onClick={() => onChange(items.filter((e) => e !== email))}
         >
-          <X size={13} />
+          <AppIcon id="close" size={13} />
         </button>
       </div>
     ))}

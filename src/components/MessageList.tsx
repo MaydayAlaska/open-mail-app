@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Flag, ListFilter, MoreHorizontal, PanelLeft, Paperclip, RefreshCw, SquarePen } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
 import { WindowControls } from './WindowControls';
 import { listDateTime, listLabel } from '../utils/dates';
@@ -98,7 +98,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               onClick={onExpandSidebar}
               title="Mostra barra laterale"
             >
-              <PanelLeft size={15} />
+              <AppIcon id="sidebar" size={15} />
             </button>
           </div>
         )}
@@ -117,10 +117,10 @@ export const MessageList: React.FC<MessageListProps> = ({
               onClick={onToggleFilter}
               title="Filtra non letti"
             >
-              <ListFilter size={15} />
+              <AppIcon id="filter" size={15} />
             </button>
             <button className="pill-btn" onClick={onOpenSettings} title="Opzioni vista">
-              <MoreHorizontal size={15} />
+              <AppIcon id="more" size={15} />
             </button>
           </div>
           <button
@@ -131,7 +131,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             aria-label="Ricevi nuovi messaggi"
             disabled={!hasAccounts}
           >
-            <RefreshCw
+            <AppIcon id="refresh"
               size={15}
               className="sync-icon"
               onAnimationIteration={() => {
@@ -146,7 +146,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             title={hasAccounts ? 'Nuovo messaggio' : 'Aggiungi un account per scrivere'}
             disabled={!hasAccounts}
           >
-            <SquarePen size={15} />
+            <AppIcon id="compose" size={15} />
           </button>
         </div>
       </div>
@@ -205,9 +205,9 @@ export const MessageList: React.FC<MessageListProps> = ({
                   )}
                 </span>
                 <span className="msg-meta">
-                  {msg.attachments && msg.attachments.length > 0 && <Paperclip size={11} />}
+                  {msg.attachments && msg.attachments.length > 0 && <AppIcon id="attachment" size={11} />}
                   {msg.flagged && (
-                    <Flag
+                    <AppIcon id="flag"
                       size={11}
                       fill={isSelected ? '#ffffff' : msg.flagColor || 'var(--flag-orange)'}
                       color={isSelected ? '#ffffff' : msg.flagColor || 'var(--flag-orange)'}

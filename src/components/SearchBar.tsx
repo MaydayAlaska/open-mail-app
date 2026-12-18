@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Paperclip, Search, User, Mail, Flag, X, FileText } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
 import { listLabel } from '../utils/dates';
 
@@ -97,7 +97,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div className="search-wrap" ref={rootRef}>
       <div className={`search-box ${focused ? 'focused' : ''}`}>
-        <Search size={13} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+        <AppIcon id="search" size={13} color="var(--text-muted)" style={{ flexShrink: 0 }} />
         <div className="search-tokens-row">
           {tokens.map((t) => (
             <span key={t.id} className="search-token">
@@ -108,7 +108,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 onClick={() => removeToken(t.id)}
                 title="Rimuovi filtro"
               >
-                <X size={10} />
+                <AppIcon id="close" size={10} />
               </button>
             </span>
           ))}
@@ -137,7 +137,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             }}
             title="Cancella ricerca"
           >
-            <X size={11} />
+            <AppIcon id="close" size={11} />
           </button>
         )}
       </div>
@@ -154,7 +154,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 addToken({ kind: 'from', label: `Da: ${p.name}`, value: p.email })
               }
             >
-              <User size={13} />
+              <AppIcon id="user" size={13} />
               <span>
                 Messaggi da <strong>{p.name}</strong>
               </span>
@@ -173,7 +173,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 })
               }
             >
-              <FileText size={13} />
+              <AppIcon id="document" size={13} />
               <span>
                 L’oggetto contiene <strong>“{query.trim()}”</strong>
               </span>
@@ -187,7 +187,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               addToken({ kind: 'attachment', label: 'Con allegati', value: 'yes' })
             }
           >
-            <Paperclip size={13} />
+            <AppIcon id="attachment" size={13} />
             <span>Messaggi con allegati</span>
           </button>
 
@@ -198,7 +198,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               addToken({ kind: 'unread', label: 'Non letti', value: 'yes' })
             }
           >
-            <Mail size={13} />
+            <AppIcon id="mail" size={13} />
             <span>Messaggi non letti</span>
           </button>
 
@@ -209,7 +209,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               addToken({ kind: 'flagged', label: 'Contrassegnati', value: 'yes' })
             }
           >
-            <Flag size={13} />
+            <AppIcon id="flag" size={13} />
             <span>Messaggi contrassegnati</span>
           </button>
 

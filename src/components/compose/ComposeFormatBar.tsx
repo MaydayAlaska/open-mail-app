@@ -1,16 +1,5 @@
 import React from 'react';
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Bold,
-  ChevronDown,
-  Italic,
-  List,
-  RemoveFormatting,
-  Strikethrough,
-  Underline,
-} from 'lucide-react';
+import { AppIcon } from '../AppIcon';
 import { MacSelect } from '../MacSelect';
 
 interface ComposeFormatBarProps {
@@ -123,21 +112,21 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
         onClick={() => onApplyFormat('removeFormat')}
         title="Cancella formattazione"
       >
-        <RemoveFormatting size={13} />
+        <AppIcon id="clearFormat" size={13} />
       </button>
 
       <div className="tb-segmented">
         <button type="button" className="tb-btn" onClick={() => onApplyFormat('bold')} title="Grassetto">
-          <Bold size={12} />
+          <AppIcon id="bold" size={12} />
         </button>
         <button type="button" className="tb-btn" onClick={() => onApplyFormat('italic')} title="Corsivo">
-          <Italic size={12} />
+          <AppIcon id="italic" size={12} />
         </button>
         <button type="button" className="tb-btn" onClick={() => onApplyFormat('underline')} title="Sottolineato">
-          <Underline size={12} />
+          <AppIcon id="underline" size={12} />
         </button>
         <button type="button" className="tb-btn" onClick={() => onApplyFormat('strikeThrough')} title="Barrato">
-          <Strikethrough size={12} />
+          <AppIcon id="strikethrough" size={12} />
         </button>
       </div>
 
@@ -148,7 +137,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           onClick={() => onChangeAlignment('left')}
           title="Allinea a sinistra"
         >
-          <AlignLeft size={12} />
+          <AppIcon id="alignLeft" size={12} />
         </button>
         <button
           type="button"
@@ -156,7 +145,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           onClick={() => onChangeAlignment('center')}
           title="Centra"
         >
-          <AlignCenter size={12} />
+          <AppIcon id="alignCenter" size={12} />
         </button>
         <button
           type="button"
@@ -164,7 +153,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           onClick={() => onChangeAlignment('right')}
           title="Allinea a destra"
         >
-          <AlignRight size={12} />
+          <AppIcon id="alignRight" size={12} />
         </button>
       </div>
 
@@ -176,8 +165,8 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           title="Elenco puntato"
           style={{ gap: 2 }}
         >
-          <List size={12} />
-          <ChevronDown size={10} />
+          <AppIcon id="list" size={12} />
+          <AppIcon id="chevronDown" size={10} />
         </button>
       </div>
     </div>

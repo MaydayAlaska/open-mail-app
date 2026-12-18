@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { MailboxId } from '../types';
+import { APP_ICON_IDS } from '../data/appIcons';
 
 export const VALID_MAILBOX_IDS: MailboxId[] = [
   'inbox',
@@ -13,6 +14,12 @@ export const VALID_MAILBOX_IDS: MailboxId[] = [
   'smart_today',
 ];
 
+/** Ogni icona che un pacchetto può sostituire: le caselle e tutte le altre icone dell'app. */
+export const VALID_ICON_IDS: string[] = [...new Set<string>([...VALID_MAILBOX_IDS, ...APP_ICON_IDS])];
+
+/** `id` dell'icona → data URL. */
+export type IconMap = Record<string, string>;
+
 const MAX_ICON_BYTES = 512 * 1024;
 const MAX_FONT_BYTES = 15 * 1024 * 1024;
 const MAX_ICON_ZIP_BYTES = 5 * 1024 * 1024;
@@ -22,7 +29,7 @@ const MAX_MANIFEST_BYTES = 64 * 1024;
 export interface IconPackManifest {
   name?: string;
   version?: string;
-  icons?: Partial<Record<MailboxId, string>>;
+  icons?: Record<string, string>;
 }
 
 export interface FontPackManifest {
@@ -86,12 +93,12 @@ async function readManifest<T>(entry: JSZip.JSZipObject): Promise<T> {
  * Parses and validates a .zip icon pack.
  * Rules:
  * - Optional manifest.json with { name, version, icons: { inbox: "path.svg", ... } }
- * - Or files named <mailboxId>.svg / <mailboxId>.png anywhere in the archive
+ * - Or files named <iconId>.svg / <iconId>.png anywhere in the archive (mailbox and app icon ids)
  * - Max 512 KB per icon file
  */
 export async function parseIconPackZip(file: File): Promise<{
   name: string;
-  icons: Partial<Record<MailboxId, string>>;
+  icons: IconMap;
 }> {
   if (!file.name.toLowerCase().endsWith('.zip')) {
     throw new Error('Il pacchetto icone deve essere un file .zip.');
@@ -101,11 +108,11 @@ export async function parseIconPackZip(file: File): Promise<{
   }
 
   const zip = await JSZip.loadAsync(file);
-  const icons: Partial<Record<MailboxId, string>> = {};
+  const icons: IconMap = {};
   let packName = file.name.replace(/\.zip$/i, '');
 
   const manifestEntry = zip.file('manifest.json');
-  let manifestMap: Partial<Record<MailboxId, string>> = {};
+  let manifestMap: Record<string, string> = {};
 
   if (manifestEntry) {
     const parsed = await readManifest<IconPackManifest>(manifestEntry);
@@ -113,7 +120,7 @@ export async function parseIconPackZip(file: File): Promise<{
     if (parsed.icons) manifestMap = parsed.icons;
   }
 
-  const loadEntry = async (id: MailboxId, entry: JSZip.JSZipObject) => {
+  const loadEntry = async (id: string, entry: JSZip.JSZipObject) => {
     const lower = entry.name.toLowerCase();
     const mime = lower.endsWith('.svg')
       ? 'image/svg+xml'
@@ -125,7 +132,7 @@ export async function parseIconPackZip(file: File): Promise<{
     icons[id] = uint8ToDataUrl(bytes, mime);
   };
 
-  for (const id of VALID_MAILBOX_IDS) {
+  for (const id of VALID_ICON_IDS) {
     const mappedPath = manifestMap[id];
     if (mappedPath) {
       const cleanPath = mappedPath.replace(/^\.?\//, '');
@@ -140,15 +147,16 @@ export async function parseIconPackZip(file: File): Promise<{
     const entries = Object.values(zip.files).filter((e) => !e.dir);
     for (const entry of entries) {
       const base = entry.name.split('/').pop()?.replace(/\.[^.]+$/, '').toLowerCase();
-      if (base && VALID_MAILBOX_IDS.includes(base as MailboxId)) {
-        await loadEntry(base as MailboxId, entry);
+      const id = base && VALID_ICON_IDS.find((v) => v.toLowerCase() === base);
+      if (id) {
+        await loadEntry(id, entry);
       }
     }
   }
 
   if (Object.keys(icons).length === 0) {
     throw new Error(
-      'Nessuna icona valida trovata nello .zip (usa inbox.svg, sent.svg, ecc. o manifest.json).'
+      'Nessuna icona valida trovata nello .zip (usa inbox.svg, reply.svg, bold.svg, ecc. o manifest.json).'
     );
   }
 

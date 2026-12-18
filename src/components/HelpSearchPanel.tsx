@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AppWindow, CircleHelp, X } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import type { MenuNode } from '../data/menus';
 import type { Commands } from '../utils/menu';
 import { MenuHit, searchMenus } from '../utils/menuSearch';
@@ -112,7 +112,7 @@ export const HelpSearchPanel: React.FC<HelpSearchPanelProps> = ({
       onMouseEnter={() => setActive(i)}
       onClick={r.run}
     >
-      {r.hit ? <AppWindow size={14} /> : <CircleHelp size={14} />}
+      {r.hit ? <AppIcon id="helpApp" size={14} /> : <AppIcon id="help" size={14} />}
       <span>{r.label}</span>
     </button>
   );
@@ -142,7 +142,7 @@ export const HelpSearchPanel: React.FC<HelpSearchPanelProps> = ({
         />
         {query && (
           <button type="button" title="Cancella" onClick={() => setQuery('')}>
-            <X size={11} />
+            <AppIcon id="close" size={11} />
           </button>
         )}
       </div>

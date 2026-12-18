@@ -30,7 +30,7 @@ interface SidebarIconProps {
   box: Pick<MailboxItem, 'id'>;
   isActive: boolean;
   pack: IconPack;
-  customIcons?: Partial<Record<MailboxId, string>>;
+  customIcons?: Record<string, string>;
 }
 
 const LUCIDE_MAP: Record<BaseMailboxId, React.ReactNode> = {

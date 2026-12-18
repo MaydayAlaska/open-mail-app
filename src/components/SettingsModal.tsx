@@ -4,19 +4,7 @@ import type { Category, Priority } from '../utils/categories';
 import type { TypingPrefs } from '../utils/substitutions';
 import { WindowControls } from './WindowControls';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ArchiveX,
-  AtSign,
-  Bot,
-  Glasses,
-  Hand,
-  MailCheck,
-  RefreshCw,
-  Search,
-  Settings,
-  Signature,
-  SquarePen,
-} from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import { MailAccount } from './AddAccountModal';
 import { IconPack } from './SidebarIcon';
 import { MailboxId } from '../types';
@@ -109,7 +97,7 @@ export interface MailSettings {
   windowControlsStyle: 'apple' | 'standard';
   menuBar: 'hover' | 'system';
   iconPack: IconPack;
-  customIcons: Partial<Record<MailboxId, string>>;
+  customIcons: Record<string, string>;
   /** Pacchetti in uso, fra quelli in archivio (`utils/packageStore`). */
   customIconPackId?: string;
   customFontId?: string;
@@ -139,17 +127,22 @@ export type PrefTab =
   | 'aggiornamenti';
 
 const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'generali', label: 'Generali', icon: <Settings size={24} strokeWidth={1.5} /> },
-  { id: 'account', label: 'Account', icon: <AtSign size={24} strokeWidth={1.5} /> },
-  { id: 'indesiderata', label: 'Indesiderata', icon: <ArchiveX size={24} strokeWidth={1.5} /> },
-  { id: 'font', label: 'Font e Colori', icon: <span className="settings-tab-aa">Aa</span> },
-  { id: 'vista', label: 'Vista', icon: <Glasses size={24} strokeWidth={1.5} /> },
-  { id: 'composizione', label: 'Scrittura', icon: <SquarePen size={24} strokeWidth={1.5} /> },
-  { id: 'firme', label: 'Firme', icon: <Signature size={24} strokeWidth={1.5} /> },
-  { id: 'regole', label: 'Regole', icon: <MailCheck size={24} strokeWidth={1.5} /> },
-  { id: 'privacy', label: 'Privacy', icon: <Hand size={24} strokeWidth={1.5} /> },
-  { id: 'mcp', label: 'IA / MCP', icon: <Bot size={24} strokeWidth={1.5} /> },
-  { id: 'aggiornamenti', label: 'Aggiornamenti', icon: <RefreshCw size={24} strokeWidth={1.5} /> },
+  { id: 'generali', label: 'Generali', icon: <AppIcon id="settingsGeneral" size={24} strokeWidth={1.5} /> },
+  { id: 'account', label: 'Account', icon: <AppIcon id="settingsAccounts" size={24} strokeWidth={1.5} /> },
+  { id: 'indesiderata', label: 'Indesiderata', icon: <AppIcon id="settingsJunk" size={24} strokeWidth={1.5} /> },
+  { id: 'font', label: 'Font e Colori', icon: (
+      <AppIcon id="settingsFonts" size={24} strokeWidth={1.5}>
+        <span className="settings-tab-aa">Aa</span>
+      </AppIcon>
+    ),
+  },
+  { id: 'vista', label: 'Vista', icon: <AppIcon id="settingsView" size={24} strokeWidth={1.5} /> },
+  { id: 'composizione', label: 'Scrittura', icon: <AppIcon id="settingsCompose" size={24} strokeWidth={1.5} /> },
+  { id: 'firme', label: 'Firme', icon: <AppIcon id="settingsSignatures" size={24} strokeWidth={1.5} /> },
+  { id: 'regole', label: 'Regole', icon: <AppIcon id="settingsRules" size={24} strokeWidth={1.5} /> },
+  { id: 'privacy', label: 'Privacy', icon: <AppIcon id="settingsPrivacy" size={24} strokeWidth={1.5} /> },
+  { id: 'mcp', label: 'IA / MCP', icon: <AppIcon id="settingsMcp" size={24} strokeWidth={1.5} /> },
+  { id: 'aggiornamenti', label: 'Aggiornamenti', icon: <AppIcon id="settingsUpdates" size={24} strokeWidth={1.5} /> },
 ];
 
 /** Parole che la ricerca trova in ogni scheda, oltre al suo nome. */
@@ -227,7 +220,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <WindowControls variant={settings.windowControlsStyle} onAction={(a) => a !== 'maximize' && onClose()} />
           <div className="settings-title">{currentTab.label}</div>
           <div className="search-box settings-search">
-            <Search size={13} />
+            <AppIcon id="search" size={13} />
             <input type="text" placeholder="Cerca" value={query} onChange={(e) => search(e.target.value)} />
           </div>
         </div>

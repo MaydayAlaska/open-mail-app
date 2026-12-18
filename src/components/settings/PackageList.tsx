@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Check, Trash2 } from 'lucide-react';
+import { AppIcon } from '../AppIcon';
 import { usePackageList } from '../../hooks/usePackageList';
 import type { PackageKind, StoredPackage } from '../../utils/packageStore';
 
@@ -92,7 +92,7 @@ export const PackageList: React.FC<PackageListProps> = ({
         }}
       />
       <span className="package-check" aria-hidden="true">
-        {id === activeId && <Check size={13} strokeWidth={2.8} />}
+        {id === activeId && <AppIcon id="check" size={13} strokeWidth={2.8} />}
       </span>
       <span className="package-text">
         <span className="package-name" title={name}>{name}</span>
@@ -142,7 +142,7 @@ export const PackageList: React.FC<PackageListProps> = ({
                 title="Elimina"
                 onClick={() => setConfirmId(pkg.id)}
               >
-                <Trash2 size={14} />
+                <AppIcon id="trash" size={14} />
               </button>
             </li>
           )

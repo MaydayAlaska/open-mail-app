@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, File, FileArchive, FileImage, FileText } from 'lucide-react';
+import { AppIcon } from './AppIcon';
 import type { Attachment } from '../types';
 import { PDF_MAX_PAGES, PDF_MAX_PREVIEWS, renderPdf } from '../utils/pdf';
 import { ContextMenu, ContextMenuEntry } from './ContextMenu';
@@ -110,15 +110,15 @@ async function copyPicture(box: HTMLElement) {
 }
 
 const Icon: React.FC<{ attachment: Attachment }> = ({ attachment }) => {
-  const Glyph =
+  const id =
     attachment.type === 'zip'
-      ? FileArchive
+      ? 'fileArchive'
       : isImage(attachment)
-        ? FileImage
+        ? 'fileImage'
         : attachment.type === 'pdf' || attachment.type === 'doc'
-          ? FileText
-          : File;
-  return <Glyph size={40} strokeWidth={1} />;
+          ? 'document'
+          : 'file';
+  return <AppIcon id={id} size={40} strokeWidth={1} />;
 };
 
 /** Gli allegati sotto il testo, come in Mail: i PDF disegnati, il resto a icona. */
@@ -231,7 +231,7 @@ export const AttachmentArea: React.FC<Props> = ({
                 aria-expanded={!collapsed}
                 title={collapsed ? 'Espandi le anteprime PDF' : 'Comprimi le anteprime PDF'}
               >
-                {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                {collapsed ? <AppIcon id="chevronRight" size={14} /> : <AppIcon id="chevronDown" size={14} />}
                 <span>{att.name}</span>
               </button>
             )}

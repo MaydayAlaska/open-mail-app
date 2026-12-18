@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bold, Image as ImageIcon, Italic, Link as LinkIcon, Underline } from 'lucide-react';
+import { AppIcon } from '../AppIcon';
 import {
   checkSignatureSize,
   readImageAsDataUrl,
@@ -85,11 +85,11 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
       {mode === 'preview' ? (
         <>
           <div className="sig-toolbar">
-            <button type="button" title="Grassetto" onMouseDown={(e) => e.preventDefault()} onClick={() => run('bold')}><Bold size={13} /></button>
-            <button type="button" title="Corsivo" onMouseDown={(e) => e.preventDefault()} onClick={() => run('italic')}><Italic size={13} /></button>
-            <button type="button" title="Sottolineato" onMouseDown={(e) => e.preventDefault()} onClick={() => run('underline')}><Underline size={13} /></button>
-            <button type="button" title="Link" onMouseDown={(e) => e.preventDefault()} onClick={addLink}><LinkIcon size={13} /></button>
-            <button type="button" title="Immagine" onClick={() => fileRef.current?.click()}><ImageIcon size={13} /></button>
+            <button type="button" title="Grassetto" onMouseDown={(e) => e.preventDefault()} onClick={() => run('bold')}><AppIcon id="bold" size={13} /></button>
+            <button type="button" title="Corsivo" onMouseDown={(e) => e.preventDefault()} onClick={() => run('italic')}><AppIcon id="italic" size={13} /></button>
+            <button type="button" title="Sottolineato" onMouseDown={(e) => e.preventDefault()} onClick={() => run('underline')}><AppIcon id="underline" size={13} /></button>
+            <button type="button" title="Link" onMouseDown={(e) => e.preventDefault()} onClick={addLink}><AppIcon id="link" size={13} /></button>
+            <button type="button" title="Immagine" onClick={() => fileRef.current?.click()}><AppIcon id="image" size={13} /></button>
             <input
               ref={fileRef}
               type="file"

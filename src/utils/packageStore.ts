@@ -1,5 +1,3 @@
-import type { MailboxId } from '../types';
-
 /** Archivio locale dei pacchetti caricati. Sta in IndexedDB: i font sono troppo grandi per il profilo. */
 export type PackageKind = 'icons' | 'font';
 
@@ -8,7 +6,7 @@ export interface StoredPackage {
   kind: PackageKind;
   name: string;
   addedAt: number;
-  icons?: Partial<Record<MailboxId, string>>;
+  icons?: Record<string, string>;
   data?: ArrayBuffer;
 }
 
