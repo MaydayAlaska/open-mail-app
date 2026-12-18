@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
+import { withContentScheme } from './utils/contentSchemes';
 import { AppIconsProvider } from './components/AppIcon';
 import { replyAllRecipients } from './utils/replyRecipients';
 import { DEFAULT_SETTINGS } from './data/defaults';
@@ -1509,6 +1510,10 @@ function MailApp({ initial }: { initial: Profile }) {
             pdf={backendAvailable() || demoMode ? pdfPreviews : undefined}
             onExpand={(m) => m.unread && setRead([m], true)}
             locate={locateMessage}
+            contentSchemes={settings.contentSchemes}
+            onContentScheme={(id, scheme) =>
+              setSettings((s) => ({ ...s, contentSchemes: withContentScheme(s.contentSchemes, id, scheme) }))
+            }
             allMessages={messages}
             searchQuery={searchQuery}
             searchTokens={searchTokens}

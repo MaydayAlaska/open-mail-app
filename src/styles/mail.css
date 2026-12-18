@@ -3184,3 +3184,35 @@ body,
   -webkit-mask-position: center;
   mask-position: center;
 }
+
+/* Sfondo del solo contenuto: pulsante nell'angolo e testo semplice con sfondo scelto a mano */
+.content-scheme-wrap { position: relative; }
+.content-scheme-btn {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+/* Il pulsante sta sopra il contenuto: i colori seguono lo sfondo del contenuto, non quello dell'app. */
+.content-scheme-btn.on-dark {
+  background: #3a3a3e;
+  border: 1px solid #5a5a60;
+  color: #f2f2f4;
+}
+.content-scheme-btn.on-light {
+  background: #ececef;
+  border: 1px solid #c4c4ca;
+  color: #2a2a2e;
+}
+.content-scheme-btn:hover { filter: brightness(1.15); }
+.content-scheme-btn.on-light:hover { filter: brightness(0.94); }
+.viewer-body.content-dark { background: #1f1f1f; color: #e8e8ea; }
+.viewer-body.content-light { background: #fff; color: #1d1d1f; }

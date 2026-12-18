@@ -38,6 +38,7 @@ import {
   Mail,
   MailCheck,
   Minus,
+  Moon,
   MoreHorizontal,
   PanelLeft,
   Paperclip,
@@ -54,6 +55,7 @@ import {
   Smile,
   Square,
   SquarePen,
+  Sun,
   Strikethrough,
   Trash2,
   Underline,
@@ -100,6 +102,10 @@ export const APP_ICONS = {
   smartFolder: { lucide: Settings2, where: 'Barra laterale: modifica casella smart' },
   attachment: { lucide: Paperclip, where: 'Graffetta: elenco, intestazione, ricerca, composizione' },
   mailbox: { lucide: FolderClosed, where: 'Intestazione del messaggio: casella' },
+
+  // Aspetto del contenuto del messaggio
+  contentLight: { lucide: Sun, where: 'Messaggio: mostra il contenuto con sfondo chiaro (solo tema scuro)' },
+  contentDark: { lucide: Moon, where: 'Messaggio: mostra il contenuto con sfondo scuro (solo tema scuro)' },
 
   // Frecce e segni comuni
   chevronDown: { lucide: ChevronDown, where: 'Menu a tendina, sezioni chiuse, allegati' },

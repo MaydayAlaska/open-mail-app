@@ -38,6 +38,8 @@ export interface MailSettings {
   mailDrop: boolean;
   boldUnread: boolean;
   darkMessages: boolean;
+  /** Lo sfondo scelto a mano per il contenuto di singoli messaggi (`id` del messaggio → sfondo). */
+  contentSchemes: Record<string, 'light' | 'dark'>;
   smartAddresses: boolean;
   previewLines: 0 | 1 | 2 | 3;
   newestOnTop: boolean;
@@ -111,7 +113,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.23b';
+export const APP_VERSION = '0.0.24b';
 
 export type PrefTab =
   | 'generali'

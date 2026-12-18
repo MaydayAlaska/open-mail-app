@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   mailDrop: true,
   boldUnread: true,
   darkMessages: true,
+  contentSchemes: {},
   smartAddresses: true,
   previewLines: 2,
   newestOnTop: true,

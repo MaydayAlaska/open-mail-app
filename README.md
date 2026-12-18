@@ -135,6 +135,8 @@ I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e col
 | `smartFolder` | Barra laterale: modifica casella smart |
 | `attachment` | Graffetta: elenco, intestazione, ricerca, composizione |
 | `mailbox` | Intestazione del messaggio: casella |
+| `contentLight` | Messaggio: mostra il contenuto con sfondo chiaro (solo tema scuro) |
+| `contentDark` | Messaggio: mostra il contenuto con sfondo scuro (solo tema scuro) |
 | `chevronDown` | Menu a tendina, sezioni chiuse, allegati |
 | `chevronUp` | Cerca nel messaggio: precedente |
 | `chevronRight` | Sottomenu, sezioni, allegati |

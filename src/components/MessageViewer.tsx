@@ -8,6 +8,7 @@ import { ThreadMessage } from './ThreadMessage';
 import { FindBar } from './FindBar';
 import type { MessageServices } from './MessageExtras';
 import type { AttachmentPreviews } from './AttachmentArea';
+import type { ContentScheme } from '../utils/contentSchemes';
 
 interface MessageViewerProps {
   selectedMessage: EmailMessage | null;
@@ -35,6 +36,9 @@ interface MessageViewerProps {
   services?: MessageServices;
   pdf?: AttachmentPreviews<EmailMessage>;
   onExpand: (msg: EmailMessage) => void;
+  /** Lo sfondo scelto a mano per il contenuto dei messaggi (`id` → sfondo). */
+  contentSchemes: Record<string, ContentScheme>;
+  onContentScheme: (id: string, scheme: ContentScheme) => void;
   /** Dove sta il messaggio, per l'intestazione: «Casella - Account». */
   locate: (msg: EmailMessage) => string;
   /** Gruppi della barra strumenti da non mostrare; `null` nasconde tutta la barra. */
@@ -66,6 +70,8 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   services,
   pdf,
   onExpand,
+  contentSchemes,
+  onContentScheme,
   locate,
   hiddenTools,
 }) => {
@@ -323,6 +329,8 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                     : undefined
                 }
                 mailboxLabel={locate(m)}
+                scheme={contentSchemes[m.id]}
+                onSchemeChange={(scheme) => onContentScheme(m.id, scheme)}
                 onLink={onLink}
                 onUnsubscribe={onUnsubscribe}
                 services={m.folder ? services : undefined}

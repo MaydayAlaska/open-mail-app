@@ -5,12 +5,18 @@ import { MessageHeader } from './MessageHeader';
 import { EmailMessage } from '../types';
 import { HtmlBody } from './HtmlBody';
 import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
+import { ContentSchemeButton } from './ContentSchemeButton';
+import { useDarkMessages, useDarkTheme } from '../hooks/useDarkMessages';
+import type { ContentScheme } from '../utils/contentSchemes';
 
 interface Props {
   message: EmailMessage;
   /** Chiuso mostra solo mittente e anteprima; senza `onToggle` è sempre aperto. */
   open: boolean;
   showSubject: boolean;
+  /** Lo sfondo scelto per il contenuto; con `onSchemeChange` lo conserva chi chiama, altrimenti dura finché il messaggio è aperto. */
+  scheme?: ContentScheme;
+  onSchemeChange?: (scheme: ContentScheme) => void;
   /** Dove sta il messaggio: «Casella - Account». */
   mailboxLabel?: string;
   onToggle?: () => void;
@@ -26,6 +32,8 @@ export const ThreadMessage: React.FC<Props> = ({
   message: m,
   open,
   showSubject,
+  scheme: savedScheme,
+  onSchemeChange,
   mailboxLabel,
   onToggle,
   onAttachment,
@@ -35,6 +43,15 @@ export const ThreadMessage: React.FC<Props> = ({
   pdf,
 }) => {
   const [result, setResult] = useState<OpenedMessage | null>(null);
+  // Lo sfondo del solo contenuto: sceglie l'utente per questo messaggio, altrimenti vale l'impostazione generale.
+  const appDark = useDarkMessages();
+  const [localScheme, setLocalScheme] = useState<ContentScheme | undefined>();
+  // Il pulsante c'è solo col tema scuro: senza, una scelta fatta in precedenza non si potrebbe più annullare.
+  const themeDark = useDarkTheme();
+  const chosen = onSchemeChange ? savedScheme : localScheme;
+  const scheme = themeDark ? chosen : undefined;
+  const setScheme = onSchemeChange ?? setLocalScheme;
+  const contentDark = scheme ? scheme === 'dark' : appDark;
   // Dopo la decifratura si mostrano testo e allegati veri.
   const shown = result?.message;
   const attachments = shown ? shown.attachments : m.attachments;
@@ -77,17 +94,24 @@ export const ThreadMessage: React.FC<Props> = ({
         onOpened={setResult}
       />
     )}
-    {open &&
-      (html ? (
-        <HtmlBody
-          key={`${m.id}-${Boolean(shown)}`}
-          html={html}
-          onLink={onLink}
-          offline={Boolean(shown)}
-        />
-      ) : (
-        <div className="viewer-body">{body}</div>
-      ))}
+    {open && (
+      <div className="content-scheme-wrap">
+        {themeDark && (
+          <ContentSchemeButton dark={contentDark} onToggle={() => setScheme(contentDark ? 'light' : 'dark')} />
+        )}
+        {html ? (
+          <HtmlBody
+            key={`${m.id}-${Boolean(shown)}`}
+            html={html}
+            onLink={onLink}
+            offline={Boolean(shown)}
+            scheme={scheme}
+          />
+        ) : (
+          <div className={`viewer-body${scheme ? ` content-${scheme}` : ''}`}>{body}</div>
+        )}
+      </div>
+    )}
     {open && attachments && attachments.length > 0 && (
       <AttachmentArea
         key={m.id}

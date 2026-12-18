@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useDarkMessages } from '../hooks/useDarkMessages';
 
 const REMOTE = /(?:src|background)\s*=\s*["']?\s*https?:|url\(\s*["']?\s*https?:/i;
 
@@ -8,23 +9,6 @@ const policy = (remote: boolean) =>
 
 /** Con lo sfondo scuro il fondo del riquadro resta trasparente: si vede quello dell'app. */
 const DARK = `<style>html,body{background:transparent!important}a:link,a:visited{color:#4aa3ff}</style>`;
-
-/** Il tema chiesto ai messaggi: lo scrivono `useTheme` e le impostazioni sulla radice. */
-const darkWanted = () =>
-  document.documentElement.getAttribute('data-theme') === 'dark' &&
-  document.documentElement.getAttribute('data-dark-messages') !== 'off';
-
-function useDarkMessages() {
-  const [dark, setDark] = useState(darkWanted);
-  useEffect(() => {
-    const read = () => setDark(darkWanted());
-    const watch = new MutationObserver(read);
-    watch.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-dark-messages'] });
-    read();
-    return () => watch.disconnect();
-  }, []);
-  return dark;
-}
 
 type Rgb = [number, number, number];
 
@@ -37,6 +21,8 @@ const flip = ([r, g, b]: number[]): Rgb => {
 };
 /** Luminosità del fondo dell'app, sotto i messaggi. */
 const APP_LIGHT = 0.12;
+/** Il fondo scuro dietro un messaggio mostrato con sfondo scuro a mano. */
+const DARK_BACKDROP = '#1f1f1f';
 
 /**
  * Sfondi scuri per i messaggi, come `apple-invert-lightness` in Mail: i fondi bianchi spariscono,
@@ -119,13 +105,16 @@ export const HtmlBody: React.FC<{
   onLink: (url: string) => void;
   /** Per il testo decifrato: una richiesta di rete potrebbe rivelarne il contenuto. */
   offline?: boolean;
-}> = ({ html, onLink, offline }) => {
+  /** Sfondo scelto per questo messaggio; senza, vale l'impostazione generale. */
+  scheme?: 'light' | 'dark';
+}> = ({ html, onLink, offline, scheme }) => {
   const [remote, setRemote] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const onLinkRef = useRef(onLink);
   onLinkRef.current = onLink;
   const observer = useRef<ResizeObserver>();
-  const dark = useDarkMessages();
+  const appDark = useDarkMessages();
+  const dark = scheme ? scheme === 'dark' : appDark;
   useEffect(() => () => observer.current?.disconnect(), []);
 
   const wire = () => {
@@ -174,6 +163,8 @@ export const HtmlBody: React.FC<{
         className="viewer-html"
         title="Contenuto del messaggio"
         sandbox="allow-same-origin allow-scripts"
+        // Con lo sfondo scelto a mano il fondo non è più quello dell'app.
+        style={scheme ? { background: dark ? DARK_BACKDROP : '#fff' } : undefined}
         srcDoc={page(html, remote, dark)}
         onLoad={wire}
       />

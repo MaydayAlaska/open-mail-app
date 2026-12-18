@@ -1,12 +1,15 @@
-# Novità
-
-Ogni versione ha la sua sezione: l'app mostra quella della versione installata
-(Aiuto › Novità di Mail). Va aggiunta prima di pubblicare una release.
-
-## 0.0.23b
+## 0.0.24b
 
 ### Icone
 - Un pacchetto di icone può sostituire tutte le icone dell'app, non solo quelle delle caselle: barra dei pulsanti, elenco, composizione, impostazioni. Quelle che mancano nel pacchetto restano quelle di Lucide.
+
+### Messaggi
+- L'intestazione del messaggio è come in Mail: mittente, destinatari su una riga, casella e data a destra, e il tasto **Dettagli/Nascondi** per vedere tutti i campi.
+- La data mostra l'ora per i messaggi di oggi e «Ieri alle HH:mm» per quelli di ieri.
+- **Rispondi a tutti** lascia in Cc i destinatari che erano in Cc.
+- Con il tema scuro, un pulsante nell'angolo del messaggio passa il solo contenuto da sfondo scuro a chiaro e viceversa; la scelta resta per quel messaggio.
+
+## 0.0.23b
 
 ### Messaggi
 - Tema scuro: le email con sfondo impostato sul corpo o con immagini texture (come quelle di PayPal) ora si leggono.
