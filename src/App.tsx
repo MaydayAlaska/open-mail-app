@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
+import { replyAllRecipients } from './utils/replyRecipients';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoFile } from './data/demoMail';
@@ -858,13 +859,13 @@ function MailApp({ initial }: { initial: Profile }) {
   });
 
   const handleReply = (msg: EmailMessage, all: boolean) => {
+    const everyone = all ? replyAllRecipients(msg, accounts.map((a) => a.email)) : null;
     replyWithAttachments(settings.replyAttachments, msg, realAccount(msg.accountId), setPrompt, setActionError, openCompose, {
       ...quoteHeaders(msg),
       // A un messaggio cifrato si risponde cifrando.
       pgp: msg.pgp === 'encrypted' ? { sign: true, encrypt: true } : undefined,
-      to: all
-        ? [msg.fromEmail, ...(msg.cc ?? [])].join(', ')
-        : msg.fromEmail,
+      to: everyone ? everyone.to.join(', ') : msg.fromEmail,
+      cc: everyone?.cc.join(', ') || undefined,
       subject: msg.subject.startsWith('Re:')
         ? msg.subject
         : `Re: ${msg.subject}`,
