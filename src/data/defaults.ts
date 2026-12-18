@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   theme: 'system',
   uiStyle: '12.7',
   windowControlsStyle: 'apple',
+  windowControlsSide: 'left',
   iconPack: 'lucide',
   customIcons: {},
   // Chiave nuova: la vecchia `pdfExpanded` è salvata chiusa nei profili esistenti.

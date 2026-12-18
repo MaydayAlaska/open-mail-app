@@ -3218,3 +3218,29 @@ body,
 .viewer-body.content-light { background: #fff; color: #1d1d1f; }
 /* La barra dei contenuti remoti lascia posto al pulsante dello sfondo. */
 .content-scheme-wrap .remote-content-bar { padding-right: 54px; }
+
+/* Pulsanti della finestra a destra: la sidebar tiene solo il suo pulsante, a destra del titolo. */
+[data-controls='right'] .sidebar-titlebar {
+  justify-content: flex-end;
+}
+
+/* Finestre secondarie: la barra del titolo si specchia, con i pulsanti sull'angolo destro. */
+[data-controls='right'] .settings-titlebar {
+  flex-direction: row-reverse;
+}
+
+[data-controls='right'] .compose-toolbar > .traffic-lights,
+[data-controls='right'] .compose-toolbar > .win-controls-std {
+  order: 2;
+}
+
+.onboarding-controls {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+
+[data-controls='right'] .onboarding-controls {
+  left: auto;
+  right: 14px;
+}

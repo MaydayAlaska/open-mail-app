@@ -1,6 +1,14 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { AppIcon } from './AppIcon';
 import { useMaximized } from '../hooks/useMaximized';
+
+export type ControlsSide = 'left' | 'right';
+
+const Side = createContext<ControlsSide>('left');
+
+/** Da che lato stanno i pulsanti della finestra: chi li ospita (o la ricerca) lo legge da qui. */
+export const WindowControlsSideProvider = Side.Provider;
+export const useControlsSide = () => useContext(Side);
 
 interface WindowControlsProps {
   variant: 'apple' | 'standard';

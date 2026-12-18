@@ -1,5 +1,8 @@
 ## 0.0.25b
 
+### Finestra
+- In Impostazioni › Generali si sceglie se i pulsanti della finestra stanno a sinistra (come su Mac) o a destra; con i pulsanti a destra la barra di ricerca passa a sinistra.
+
 ### Messaggi
 - Il pulsante dello sfondo ha colori leggibili sul contenuto chiaro e su quello scuro e non copre più «Carica contenuti remoti».
 

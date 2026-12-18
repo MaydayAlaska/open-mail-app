@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
-import { WindowControls } from './WindowControls';
+import { useControlsSide, WindowControls } from './WindowControls';
 import { listDateTime, listLabel } from '../utils/dates';
 import { formatBytes } from '../utils/attachments';
 import { addressKey } from '../utils/rules';
@@ -82,6 +82,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   React.useEffect(() => {
     if (syncing) setSpinning(true);
   }, [syncing]);
+  const side = useControlsSide();
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => setLimit(PAGE), [title]);
 
@@ -90,9 +91,11 @@ export const MessageList: React.FC<MessageListProps> = ({
       <div className="pane-topbar" data-tauri-drag-region>
         {!sidebarOpen && (
           <div className="toolbar-group" style={{ marginRight: 8 }}>
-            <div style={{ marginRight: 6 }}>
-              <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />
-            </div>
+            {side === 'left' && (
+              <div style={{ marginRight: 6 }}>
+                <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />
+              </div>
+            )}
             <button
               className="glass-circle-btn"
               onClick={onExpandSidebar}

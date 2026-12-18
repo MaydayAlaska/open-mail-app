@@ -97,6 +97,8 @@ export interface MailSettings {
   theme: 'system' | 'dark' | 'light';
   uiStyle: '12.7' | '27.2';
   windowControlsStyle: 'apple' | 'standard';
+  /** Da che lato stanno i pulsanti della finestra; la ricerca passa dall'altro. */
+  windowControlsSide: 'left' | 'right';
   menuBar: 'hover' | 'system';
   iconPack: IconPack;
   customIcons: Record<string, string>;
