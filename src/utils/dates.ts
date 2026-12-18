@@ -44,6 +44,19 @@ export function fullDate(iso: string): string {
   return `${day} alle ${time(d)}`;
 }
 
+/**
+ * The date of a message header: the time today, "Ieri alle 08:00" yesterday, else the full date
+ * ("10 dicembre 2026 alle 21:42") when there is room (`wide`) or the short one ("10 dic").
+ */
+export function headerDate(iso: string, wide: boolean, now: Date = new Date()): string {
+  const d = parse(iso);
+  if (!d) return '';
+  const days = daysBetween(d, now);
+  if (days === 0) return time(d);
+  if (days === 1) return `Ieri alle ${time(d)}`;
+  return wide ? fullDate(iso) : listLabel(iso, now);
+}
+
 /** Whether a message of `iso` was written on the same calendar day as `now`. */
 export function isToday(iso: string, now: Date = new Date()): boolean {
   const d = parse(iso);

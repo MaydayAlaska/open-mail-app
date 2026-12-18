@@ -456,6 +456,14 @@ function MailApp({ initial }: { initial: Profile }) {
   }, [selectedMessage, settings.threaded, messages, keys]);
 
   const allFolders = Object.values(folders).flat();
+  /** «Casella - Account», come nell'intestazione di Mail.app. */
+  const locateMessage = (m: EmailMessage) => {
+    const box =
+      folders[m.accountId ?? '']?.find((f) => f.mailbox === m.mailbox)?.name ??
+      MAILBOXES.find((b) => b.id === m.mailbox)?.label;
+    const acc = accounts.find((a) => a.id === m.accountId);
+    return [box, acc && (acc.description || acc.name)].filter(Boolean).join(' - ');
+  };
   const activeFolder = allFolders.find((f) => f.mailbox === activeMailbox);
   const activeSmart = settings.smartMailboxes.find((b) => `smart:${b.id}` === activeMailbox);
   const activeMailboxItem = MAILBOXES.find((b) => b.id === activeMailbox) ?? {
@@ -1490,6 +1498,7 @@ function MailApp({ initial }: { initial: Profile }) {
             services={backendAvailable() ? messageServices : undefined}
             pdf={backendAvailable() || demoMode ? pdfPreviews : undefined}
             onExpand={(m) => m.unread && setRead([m], true)}
+            locate={locateMessage}
             allMessages={messages}
             searchQuery={searchQuery}
             searchTokens={searchTokens}

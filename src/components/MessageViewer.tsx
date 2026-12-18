@@ -46,6 +46,8 @@ interface MessageViewerProps {
   services?: MessageServices;
   pdf?: AttachmentPreviews<EmailMessage>;
   onExpand: (msg: EmailMessage) => void;
+  /** Dove sta il messaggio, per l'intestazione: «Casella - Account». */
+  locate: (msg: EmailMessage) => string;
   /** Gruppi della barra strumenti da non mostrare; `null` nasconde tutta la barra. */
   hiddenTools: string[] | null;
   onSetFlagColor: (hex: string | null) => void;
@@ -75,6 +77,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   services,
   pdf,
   onExpand,
+  locate,
   hiddenTools,
 }) => {
   const tool = (id: string) => hiddenTools !== null && !hiddenTools.includes(id);
@@ -330,6 +333,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                     ? (index, save) => onAttachment(m, index, save)
                     : undefined
                 }
+                mailboxLabel={locate(m)}
                 onLink={onLink}
                 onUnsubscribe={onUnsubscribe}
                 services={m.folder ? services : undefined}

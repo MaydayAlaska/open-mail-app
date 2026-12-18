@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { FolderClosed, Paperclip } from 'lucide-react';
 import { EmailMessage } from '../types';
-import { fullDate, isToday, listLabel } from '../utils/dates';
+import { headerDate } from '../utils/dates';
 import { headerFields } from '../utils/headerFields';
 
 /** Sotto questa larghezza Mail.app usa la data breve e nasconde la casella. */
@@ -62,8 +62,7 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
       <div className="avatar-circle mh-avatar">{m.fromName.slice(0, 1).toUpperCase()}</div>
       <div className="mh-text">
         <div className="mh-from">
-          {m.fromName}{' '}
-          <span className="mh-address">&lt;{m.fromEmail}&gt;</span>
+          {m.fromName || m.fromEmail}
         </div>
         {showSubject && <div className="mh-subject">{m.subject}</div>}
         <div ref={line} className={expanded ? 'mh-fields' : 'mh-fields mh-collapsed'}>
@@ -82,7 +81,7 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
             </span>
           )}
           <span className="mh-date">
-            {m.scheduledLabel ?? (isToday(m.date) || width < WIDE ? listLabel(m.date) : fullDate(m.date))}
+            {m.scheduledLabel ?? headerDate(m.date, width >= WIDE)}
           </span>
         </div>
         {hasAttachments && <Paperclip size={12} className="mh-clip" />}

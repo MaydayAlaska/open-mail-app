@@ -3,7 +3,6 @@ import { InviteCard, MessageServices, ProtectedBar } from './MessageExtras';
 import type { OpenedMessage } from '../utils/mailBackend';
 import { MessageHeader } from './MessageHeader';
 import { EmailMessage } from '../types';
-import { MAILBOXES } from '../data/mailboxes';
 import { HtmlBody } from './HtmlBody';
 import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
 
@@ -12,6 +11,8 @@ interface Props {
   /** Chiuso mostra solo mittente e anteprima; senza `onToggle` è sempre aperto. */
   open: boolean;
   showSubject: boolean;
+  /** Dove sta il messaggio: «Casella - Account». */
+  mailboxLabel?: string;
   onToggle?: () => void;
   onAttachment?: (index: number, save: boolean) => void;
   onLink: (url: string) => void;
@@ -25,6 +26,7 @@ export const ThreadMessage: React.FC<Props> = ({
   message: m,
   open,
   showSubject,
+  mailboxLabel,
   onToggle,
   onAttachment,
   onLink,
@@ -32,7 +34,6 @@ export const ThreadMessage: React.FC<Props> = ({
   services,
   pdf,
 }) => {
-  const mailboxLabel = MAILBOXES.find((b) => b.id === m.mailbox)?.label;
   const [result, setResult] = useState<OpenedMessage | null>(null);
   // Dopo la decifratura si mostrano testo e allegati veri.
   const shown = result?.message;
