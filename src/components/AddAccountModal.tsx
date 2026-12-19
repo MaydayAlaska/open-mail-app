@@ -88,6 +88,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
 }) => {
   const [step, setStep] = useState<1 | 2>(1);
   const [provider, setProvider] = useState<MailAccount['provider']>('google');
+  const [description, setDescription] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -174,7 +175,8 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
       name: name.trim() || email.trim().split('@')[0],
       email: email.trim(),
       description:
-        provider === 'other' ? email.trim().split('@')[1] || 'Mail' : selectedProvider.label,
+        description.trim() ||
+        (provider === 'other' ? email.trim().split('@')[1] || 'Mail' : selectedProvider.label),
       accountType: type,
       ...(pop ? { removeAfter } : {}),
       ...(oauth ? { auth: 'oauth2' as const } : {}),
@@ -306,6 +308,15 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
               )}
             </div>
             <div className="assistant-form">
+              <div className="settings-row">
+                <span className="settings-label">Descrizione:</span>
+                <input
+                  className="mac-input"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={provider === 'other' ? 'Es. Lavoro' : selectedProvider.label}
+                />
+              </div>
               <div className="settings-row">
                 <span className="settings-label">Nome:</span>
                 <input
