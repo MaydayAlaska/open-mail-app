@@ -1,7 +1,7 @@
 # Graph Report - open-mail-app  (2026-12-19)
 
 ## Corpus Check
-- 203 files · ~152,505 words
+- 203 files · ~152,671 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .desktop 3, .xml 3, (none) 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dc94dc5d`
+- Built from commit: `ece30715`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -138,25 +138,25 @@
   README.md → src/components/ContextMenu.tsx
 
 ## Import Cycles
+- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/AppearanceAndComposeTabs.tsx -> src/components/SettingsModal.tsx`
+- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/McpTab.tsx -> src/components/SettingsModal.tsx`
+- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/UpdatesTab.tsx -> src/components/SettingsModal.tsx`
+- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/GeneralTab.tsx -> src/components/SettingsModal.tsx`
+- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/SignaturesTab.tsx -> src/components/SettingsModal.tsx`
 - 2-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/lib.rs`
 - 2-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
 - 2-file cycle: `src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs`
-- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/AppearanceAndComposeTabs.tsx -> src/components/SettingsModal.tsx`
-- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/McpTab.tsx -> src/components/SettingsModal.tsx`
-- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/SignaturesTab.tsx -> src/components/SettingsModal.tsx`
-- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/GeneralTab.tsx -> src/components/SettingsModal.tsx`
-- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/UpdatesTab.tsx -> src/components/SettingsModal.tsx`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/utf7.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
-- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/lib.rs`
+- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
 - 4-file cycle: `src-tauri/src/html.rs -> src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/mail.rs -> src-tauri/src/html.rs`
 - 4-file cycle: `src-tauri/src/html.rs -> src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/html.rs`
 - 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/utf7.rs -> src-tauri/src/lib.rs`
-- 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
 - 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/lib.rs`
+- 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
 - 4-file cycle: `src-tauri/src/invite.rs -> src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/mail.rs -> src-tauri/src/invite.rs`
 
 ## Communities (102 total, 11 thin omitted)
@@ -526,7 +526,7 @@ Cohesion: 0.67
 Nodes (3): 0.0.8b, Novità, Sicurezza
 
 ## Knowledge Gaps
-- **9 isolated node(s):** `TAG`, `mail-linux`, `Windows`, `RFC-5322`, `Never` (+4 more)
+- **9 isolated node(s):** `TAG`, `mail-linux`, `Windows`, `RFC-5322`, `Create` (+4 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 544 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -534,16 +534,16 @@ Nodes (3): 0.0.8b, Novità, Sicurezza
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `package.json`, `Open Mail App`, `ComposeModal.tsx`, `AccountAssistant`, `ComposeModal`, `useExtendedCommands.ts`, `SettingsModal.tsx`, `MailAccount`, `EmailMessage`, `@tauri-apps/api`, `App.tsx`, `MenuBar.tsx`, `vibrancy.ts`, `useDesktop.ts`, `ThreadMessage.tsx`, `useUpdater.ts`, `FontSetting.tsx`, `providers.ts`, `rules.ts`, `useMailSync.ts`, `AppIcon`, `useOutbox.ts`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **What connects `TAG`, `mail-linux`, `Windows` to the rest of the system?**
   _9 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.054078014184397165 - nodes in this community are weakly interconnected._
-- **Why does `MailApp()` connect `MailApp` to `package.json`, `useExtendedCommands`, `mailBackend.ts`, `AccountAssistant`, `ComposeModal`, `react`, `useExtendedCommands.ts`, `SettingsModal.tsx`, `MailAccount`, `EmailMessage`, `@tauri-apps/api`, `App.tsx`, `MenuBar.tsx`, `storage.ts`, `vibrancy.ts`, `useDesktop.ts`, `ThreadMessage.tsx`, `useUpdater.ts`, `FontSetting.tsx`, `rules.ts`, `useMailSync.ts`, `organize`, `AppIcon`, `useOutbox.ts`, `threadKeys`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `Store` connect `Store` to `sync.rs`, `oauth.rs`, `Delta`, `desktop.rs`, `pop3.rs`, `lib.rs`, `MailState`, `sync_folder`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `parse_message` be split into smaller, more focused modules?**
   _Cohesion score 0.13852813852813853 - nodes in this community are weakly interconnected._
+- **Why does `MailApp()` connect `MailApp` to `package.json`, `useExtendedCommands`, `mailBackend.ts`, `AccountAssistant`, `ComposeModal`, `react`, `useExtendedCommands.ts`, `SettingsModal.tsx`, `MailAccount`, `EmailMessage`, `@tauri-apps/api`, `App.tsx`, `MenuBar.tsx`, `storage.ts`, `vibrancy.ts`, `useDesktop.ts`, `ThreadMessage.tsx`, `useUpdater.ts`, `FontSetting.tsx`, `rules.ts`, `useMailSync.ts`, `organize`, `AppIcon`, `useOutbox.ts`, `threadKeys`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `csp` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
-- **Should `with` be split into smaller, more focused modules?**
-  _Cohesion score 0.125 - nodes in this community are weakly interconnected._

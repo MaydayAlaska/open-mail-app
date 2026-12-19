@@ -8,6 +8,8 @@ export interface AppPasswordGuide {
   urlLabel: string;
   fallbackNote?: string;
   oauthNote?: string;
+  /** Se `false`, il riquadro collassabile parte chiuso (es. quando la 2FA è opzionale). */
+  defaultOpen?: boolean;
 }
 
 export interface AdminConsentGuide {
@@ -188,6 +190,21 @@ export const PROVIDERS: ProviderConfig[] = [
     defaultOutgoing: 'smtps.aruba.it',
     defaultOutgoingPort: 465,
     hint: 'Con la verifica in due passaggi serve la password dedicata ai programmi di posta. Sulle caselle con dominio proprio il servizio IMAP deve essere attivo.',
+    appPasswordGuide: {
+      summary: 'Hai la verifica in due passaggi? Come si crea la password dedicata',
+      message:
+        'Inserisci la password della casella. Se hai attivato la verifica in due passaggi, usa invece una password dedicata ai programmi di posta.',
+      steps: [
+        'Accedi alla Webmail Aruba con indirizzo, password e codice OTP.',
+        'Vai in Impostazioni › Account e sicurezza › Password e apri la scheda Password programmi di posta e altre app.',
+        'Premi Genera password, autorizza con l’app OTP, copia la password (mostrata una sola volta) e incollala qui.',
+      ],
+      url: 'https://webmail.aruba.it',
+      urlLabel: 'Apri la Webmail Aruba',
+      fallbackNote:
+        'Per le caselle PEC Aruba gestisci la password dedicata da Gestione Account PEC (account.aruba.it/pec) in Sicurezza › Password programmi di posta. Le password dedicate possono avere una scadenza periodica (di norma 6 mesi). Sulle caselle con dominio proprio verifica che il servizio IMAP sia attivo.',
+      defaultOpen: false,
+    },
   },
   {
     id: 'other',

@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
-    "mtime": 1797675893.9145648,
-    "seen": 1797676112.1665354,
-    "ast_hash": "beef3e34cea714fa56aa846fb9fad183",
+    "mtime": 1797677423.8226087,
+    "seen": 1797677436.5561864,
+    "ast_hash": "53f073ce6c465bb110bf9cd7662c39b5",
     "semantic_hash": ""
   },
   "src/components/ComposeModal.tsx": {
@@ -2592,9 +2592,9 @@
     "semantic_hash": ""
   },
   "src/data/providers.ts": {
-    "mtime": 1797676399.087805,
-    "seen": 1797676409.3115096,
-    "ast_hash": "ad0baf422ba003379e3dd50af5ff22e7",
+    "mtime": 1797677420.5945377,
+    "seen": 1797677436.5562947,
+    "ast_hash": "a08efc14bab0082c798ccf94829ed635",
     "semantic_hash": ""
   },
   "src/hooks/useBodyImage.ts": {

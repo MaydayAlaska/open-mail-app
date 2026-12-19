@@ -288,7 +288,13 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                   {!oauth && guide.oauthNote && canOauth && type === 'IMAP' && (
                     <div style={{ marginTop: 6 }}>{guide.oauthNote}</div>
                   )}
-                  {!oauth && <AppPasswordGuide guide={guide} onOpenUrl={handleOpenUrl} />}
+                  {!oauth && (
+                    <AppPasswordGuide
+                      guide={guide}
+                      onOpenUrl={handleOpenUrl}
+                      defaultOpen={guide.defaultOpen ?? true}
+                    />
+                  )}
                 </>
               ) : (
                 selectedProvider.hint && <div style={{ marginTop: 6 }}>{selectedProvider.hint}</div>
