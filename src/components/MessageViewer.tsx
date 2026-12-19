@@ -3,6 +3,7 @@ import { AppIcon } from './AppIcon';
 import { EmailMessage, MailboxId, MailFolder } from '../types';
 import { MAILBOXES } from '../data/mailboxes';
 import { SearchBar, SearchToken } from './SearchBar';
+import { useControlsSide, WindowControls } from './WindowControls';
 import { FLAG_COLORS } from './ContextMenu';
 import { ThreadMessage } from './ThreadMessage';
 import { FindBar } from './FindBar';
@@ -11,6 +12,8 @@ import type { AttachmentPreviews } from './AttachmentArea';
 import type { ContentScheme } from '../utils/contentSchemes';
 
 interface MessageViewerProps {
+  windowControlsStyle: 'apple' | 'standard';
+  onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   selectedMessage: EmailMessage | null;
   allMessages: EmailMessage[];
   searchQuery: string;
@@ -47,6 +50,8 @@ interface MessageViewerProps {
 }
 
 export const MessageViewer: React.FC<MessageViewerProps> = ({
+  windowControlsStyle,
+  onWindowControl,
   selectedMessage,
   allMessages,
   searchQuery,
@@ -120,9 +125,25 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
       .filter((f) => !f.kind && f.selectable)
       .map((f) => ({ id: f.mailbox, label: f.path })),
   ].filter((t) => t.id !== selectedMessage?.mailbox);
+  const side = useControlsSide();
+  const searchBar = tool('search') ? (
+    <SearchBar
+      query={searchQuery}
+      onQueryChange={onQueryChange}
+      tokens={searchTokens}
+      onTokensChange={onTokensChange}
+      allMessages={allMessages}
+      onSelectMessage={onSelectSearchResult}
+      searchScope={searchScope}
+      onScopeChange={onScopeChange}
+      currentMailboxLabel={currentMailboxLabel}
+    />
+  ) : null;
+  const controls = <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />;
   return (
     <main className="viewer-pane">
       <div className="pane-topbar viewer-topbar" data-tauri-drag-region>
+        {side === 'right' ? searchBar : null}
         <div className="toolbar-spacer" />
 
         <div className="toolbar-group" ref={toolbarRef}>
@@ -285,19 +306,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
 
         <div className="toolbar-spacer" />
 
-        {tool('search') && (
-          <SearchBar
-            query={searchQuery}
-            onQueryChange={onQueryChange}
-            tokens={searchTokens}
-            onTokensChange={onTokensChange}
-            allMessages={allMessages}
-            onSelectMessage={onSelectSearchResult}
-            searchScope={searchScope}
-            onScopeChange={onScopeChange}
-            currentMailboxLabel={currentMailboxLabel}
-          />
-        )}
+        {side === 'left' ? searchBar : controls}
       </div>
 
       {selectedMessage ? (

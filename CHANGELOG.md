@@ -1,10 +1,22 @@
-## 0.0.25b
+## 0.0.27b
 
 ### Account
 - Aggiunta guida collassabile per le password per app (con link diretto alla pagina di sicurezza e mostra/nascondi password) per **Google**, **iCloud**, **Yahoo!** e **AOL**, sul modello di MailCraft.
+- Aggiunta guida opzionale (chiusa di default) per la verifica in due passaggi su **Aruba** (Webmail e PEC).
 - Per **Google**, pulsante rapido per alternare tra password per app e accesso OAuth2.
 - Per **Microsoft Exchange / Outlook**, accesso OAuth2 predefinito con schermata di attesa nel browser, consenso amministratore Microsoft 365 (link diretto e copia messaggio per l'amministratore) e pulsanti **Apri di nuovo la pagina** e **Annulla**.
 - In **Impostazioni › Account › Modifica**, aggiunto il link rapido alla guida per i provider che usano password per app.
+
+## 0.0.26b
+
+### Finestra
+- In Impostazioni › Generali si sceglie se i pulsanti della finestra stanno a sinistra (come su Mac) o a destra; con i pulsanti a destra la barra di ricerca passa a sinistra.
+
+### Correzioni
+- Windows: la barra dei menu a comparsa esce anche portando il puntatore sul bordo superiore, dove c'è la fascia di ridimensionamento.
+- Account Google: con la verifica in due passaggi l'errore di autenticazione spiega di usare una password per app o OAuth2.
+
+## 0.0.25b
 
 ### Messaggi
 - Il pulsante dello sfondo ha colori leggibili sul contenuto chiaro e su quello scuro e non copre più «Carica contenuti remoti».

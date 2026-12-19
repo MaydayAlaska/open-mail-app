@@ -3,7 +3,7 @@ import { AppIcon } from './AppIcon';
 import { MAILBOXES } from '../data/mailboxes';
 import { EmailMessage, MailboxId, MailboxItem, MailFolder } from '../types';
 import { MailAccount } from './AddAccountModal';
-import { WindowControls } from './WindowControls';
+import { useControlsSide, WindowControls } from './WindowControls';
 import { ActivityState } from '../hooks/useActivity';
 import { IconPack, SidebarIcon } from './SidebarIcon';
 
@@ -60,6 +60,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onAddFavorite,
   onMailboxContextMenu,
 }) => {
+  const side = useControlsSide();
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [inboxExpanded, setInboxExpanded] = useState(false);
 
@@ -269,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="sidebar">
       <div className="sidebar-titlebar" data-tauri-drag-region>
-        <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />
+        {side === 'left' && <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />}
         <button
           className="glass-circle-btn"
           onClick={onCollapseSidebar}

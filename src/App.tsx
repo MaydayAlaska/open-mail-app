@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { MAILBOXES } from './data/mailboxes';
 import { withContentScheme } from './utils/contentSchemes';
 import { AppIconsProvider } from './components/AppIcon';
+import { WindowControlsSideProvider } from './components/WindowControls';
 import { replyAllRecipients } from './utils/replyRecipients';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
@@ -1257,6 +1258,11 @@ function MailApp({ initial }: { initial: Profile }) {
     },
   });
 
+  // Il CSS specchia le barre dei titoli delle finestre secondarie.
+  useEffect(() => {
+    document.documentElement.dataset.controls = settings.windowControlsSide ?? 'left';
+  }, [settings.windowControlsSide]);
+
   const menuMode = onboardingCompleted ? settings.menuBar : 'hover';
   const hoverMenu = useHoverMenu(onboardingCompleted && menuMode === 'hover');
   useNativeMenu(menuMode, menus, commands, checked);
@@ -1303,6 +1309,7 @@ function MailApp({ initial }: { initial: Profile }) {
   if (!onboardingCompleted) {
     return (
       <AppIconsProvider value={packIcons}>
+    <WindowControlsSideProvider value={settings.windowControlsSide ?? 'left'}>
       <div className="mail-shell" data-theme={theme}>
         <Onboarding
           theme={settings.theme}
@@ -1314,12 +1321,14 @@ function MailApp({ initial }: { initial: Profile }) {
           onStartDemo={startDemo}
         />
       </div>
-      </AppIconsProvider>
+      </WindowControlsSideProvider>
+    </AppIconsProvider>
     );
   }
 
   return (
     <AppIconsProvider value={packIcons}>
+    <WindowControlsSideProvider value={settings.windowControlsSide ?? 'left'}>
     <div
       className={`mail-shell ${
         hoverMenu.view ? `menu-${hoverMenu.view.kind} ${hoverMenu.view.shown ? 'menu-in' : ''}` : ''
@@ -1493,6 +1502,8 @@ function MailApp({ initial }: { initial: Profile }) {
           />
 
           <MessageViewer
+            windowControlsStyle={settings.windowControlsStyle}
+            onWindowControl={handleWindowControl}
             hiddenTools={settings.toolbarVisible ? settings.toolbarHidden : null}
             selectedMessage={selectedMessage}
             thread={thread.map((m) => withPriority(m, settings.priorities))}
@@ -1738,6 +1749,7 @@ function MailApp({ initial }: { initial: Profile }) {
         />
       )}
     </div>
+    </WindowControlsSideProvider>
     </AppIconsProvider>
   );
 }

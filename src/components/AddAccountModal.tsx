@@ -204,7 +204,12 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
         }
       } catch (err) {
         if (oauth) void forgetPassword(account.id).catch(() => {});
-        setError(err instanceof Error ? err.message : String(err));
+        const message = err instanceof Error ? err.message : String(err);
+        setError(
+          provider === 'google' && !oauth && /auth|credential|password|login/i.test(message)
+            ? `${message}\nGoogle non accetta la password dell’account né la conferma sul telefono: crea una password per app (myaccount.google.com/apppasswords) o scegli «OAuth2 (nel browser)» in Accesso.`
+            : message,
+        );
         setBusy(false);
         return;
       }

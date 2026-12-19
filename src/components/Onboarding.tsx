@@ -41,7 +41,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
 
   return (
     <div className="onboarding" data-tauri-drag-region>
-      <div style={{ position: 'absolute', top: 14, left: 14 }}>
+      <div className="onboarding-controls">
         <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />
       </div>
       <div className="onboarding-card">

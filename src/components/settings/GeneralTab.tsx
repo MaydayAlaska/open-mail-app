@@ -107,6 +107,17 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         />
       </div>
       <div className="settings-row">
+        <span className="settings-label">Posizione pulsanti finestra:</span>
+        <MacSelect
+          value={settings.windowControlsSide}
+          onChange={(v) => update('windowControlsSide', v as 'left' | 'right')}
+          options={[
+            { value: 'left', label: 'A sinistra (come su Mac)' },
+            { value: 'right', label: 'A destra' },
+          ]}
+        />
+      </div>
+      <div className="settings-row">
         <span className="settings-label">Barra dei menu:</span>
         <MacSelect
           value={settings.menuBar}

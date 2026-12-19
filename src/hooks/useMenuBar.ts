@@ -13,6 +13,12 @@ const inTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in 
 
 const IS_LINUX = typeof navigator !== 'undefined' && /Linux/.test(navigator.userAgent);
 
+/**
+ * Quanto è alta la zona sensibile in cima. Su Windows la finestra senza cornice tiene sul bordo
+ * superiore una fascia invisibile per il ridimensionamento: il puntatore lì non arriva alla pagina.
+ */
+const EDGE = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent) ? 12 : 4;
+
 /** Su Linux riserva (o toglie, con `bar` = 0) la striscia invisibile sopra la finestra. */
 async function setStrip(bar: number, open: boolean) {
   if (!IS_LINUX || !inTauri()) return false;
@@ -152,12 +158,17 @@ export function useHoverMenu(enabled: boolean) {
     };
     const onMove = (e: MouseEvent) => {
       if (!state.current.open) {
-        if (e.clientY <= (state.current.strip ? BAR : 0) + 4 && !e.buttons) show();
+        if (e.clientY <= (state.current.strip ? BAR : 0) + EDGE && !e.buttons) show();
       } else if (!state.current.menu && e.clientY > state.current.top + BAR + 40) later(250);
       else window.clearTimeout(timer.current);
     };
-    const onLeave = () => {
-      if (state.current.open && !state.current.menu) later(800);
+    const onLeave = (e: MouseEvent) => {
+      // Uscendo dall'alto, nella fascia di ridimensionamento, la barra va mostrata.
+      if (!state.current.open) {
+        if (e.clientY <= EDGE && !e.buttons && !state.current.strip) show();
+        return;
+      }
+      if (!state.current.menu) later(800);
     };
     const onDown = (e: MouseEvent) => {
       const target = e.target instanceof Element ? e.target : null;
