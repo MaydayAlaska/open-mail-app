@@ -291,6 +291,9 @@ export const oauthLogin = (a: MailAccount, clientId: string, clientSecret: strin
     email: a.email,
   });
 
+export const reopenOauth = () => call<void>('oauth_reopen', {});
+export const cancelOauth = () => call<void>('oauth_cancel', {});
+
 export interface OpenedMessage {
   /** Il contenuto decifrato; `null` se il messaggio era solo firmato. */
   message: EmailMessage | null;

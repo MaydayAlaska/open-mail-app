@@ -52,9 +52,15 @@ icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
 - Spingere il tag **pubblica** la release: il workflow lo fa da sé a compilazione riuscita.
 - Non creare tag e non pubblicare release senza che venga chiesto.
 
+## Graphify
+
+- Usa sempre **graphify** (`graphify-out/GRAPH_REPORT.md` e `graphify query`) per orientarti nel codice, verificare dipendenze e analizzare l'impatto delle modifiche prima di esplorare o leggere molti file.
+- Dopo modifiche al codice, aggiorna il grafo con `graphify update .` (nessun costo API/token LLM).
+
 ## Prima di dire che è finito
 
 ```bash
 npx tsc --noEmit
 cd src-tauri && cargo test
+graphify update .
 ```

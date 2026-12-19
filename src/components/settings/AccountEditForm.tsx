@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MailAccount } from '../AddAccountModal';
-import { backendAvailable, storePassword, testConnection } from '../../utils/mailBackend';
+import { backendAvailable, openLink, storePassword, testConnection } from '../../utils/mailBackend';
+import { PROVIDERS } from '../../data/providers';
 
 interface AccountEditFormProps {
   account: MailAccount;
@@ -11,6 +12,7 @@ interface AccountEditFormProps {
 /** Indirizzo e tipo non si cambiano: la posta salvata sul computer appartiene a quella casella. */
 export const AccountEditForm: React.FC<AccountEditFormProps> = ({ account, onSave, onCancel }) => {
   const oauth = account.auth === 'oauth2';
+  const guide = PROVIDERS.find((p) => p.id === account.provider)?.appPasswordGuide;
   const defaultIncomingPort = account.accountType === 'POP' ? 995 : 993;
   const initial = {
     description: account.description,
@@ -103,6 +105,25 @@ export const AccountEditForm: React.FC<AccountEditFormProps> = ({ account, onSav
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+          {guide && (
+            <div className="settings-row">
+              <span />
+              <a
+                href={guide.url}
+                style={{ fontSize: 12, color: 'var(--accent, #0a84ff)', textDecoration: 'none' }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (backendAvailable()) {
+                    openLink(guide.url).catch((err) => setError(String(err)));
+                  } else {
+                    window.open(guide.url, '_blank', 'noreferrer');
+                  }
+                }}
+              >
+                {guide.urlLabel}
+              </a>
+            </div>
+          )}
           {field('incomingServer', 'Server in entrata')}
           {field('incomingPort', `Porta ${account.accountType} (TLS)`, { inputMode: 'numeric' })}
           {field('outgoingServer', 'Server in uscita')}

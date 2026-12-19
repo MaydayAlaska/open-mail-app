@@ -1,5 +1,11 @@
 ## 0.0.25b
 
+### Account
+- Aggiunta guida collassabile per le password per app (con link diretto alla pagina di sicurezza e mostra/nascondi password) per **Google**, **iCloud**, **Yahoo!** e **AOL**, sul modello di MailCraft.
+- Per **Google**, pulsante rapido per alternare tra password per app e accesso OAuth2.
+- Per **Microsoft Exchange / Outlook**, accesso OAuth2 predefinito con schermata di attesa nel browser, consenso amministratore Microsoft 365 (link diretto e copia messaggio per l'amministratore) e pulsanti **Apri di nuovo la pagina** e **Annulla**.
+- In **Impostazioni › Account › Modifica**, aggiunto il link rapido alla guida per i provider che usano password per app.
+
 ### Messaggi
 - Il pulsante dello sfondo ha colori leggibili sul contenuto chiaro e su quello scuro e non copre più «Carica contenuti remoti».
 

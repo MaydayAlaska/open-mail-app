@@ -1,7 +1,19 @@
 import React, { useState } from 'react';
 import { WindowControls } from './WindowControls';
 import { MacSelect } from './MacSelect';
-import { backendAvailable, forgetPassword, oauthLogin, storePassword, testConnection } from '../utils/mailBackend';
+import {
+  backendAvailable,
+  cancelOauth,
+  forgetPassword,
+  oauthLogin,
+  openLink,
+  reopenOauth,
+  storePassword,
+  testConnection,
+} from '../utils/mailBackend';
+import { PROVIDERS } from '../data/providers';
+import { AppPasswordGuide } from './AppPasswordGuide';
+import { OAuthWaitingView } from './OAuthWaitingView';
 
 export type RemoveAfter = 'never' | 'now' | 'day' | 'week' | 'month' | 'inbox';
 
@@ -46,89 +58,6 @@ interface AddAccountModalProps {
   onAdd: (account: MailAccount) => void;
 }
 
-const PROVIDERS: {
-  id: MailAccount['provider'];
-  label: string;
-  badge: string;
-  color: string;
-  defaultIncoming: string;
-  defaultOutgoing: string;
-  defaultOutgoingPort: number;
-  /** Avvertenza mostrata nel passo di configurazione. */
-  hint?: string;
-}[] = [
-  {
-    id: 'icloud',
-    label: 'iCloud',
-    badge: '☁',
-    color: '#0a84ff',
-    defaultIncoming: 'imap.mail.me.com',
-    defaultOutgoing: 'smtp.mail.me.com',
-    defaultOutgoingPort: 587,
-    hint: 'iCloud richiede una password specifica per app (da appleid.apple.com).',
-  },
-  {
-    id: 'exchange',
-    label: 'Microsoft Exchange',
-    badge: 'E',
-    color: '#0078d4',
-    defaultIncoming: 'outlook.office365.com',
-    defaultOutgoing: 'smtp.office365.com',
-    defaultOutgoingPort: 587,
-    hint: 'Microsoft 365 spesso disattiva l’accesso con password: in quel caso scegli OAuth2, che richiede un ID client creato da te.',
-  },
-  {
-    id: 'google',
-    label: 'Google',
-    badge: 'G',
-    color: '#ea4335',
-    defaultIncoming: 'imap.gmail.com',
-    defaultOutgoing: 'smtp.gmail.com',
-    defaultOutgoingPort: 465,
-    hint: 'Google richiede una password per app (con la verifica in due passaggi attiva); la password normale non funziona.',
-  },
-  {
-    id: 'yahoo',
-    label: 'Yahoo!',
-    badge: 'Y!',
-    color: '#720e9e',
-    defaultIncoming: 'imap.mail.yahoo.com',
-    defaultOutgoing: 'smtp.mail.yahoo.com',
-    defaultOutgoingPort: 465,
-    hint: 'Yahoo richiede una password per app, generata dalle impostazioni di sicurezza dell’account.',
-  },
-  {
-    id: 'aol',
-    label: 'Aol',
-    badge: 'A',
-    color: '#3949ab',
-    defaultIncoming: 'imap.aol.com',
-    defaultOutgoing: 'smtp.aol.com',
-    defaultOutgoingPort: 465,
-    hint: 'AOL richiede una password per app, generata dalle impostazioni di sicurezza dell’account.',
-  },
-  {
-    id: 'aruba',
-    label: 'Aruba',
-    badge: 'Ar',
-    color: '#f36f21',
-    // Caselle su dominio proprio; per @aruba.it e @technet.it vedi ARUBA_FREE_SERVERS.
-    defaultIncoming: 'imaps.aruba.it',
-    defaultOutgoing: 'smtps.aruba.it',
-    defaultOutgoingPort: 465,
-    hint: 'Con la verifica in due passaggi serve la password dedicata ai programmi di posta. Sulle caselle con dominio proprio il servizio IMAP deve essere attivo.',
-  },
-  {
-    id: 'other',
-    label: 'Altro account Mail…',
-    badge: '@',
-    color: '#8e8e93',
-    defaultIncoming: 'imap.esempio.com',
-    defaultOutgoing: 'smtp.esempio.com',
-    defaultOutgoingPort: 587,
-  },
-];
-
 /** iCloud non offre POP. */
 const POP_SERVERS: Partial<Record<MailAccount['provider'], string>> = {
   exchange: 'outlook.office365.com',
@@ -169,12 +98,36 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   const [type, setType] = useState<MailAccount['accountType']>('IMAP');
   const [removeAfter, setRemoveAfter] = useState<RemoveAfter>('never');
   const [auth, setAuth] = useState<'password' | 'oauth2'>('password');
+  const [showPassword, setShowPassword] = useState(false);
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const selectedProvider = PROVIDERS.find((p) => p.id === provider)!;
+  const guide = selectedProvider.appPasswordGuide;
+
+  const handleOpenUrl = (url: string) => {
+    if (backendAvailable()) {
+      openLink(url).catch((err) => setError(String(err)));
+    } else {
+      window.open(url, '_blank', 'noreferrer');
+    }
+  };
+
+  const handleReopenOauth = () => {
+    if (backendAvailable()) {
+      reopenOauth().catch((err) => setError(String(err)));
+    }
+  };
+
+  const handleCancelOauth = () => {
+    if (backendAvailable()) {
+      cancelOauth().catch(() => {});
+    }
+    setBusy(false);
+    setError('');
+  };
 
   const canOauth = provider === 'google' || provider === 'exchange';
   const oauth = canOauth && type === 'IMAP' && auth === 'oauth2';
@@ -193,7 +146,8 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
 
   const handleContinue = () => {
     setType('IMAP');
-    setAuth('password');
+    setAuth(selectedProvider.defaultAuth ?? 'password');
+    setShowPassword(false);
     setRemoveAfter('never');
     setIncomingServer(selectedProvider.defaultIncoming);
     setOutgoingServer(selectedProvider.defaultOutgoing);
@@ -295,6 +249,15 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
               </div>
             </div>
           </div>
+        ) : busy && oauth && selectedProvider.oauthGuide ? (
+          <OAuthWaitingView
+            guide={selectedProvider.oauthGuide}
+            email={email.trim()}
+            clientId={clientId.trim()}
+            onReopen={handleReopenOauth}
+            onCancel={handleCancelOauth}
+            onOpenUrl={handleOpenUrl}
+          />
         ) : (
           <form className="assistant-body" onSubmit={handleCreate}>
             <div className="assistant-heading">
@@ -304,7 +267,32 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
               {backendAvailable()
                 ? 'Il collegamento viene verificato prima di aggiungere l’account. La password è salvata nel portachiavi di sistema.'
                 : 'Anteprima nel browser: l’account viene aggiunto ma non può collegarsi al server. Usa l’app desktop.'}
-              {selectedProvider.hint && <div style={{ marginTop: 6 }}>{selectedProvider.hint}</div>}
+              {guide ? (
+                <>
+                  <div style={{ marginTop: 6, color: 'var(--text-primary)' }}>
+                    {oauth ? guide.oauthNote : guide.message}
+                  </div>
+                  {canOauth && type === 'IMAP' && (
+                    <div style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="mac-btn"
+                        onClick={() => setAuth(oauth ? 'password' : 'oauth2')}
+                      >
+                        {oauth
+                          ? 'Usa invece una password per le app'
+                          : `Usa invece l’accesso con ${selectedProvider.label}`}
+                      </button>
+                    </div>
+                  )}
+                  {!oauth && guide.oauthNote && canOauth && type === 'IMAP' && (
+                    <div style={{ marginTop: 6 }}>{guide.oauthNote}</div>
+                  )}
+                  {!oauth && <AppPasswordGuide guide={guide} onOpenUrl={handleOpenUrl} />}
+                </>
+              ) : (
+                selectedProvider.hint && <div style={{ marginTop: 6 }}>{selectedProvider.hint}</div>
+              )}
             </div>
             <div className="assistant-form">
               <div className="settings-row">
@@ -328,7 +316,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                   placeholder="nome@esempio.com"
                 />
               </div>
-              {canOauth && type === 'IMAP' && (
+              {canOauth && type === 'IMAP' && !guide && (
                 <div className="settings-row">
                   <span className="settings-label">Accesso:</span>
                   <MacSelect
@@ -365,16 +353,40 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                   </div>
                 </>
               ) : (
-                              <div className="settings-row">
+                <div className="settings-row">
                   <span className="settings-label">Password:</span>
-                  <input
-                    className="mac-input"
-                    type="password"
-                    required={backendAvailable()}
-                    autoComplete="off"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                  <div style={{ display: 'flex', flex: 1, gap: 4, alignItems: 'center' }}>
+                    <input
+                      className="mac-input"
+                      style={{ flex: 1 }}
+                      type={showPassword ? 'text' : 'password'}
+                      required={backendAvailable()}
+                      autoComplete="off"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="mac-btn"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Nascondi password' : 'Mostra password'}
+                      title={showPassword ? 'Nascondi password' : 'Mostra password'}
+                      style={{ padding: '4px 8px', display: 'flex', alignItems: 'center' }}
+                    >
+                      {showPassword ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.77 21.77 0 0 1 5.06-6.94" />
+                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.85 21.85 0 0 1-2.16 3.19" />
+                          <line x1="1" y1="1" x2="23" y2="23" />
+                        </svg>
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
                 </div>
               )}
               {POP_SERVERS[provider] && (

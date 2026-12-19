@@ -29,6 +29,16 @@ pub async fn oauth_login(
     oauth::login(&account_id, &provider, client_id.trim(), client_secret.trim(), &email).await
 }
 
+#[tauri::command]
+pub fn oauth_reopen() -> Result<(), String> {
+    oauth::reopen()
+}
+
+#[tauri::command]
+pub fn oauth_cancel() {
+    oauth::cancel();
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Opened {

@@ -60,6 +60,41 @@ struct Tokens {
 /// Token, scadenza e provider di ogni account.
 static CACHE: Mutex<Option<HashMap<String, (String, Instant, String)>>> = Mutex::new(None);
 
+struct ActiveSession {
+    url: String,
+    cancel: Option<tokio::sync::oneshot::Sender<()>>,
+}
+
+/// Sessione OAuth2 attualmente in attesa nel browser.
+static ACTIVE: Mutex<Option<ActiveSession>> = Mutex::new(None);
+
+/// Riapre nel browser la pagina di accesso della sessione OAuth2 attiva.
+pub fn reopen() -> Result<(), String> {
+    let url = ACTIVE
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .as_ref()
+        .map(|s| s.url.clone())
+        .ok_or_else(|| "Nessun accesso OAuth2 in corso.".to_string())?;
+    crate::external::open(&url).map_err(|e| format!("Impossibile aprire il browser: {e}"))
+}
+
+/// Annulla subito la sessione OAuth2 attiva e libera la porta locale.
+pub fn cancel() {
+    if let Some(mut session) = ACTIVE.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        if let Some(tx) = session.cancel.take() {
+            let _ = tx.send(());
+        }
+    }
+}
+
+fn clear_active(expected_url: &str) {
+    let mut active = ACTIVE.lock().unwrap_or_else(|p| p.into_inner());
+    if active.as_ref().map(|s| s.url.as_str()) == Some(expected_url) {
+        *active = None;
+    }
+}
+
 fn allowed(provider_name: &str, hosts: &[&str]) -> Result<(), String> {
     let known = provider(provider_name)?.hosts;
     match hosts.iter().find(|h| !known.contains(&mail::host_key(h).as_str())) {
@@ -193,10 +228,32 @@ pub async fn login(
         ],
     )
     .map_err(|e| e.to_string())?;
-    crate::external::open(url.as_str()).map_err(|e| format!("Impossibile aprire il browser: {e}"))?;
-    let code = tokio::time::timeout(Duration::from_secs(300), wait_for_code(listener, &state))
-        .await
-        .map_err(|_| "Tempo scaduto in attesa dell’autorizzazione.".to_string())??;
+    let url_str = url.to_string();
+    let (cancel_tx, cancel_rx) = tokio::sync::oneshot::channel();
+    {
+        let mut active = ACTIVE.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(mut prev) = active.take() {
+            if let Some(tx) = prev.cancel.take() {
+                let _ = tx.send(());
+            }
+        }
+        *active = Some(ActiveSession {
+            url: url_str.clone(),
+            cancel: Some(cancel_tx),
+        });
+    }
+    if let Err(e) = crate::external::open(&url_str) {
+        clear_active(&url_str);
+        return Err(format!("Impossibile aprire il browser: {e}"));
+    }
+    let code = tokio::select! {
+        res = tokio::time::timeout(Duration::from_secs(300), wait_for_code(listener, &state)) => {
+            res.map_err(|_| "Tempo scaduto in attesa dell’autorizzazione.".to_string())?
+        }
+        _ = cancel_rx => Err("Accesso annullato.".into()),
+    };
+    clear_active(&url_str);
+    let code = code?;
 
     let mut form = vec![
         ("client_id", client_id),
@@ -269,5 +326,17 @@ mod tests {
         assert_eq!(callback("GET /?code=4%2Fabc&state=s HTTP/1.1", "s"), Some(Ok("4/abc".into())));
         assert_eq!(callback("GET /?code=x&state=altro HTTP/1.1", "s"), None);
         assert!(callback("GET /?error=access_denied&state=s HTTP/1.1", "s").unwrap().is_err());
+    }
+
+    #[test]
+    fn cancel_active_session() {
+        let (tx, mut rx) = tokio::sync::oneshot::channel();
+        *ACTIVE.lock().unwrap_or_else(|p| p.into_inner()) = Some(ActiveSession {
+            url: "https://example.test/auth".into(),
+            cancel: Some(tx),
+        });
+        cancel();
+        assert!(rx.try_recv().is_ok());
+        assert!(ACTIVE.lock().unwrap_or_else(|p| p.into_inner()).is_none());
     }
 }

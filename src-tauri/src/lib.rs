@@ -786,6 +786,8 @@ pub fn run() {
             extras::sanitize_html,
             extras::sanitize_signature,
             extras::oauth_login,
+            extras::oauth_reopen,
+            extras::oauth_cancel,
             extras::pgp_open,
             extras::invite_reply,
             extras::contacts_fetch,
