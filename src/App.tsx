@@ -796,6 +796,27 @@ function MailApp({ initial }: { initial: Profile }) {
     moveMessages(members(msg), target, label);
   };
 
+  /** Elimina la riga: nel Cestino chiede conferma e rimuove definitivamente (come Mail.app). */
+  const deleteRow = (msg: EmailMessage) => {
+    if (msg.mailbox !== 'trash') {
+      moveRow(msg, 'trash', 'Elimino messaggi');
+      return;
+    }
+    const doomed = members(msg);
+    setPrompt({
+      title:
+        doomed.length === 1
+          ? 'Confermi di voler eliminare questo messaggio?'
+          : `Confermi di volere eliminare ${doomed.length} messaggi?`,
+      message: 'L’azione è irreversibile.',
+      confirmLabel: 'Elimina',
+      onConfirm: () => {
+        runActivity('Elimino messaggi…', 2);
+        deleteForever(doomed);
+      },
+    });
+  };
+
   const runFolderOp = (acc: MailAccount, action: FolderAction) => {
     folderOp(acc, action).catch((err) => setActionError(errorText(err)));
   };
@@ -1015,6 +1036,7 @@ function MailApp({ initial }: { initial: Profile }) {
         onToggleMuted: toggleMuted,
         onSetFlag: setFlagColor,
         onMove: moveRow,
+        onDelete: deleteRow,
         onCopy: copyMessage,
         onApplyRules: () => void organize([msg], false),
         onEditDraft: editDraft,
@@ -1240,6 +1262,7 @@ function MailApp({ initial }: { initial: Profile }) {
       importInto,
       exportBox,
       moveRow,
+      deleteRow,
       copyMessage,
       remind,
       toggleUnread,
@@ -1542,6 +1565,7 @@ function MailApp({ initial }: { initial: Profile }) {
             onForward={() => selectedMessage && handleForward(selectedMessage)}
             folders={folders[selectedMessage?.accountId ?? ''] ?? []}
             onMoveTo={(target) => selectedMessage && moveRow(selectedMessage, target)}
+            onDelete={() => selectedMessage && deleteRow(selectedMessage)}
             onToggleFlag={() => selectedMessage && toggleFlag(selectedMessage)}
             onSetFlagColor={(hex) => selectedMessage && setFlagColor(selectedMessage, hex)}
           />

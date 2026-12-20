@@ -67,6 +67,7 @@ interface MenuActions {
   importInto: (account: MailAccount, mailbox: MailboxId) => void;
   exportBox: (messages: EmailMessage[], name: string) => unknown;
   moveRow: (msg: EmailMessage, target: MailboxId) => void;
+  deleteRow: (msg: EmailMessage) => void;
   copyMessage: (msg: EmailMessage, target: MailboxId) => void;
   remind: (msg: EmailMessage, at: number | null) => void;
   toggleUnread: (msg: EmailMessage) => void;
@@ -191,7 +192,7 @@ export function useMenuCommands({
     paste: pasteText(false),
     pasteQuote: composing && pasteText(true),
     selectAll: exec('selectAll'),
-    delete: msg && (() => actions.moveRow(msg, 'trash')),
+    delete: msg && (() => actions.deleteRow(msg)),
     unlink: composing && exec('unlink'),
     search: !composing &&
       (() => document.querySelector<HTMLInputElement>('.search-box input')?.focus()),

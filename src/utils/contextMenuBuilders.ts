@@ -16,6 +16,7 @@ interface MessageMenuHandlers {
   onToggleMuted: (msg: EmailMessage) => void;
   onSetFlag: (msg: EmailMessage, hex: string | null) => void;
   onMove: (msg: EmailMessage, target: MailboxId, activityLabel: string) => void;
+  onDelete: (msg: EmailMessage) => void;
   onCopy: (msg: EmailMessage, target: MailboxId) => void;
   onApplyRules: () => void;
   onEditDraft: (msg: EmailMessage) => void;
@@ -94,7 +95,7 @@ export function buildMessageContextMenu(
     {
       label: 'Elimina',
       danger: true,
-      onClick: () => h.onMove(msg, 'trash', 'Elimino messaggi'),
+      onClick: () => h.onDelete(msg),
     },
     {
       label: h.isBlocked ? 'Sblocca mittente' : 'Blocca mittente',

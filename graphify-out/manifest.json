@@ -84,15 +84,15 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1797677948.8616633,
-    "seen": 1797678097.8827782,
-    "ast_hash": "9e6610e2e26788093fb09a20f6c71fab",
+    "mtime": 1797791233.0905182,
+    "seen": 1797791245.783975,
+    "ast_hash": "067407502a128b02429779d79e90225b",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
-    "mtime": 1797677967.4646106,
-    "seen": 1797678097.882783,
-    "ast_hash": "165c8d55250d7350391721596b5eb6e5",
+    "mtime": 1797790779.0450094,
+    "seen": 1797791245.7839808,
+    "ast_hash": "db035c4ccdcc5837b79d6b36a80f0478",
     "semantic_hash": ""
   },
   "src/components/ComposeModal.tsx": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "src/components/MessageViewer.tsx": {
-    "mtime": 1797677948.8637393,
-    "seen": 1797678097.882831,
-    "ast_hash": "b78975571f61b32ec198f237b978f84d",
+    "mtime": 1797791226.1953402,
+    "seen": 1797791245.7840295,
+    "ast_hash": "89f09d7394847bdc222ffbae8a13a04f",
     "semantic_hash": ""
   },
   "src/components/SearchBar.tsx": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "src/utils/contextMenuBuilders.ts": {
-    "mtime": 1797535394.912134,
-    "seen": 1797676112.166763,
-    "ast_hash": "603d9366d926ce3e784a3c56192e487e",
+    "mtime": 1797791226.2033403,
+    "seen": 1797791245.7842276,
+    "ast_hash": "2a203d43fc46a08b5c046afd29eb8b3f",
     "semantic_hash": ""
   },
   "src/utils/markdown.ts": {
@@ -2106,9 +2106,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useMenuCommands.ts": {
-    "mtime": 1797535394.9112508,
-    "seen": 1797676112.1667202,
-    "ast_hash": "f40c88e8a25823eaa2a2dca3bc9480a4",
+    "mtime": 1797791226.2123406,
+    "seen": 1797791245.7841806,
+    "ast_hash": "6ee9df95b03452534a96f57a8e3e3166",
     "semantic_hash": ""
   },
   "src/utils/favorites.ts": {

@@ -7,6 +7,9 @@
 - Per **Microsoft Exchange / Outlook**, accesso OAuth2 predefinito con schermata di attesa nel browser, consenso amministratore Microsoft 365 (link diretto e copia messaggio per l'amministratore) e pulsanti **Apri di nuovo la pagina** e **Annulla**.
 - In **Impostazioni › Account › Modifica**, aggiunto il link rapido alla guida per i provider che usano password per app.
 
+### Correzioni
+- Eliminare un messaggio già nel **Cestino** (da barra degli strumenti, menu contestuale o menu Modifica) ora lo elimina definitivamente anche dal server, chiedendo conferma come in Mail («Confermi di voler eliminare questo messaggio?» / «L’azione è irreversibile.»).
+
 ## 0.0.26b
 
 ### Finestra

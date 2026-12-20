@@ -27,6 +27,7 @@ interface MessageViewerProps {
   onReply: (all: boolean) => void;
   onForward: () => void;
   onMoveTo: (target: MailboxId) => void;
+  onDelete: () => void;
   /** Le cartelle dell’account del messaggio selezionato. */
   folders: MailFolder[];
   onToggleFlag: () => void;
@@ -65,6 +66,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   onReply,
   onForward,
   onMoveTo,
+  onDelete,
   folders,
   onToggleFlag,
   onSetFlagColor,
@@ -189,7 +191,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
               <button
                 className="pill-btn"
                 disabled={!selectedMessage}
-                onClick={() => onMoveTo('trash')}
+                onClick={onDelete}
                 title="Elimina"
               >
                 <AppIcon id="trash" size={15} />
