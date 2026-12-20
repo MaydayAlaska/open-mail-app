@@ -322,6 +322,70 @@ jobs:
           ref: ${{ format('refs/tags/{0}', env.TAG) }}
           persist-credentials: false
 
+      - name: Update release description
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          rel_id = os.environ["RELEASE_ID"]
+          raw = subprocess.check_output(
+              ["gh", "api", "--paginate", f"repos/{repo}/releases/{rel_id}/assets"],
+              text=True,
+          )
+          assets = [a for a in json.loads(raw) if not a["name"].endswith(".sig") and a["name"] != "SHA256SUMS"]
+
+          def pick(os_name, arch, exts):
+              links = []
+              for ext, label in exts:
+                  for a in assets:
+                      n = a["name"]
+                      nl = n.lower()
+                      if os_name == "macos":
+                          ok = (ext == ".dmg" and nl.endswith(".dmg")) or (ext == ".app.tar.gz" and nl.endswith(".app.tar.gz"))
+                          arch_ok = ("aarch64" in nl or "arm64" in nl) if arch == "arm64" else ("x64" in nl or "x86_64" in nl)
+                      elif os_name == "windows":
+                          ok = nl.endswith("-setup.exe")
+                          arch_ok = ("arm64" in nl) if arch == "arm64" else ("x64" in nl or "x86_64" in nl)
+                      else:
+                          ok = nl.endswith(ext) and not nl.endswith(".app.tar.gz")
+                          arch_ok = ("aarch64" in nl or "arm64" in nl) if arch == "arm64" else ("amd64" in nl or "x86_64" in nl)
+                      if ok and arch_ok:
+                          links.append(f"[{label}]({a['browser_download_url']})")
+                          break
+              return " · ".join(links) if links else "—"
+
+          mac_exts = [(".dmg", ".dmg"), (".app.tar.gz", ".app.tar.gz")]
+          win_exts = [("-setup.exe", "Installer (.exe)")]
+          lin_exts = [
+              (".appimage", ".AppImage"),
+              (".deb", ".deb"),
+              (".rpm", ".rpm"),
+              (".flatpak", ".flatpak"),
+              (".tar.gz", ".tar.gz"),
+          ]
+
+          body = "\n".join([
+              "### Download",
+              "",
+              "| Sistema | x86_64 | ARM64 |",
+              "| --- | --- | --- |",
+              f"| **macOS** | {pick('macos', 'x64', mac_exts)} | {pick('macos', 'arm64', mac_exts)} |",
+              f"| **Windows** | {pick('windows', 'x64', win_exts)} | {pick('windows', 'arm64', win_exts)} |",
+              f"| **Linux** | {pick('linux', 'x64', lin_exts)} | {pick('linux', 'arm64', lin_exts)} |",
+              "",
+              "_I file `.sig` e `SHA256SUMS` negli asset in basso servono all'updater per verificare firma e integrità dei pacchetti._",
+          ])
+
+          subprocess.check_call(
+              ["gh", "api", "--method", "PATCH", f"repos/{repo}/releases/{rel_id}", "-f", f"body={body}", "--silent"]
+          )
+          PY
+
       - name: Publish the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
