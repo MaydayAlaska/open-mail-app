@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797842634.83042,
-    "seen": 1797843977.4695604,
-    "ast_hash": "d5d507a138ced8363dc2c1b1ddc82b28",
+    "mtime": 1797857647.1233642,
+    "seen": 1797857665.2872357,
+    "ast_hash": "86653bfc3887b707a4a9b5130c6b5e50",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1797842634.83042,
-    "seen": 1797843977.469569,
-    "ast_hash": "f353a92442f2dd5fcc549e9b10145db5",
+    "mtime": 1797857647.1333642,
+    "seen": 1797857665.2872415,
+    "ast_hash": "7de0d08c596331a653295e5cd85755a7",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1797842634.83042,
-    "seen": 1797843977.4696293,
-    "ast_hash": "6844c26233a9d1d37b4510ff0bf2f38a",
+    "mtime": 1797857647.128364,
+    "seen": 1797857665.2872877,
+    "ast_hash": "b65ddd92ca219920dcdf5069390dbada",
     "semantic_hash": ""
   },
   "src/App.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1797842634.8311114,
-    "seen": 1797843977.4696727,
-    "ast_hash": "383d3fcc05e86ae20db0bda7bbfe7340",
+    "mtime": 1797857647.1493642,
+    "seen": 1797857665.2873304,
+    "ast_hash": "83e681d182697702d903b7fd0575e911",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "src/types.ts": {
-    "mtime": 1797357758.8423207,
-    "seen": 1797843977.4697475,
-    "ast_hash": "d7fe912714e6e47647803b193e2b5414",
+    "mtime": 1797857584.4842227,
+    "seen": 1797857603.3094592,
+    "ast_hash": "57493e36c35842c638457e5c11654063",
     "semantic_hash": ""
   },
   "src/utils/contextMenuBuilders.ts": {
@@ -1698,9 +1698,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/mail.rs": {
-    "mtime": 1797357758.8373206,
-    "seen": 1797843977.4695985,
-    "ast_hash": "cc6ce2c8b1032e1b8a0dd023bb8ddcae",
+    "mtime": 1797857575.8092036,
+    "seen": 1797857603.3093193,
+    "ast_hash": "124a7f65258dc0ab494a45a78c16c0b7",
     "semantic_hash": ""
   },
   "src/components/Onboarding.tsx": {
@@ -1764,9 +1764,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/sync.rs": {
-    "mtime": 1797357758.8383207,
-    "seen": 1797843977.4696224,
-    "ast_hash": "6e658d8904bb687867a31c3ec6ddb6a1",
+    "mtime": 1797857575.8122036,
+    "seen": 1797857603.309334,
+    "ast_hash": "c190e8da2ce46f4410e3f3ad1ebd9ae2",
     "semantic_hash": ""
   },
   "src-tauri/src/utf7.rs": {
@@ -1962,9 +1962,9 @@
     "semantic_hash": ""
   },
   "src/data/menus.ts": {
-    "mtime": 1797357758.8413205,
-    "seen": 1797843977.469707,
-    "ast_hash": "37b0c4729340ee57630dbe9ce27187ea",
+    "mtime": 1797857584.4912226,
+    "seen": 1797857603.3094187,
+    "ast_hash": "c25a922f8578b41d3616e99186892baf",
     "semantic_hash": ""
   },
   "src/hooks/useMenuBar.ts": {
@@ -2196,9 +2196,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797842634.8254333,
-    "seen": 1797843977.4697993,
-    "ast_hash": "2a04004094bfdba73a4adbf780f46ae5",
+    "mtime": 1797857647.154364,
+    "seen": 1797857665.2874591,
+    "ast_hash": "30f9629e6d1615c2c766ec01cfc3770b",
     "semantic_hash": ""
   },
   "src-tauri/capabilities/message.json": {
@@ -2220,9 +2220,9 @@
     "semantic_hash": ""
   },
   "src/components/ExtendedDialogs.tsx": {
-    "mtime": 1797357758.8387852,
-    "seen": 1797843977.4696488,
-    "ast_hash": "bbcd9c6a32619cb615acd038eebd41e7",
+    "mtime": 1797857584.4942226,
+    "seen": 1797857603.30936,
+    "ast_hash": "15a2b2d01c1ab5d02a44be6e2725a737",
     "semantic_hash": ""
   },
   "src/components/FavoritesBar.tsx": {
@@ -2310,9 +2310,9 @@
     "semantic_hash": ""
   },
   "src/utils/categories.ts": {
-    "mtime": 1797357758.8423207,
-    "seen": 1797843977.469752,
-    "ast_hash": "493468040921d9bca07e9758619b6a24",
+    "mtime": 1797857584.4882226,
+    "seen": 1797857603.3094637,
+    "ast_hash": "d66ff45dcb2dcda0f76d74964b620dc1",
     "semantic_hash": ""
   },
   "src/utils/find.ts": {

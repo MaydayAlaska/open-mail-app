@@ -2,14 +2,17 @@
 import type { EmailMessage } from '../types';
 import { addressKey, reminderKey } from './rules';
 
-export type Category = 'primary' | 'transactions' | 'updates' | 'promotions';
+export type Category = 'primary' | 'social' | 'transactions' | 'updates' | 'promotions';
 
 export const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'primary', label: 'Principale' },
+  { id: 'social', label: 'Social' },
   { id: 'transactions', label: 'Transazioni' },
   { id: 'updates', label: 'Aggiornamenti' },
   { id: 'promotions', label: 'Promozioni' },
 ];
+
+const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.id));
 
 const TRANSACTION =
   /\b(fattur\w*|ricevut\w*|ordine|pagamento|spedizione|spedit\w*|bonifico|estratto conto|scontrino|receipt|invoice|order|payment|shipped)\b/i;
@@ -20,6 +23,7 @@ const URGENT = /\b(urgent\w*|scadenza|scade|entro (oggi|domani)|azione richiesta
 export function categoryOf(m: EmailMessage, overrides: Record<string, Category>): Category {
   const chosen = overrides[addressKey(m.fromEmail)];
   if (chosen) return chosen;
+  if (m.category && VALID_CATEGORIES.has(m.category)) return m.category as Category;
   if (TRANSACTION.test(m.subject)) return 'transactions';
   if (m.unsubscribe && PROMOTION.test(m.subject)) return 'promotions';
   if (m.unsubscribe || AUTOMATIC.test(m.fromEmail)) return 'updates';

@@ -73,6 +73,8 @@ export interface EmailMessage {
   isVip?: boolean;
   /** Indirizzo da aprire per annullare l'iscrizione (List-Unsubscribe). */
   unsubscribe?: string | null;
+  /** Categoria assegnata dal server (es. Gmail: primary, social, promotions, updates). */
+  category?: string | null;
   /** "signed" o "encrypted" (OpenPGP). */
   pgp?: string | null;
   invite?: {

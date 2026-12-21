@@ -16,8 +16,10 @@ const CATEGORY_HELP = [
   {
     title: 'Come si assegnano le categorie',
     blocks: [
-      { kind: 'text' as const, text: 'Tutto avviene su questo computer, guardando oggetto, mittente e intestazioni.' },
+      { kind: 'text' as const, text: 'Per gli account Gmail in Entrata vengono usate le categorie assegnate da Gmail (Principale, Social, Aggiornamenti, Promozioni).' },
+      { kind: 'text' as const, text: 'Per gli altri account tutto avviene su questo computer, guardando oggetto, mittente e intestazioni.' },
       { kind: 'item' as const, text: 'Transazioni: ordini, fatture, ricevute, spedizioni e pagamenti.' },
+      { kind: 'item' as const, text: 'Social: notifiche dai social network (da Gmail).' },
       { kind: 'item' as const, text: 'Promozioni: messaggi di liste che parlano di sconti e offerte.' },
       { kind: 'item' as const, text: 'Aggiornamenti: liste e mittenti automatici.' },
       { kind: 'item' as const, text: 'Principale: tutto il resto.' },

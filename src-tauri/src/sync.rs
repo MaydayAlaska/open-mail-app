@@ -215,16 +215,47 @@ fn flags_of(f: &Fetch) -> (bool, bool, bool) {
     (unread, flagged, deleted)
 }
 
+/// Categorie di Gmail (`X-GM-EXT-1`) per i messaggi della cartella attualmente aperta.
+const GMAIL_CATEGORIES: [(&str, &str); 4] = [
+    ("updates", "updates"),
+    ("social", "social"),
+    ("promotions", "promotions"),
+    ("primary", "primary"),
+];
+
+async fn has_gmail_ext(session: &mut ImapSession) -> bool {
+    capabilities(session).await.is_ok_and(|c| c.has_str("X-GM-EXT-1"))
+}
+
+async fn gmail_categories(session: &mut ImapSession) -> HashMap<u32, String> {
+    let mut map = HashMap::new();
+    for (query, label) in GMAIL_CATEGORIES {
+        let cmd = format!("X-GM-RAW \"category:{query}\"");
+        if let Ok(uids) = limit("Categorie Gmail", async {
+            session.uid_search(&cmd).await.map_err(failed("Categorie Gmail"))
+        })
+        .await
+        {
+            for uid in uids {
+                map.insert(uid, label.to_string());
+            }
+        }
+    }
+    map
+}
+
 async fn sync_folder(
     session: &mut ImapSession,
     store: &Store,
     account_id: &str,
     folder: &Folder,
+    has_gmail: bool,
     sink: &(dyn Fn(Delta) + Send + Sync),
 ) -> Result<(), String> {
     let what = format!("Apertura di “{}”", folder.path);
     let selected = limit(&what, async { session.examine(&folder.name).await.map_err(failed(&what)) }).await?;
     let validity = selected.uid_validity.unwrap_or(0);
+    let fetch_gmail_cats = has_gmail && folder.kind.as_deref() == Some("inbox");
 
     let mut delta = Delta::new(account_id);
     if store.uidvalidity(account_id, &folder.name)? != Some(validity) {
@@ -237,6 +268,11 @@ async fn sync_folder(
     let next = selected.uid_next.unwrap_or(0);
     let mut known = store.in_folder(account_id, &folder.name)?;
     let mut new = Vec::new();
+    let categories = if fetch_gmail_cats && selected.exists > 0 {
+        gmail_categories(session).await
+    } else {
+        HashMap::new()
+    };
     if selected.exists > 0 {
         for f in fetch_uids(session, "1:*", "(UID FLAGS)").await? {
             let Some(uid) = f.uid else { continue };
@@ -246,10 +282,16 @@ async fn sync_folder(
             }
             match known.remove(&uid) {
                 Some(mut m) => {
-                    if m.unread != unread || m.flagged != flagged || m.mailbox != folder.mailbox {
+                    let cat = if fetch_gmail_cats {
+                        categories.get(&uid).cloned()
+                    } else {
+                        m.category.clone()
+                    };
+                    if m.unread != unread || m.flagged != flagged || m.mailbox != folder.mailbox || m.category != cat {
                         m.unread = unread;
                         m.flagged = flagged;
                         m.mailbox = folder.mailbox.clone();
+                        m.category = cat;
                         store.upsert(&m)?;
                         delta.upserted.push(m);
                     }
@@ -309,6 +351,9 @@ async fn sync_folder(
                 }
                 m.id = format!("{account_id}:{validity}:{uid}:{}", folder.name);
                 m.folder = folder.name.clone();
+                if fetch_gmail_cats {
+                    m.category = categories.get(&uid).cloned();
+                }
                 store.upsert(&m)?;
                 if folder.mailbox == "inbox" && previous_next.is_some_and(|n| uid >= n) {
                     delta.arrived.push(m.id.clone());
@@ -335,10 +380,11 @@ async fn sync_all(
 ) -> Result<(), String> {
     let mut folders = refresh_folders(session, store, account_id, sink).await?;
     folders.sort_by_key(|f| f.kind.as_deref() != Some("inbox"));
+    let has_gmail = has_gmail_ext(session).await;
     // Una cartella che non si apre non deve fermare le altre.
     let mut first_error = None;
     for f in folders.iter().filter(|f| f.synced()) {
-        if let Err(e) = sync_folder(session, store, account_id, f, sink).await {
+        if let Err(e) = sync_folder(session, store, account_id, f, has_gmail, sink).await {
             first_error.get_or_insert(e);
         }
     }
@@ -530,7 +576,8 @@ async fn refresh_destination(
         refresh_folders(session, store, account_id, &sink).await?;
     }
     if dest.synced() {
-        sync_folder(session, store, account_id, dest, &sink).await?;
+        let has_gmail = dest.kind.as_deref() == Some("inbox") && has_gmail_ext(session).await;
+        sync_folder(session, store, account_id, dest, has_gmail, &sink).await?;
     }
     Ok(collected.into_inner().unwrap_or_else(|p| p.into_inner()))
 }
@@ -695,6 +742,7 @@ pub async fn rebuild(
     // Si entra prima di cancellare: senza rete la copia resta com'è.
     let mut session = creds.login().await?;
     let folders = list_folders(&mut session, creds.account_id).await?;
+    let has_gmail = mailbox == "inbox" && has_gmail_ext(&mut session).await;
     for folder in folders.iter().filter(|f| f.mailbox == mailbox && f.synced()) {
         let old = store.clear_folder(creds.account_id, &folder.name)?;
         let seen = std::sync::Mutex::new(HashSet::new());
@@ -703,7 +751,7 @@ pub async fn rebuild(
             seen.extend(delta.upserted.iter().map(|m| m.id.clone()));
             sink(delta);
         };
-        sync_folder(&mut session, store, creds.account_id, folder, &collect).await?;
+        sync_folder(&mut session, store, creds.account_id, folder, has_gmail, &collect).await?;
         let seen = seen.into_inner().unwrap_or_else(|p| p.into_inner());
         let removed: Vec<String> = old.into_iter().filter(|id| !seen.contains(id)).collect();
         sink(Delta { removed, ..Delta::new(creds.account_id) });

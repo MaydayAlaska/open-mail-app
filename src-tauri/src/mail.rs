@@ -92,6 +92,9 @@ pub struct RemoteMessage {
     /// "high" o "low", se il mittente l'ha indicata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priority: Option<String>,
+    /// Categoria assegnata dal server (es. Gmail: "primary", "social", "promotions", "updates").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -592,6 +595,7 @@ pub fn parse_message(
 
     Some(RemoteMessage {
         priority,
+        category: None,
         size: raw.len(),
         unsubscribe,
         invite,

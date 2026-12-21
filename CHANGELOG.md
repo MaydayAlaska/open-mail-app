@@ -1,3 +1,10 @@
+## 0.0.30b
+
+### Messaggi
+- Per gli account **Gmail**, le categorie in **Entrata** ora seguono quelle assegnate da Gmail via IMAP (`X-GM-EXT-1`): **Principale**, **Social**, **Aggiornamenti** e **Promozioni**.
+- Aggiunta la categoria **Social** nella barra delle categorie e nel menu **Messaggio › Categorizza mittente**.
+- L'override manuale scelto per un mittente continua ad avere la priorità sulle categorie del server; per gli altri account restano attive le euristiche locali.
+
 ## 0.0.29b
 
 ### Messaggi

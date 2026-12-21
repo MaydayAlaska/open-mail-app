@@ -224,6 +224,7 @@ export const MENUS: MenuNode[] = [
     ] },
     { label: 'Vai alla categoria di casella', items: [
       { label: 'Principale', id: 'cat_primary' },
+      { label: 'Social', id: 'cat_social' },
       { label: 'Transazioni', id: 'cat_transactions' },
       { label: 'Aggiornamenti', id: 'cat_updates' },
       { label: 'Promozioni', id: 'cat_promotions' },
@@ -284,7 +285,7 @@ export const MENUS: MenuNode[] = [
     '-',
     { label: 'Applica regole', id: 'applyRules' },
     { label: 'Aggiungi mittente a Contatti', id: 'addContact' },
-    { label: 'Categorizza mittente', items: [{ label: 'Principale', id: 'sender_primary' }, { label: 'Transazioni', id: 'sender_transactions' }, { label: 'Aggiornamenti', id: 'sender_updates' }, { label: 'Promozioni', id: 'sender_promotions' }] },
+    { label: 'Categorizza mittente', items: [{ label: 'Principale', id: 'sender_primary' }, { label: 'Social', id: 'sender_social' }, { label: 'Transazioni', id: 'sender_transactions' }, { label: 'Aggiornamenti', id: 'sender_updates' }, { label: 'Promozioni', id: 'sender_promotions' }] },
     { label: 'Contrassegna come non urgente', id: 'notUrgent' },
     '-',
     { label: 'Rimuovi allegati', id: 'stripAttachments' },
