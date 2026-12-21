@@ -17,7 +17,7 @@ export interface ListDetails {
 interface MessageListProps {
   title: string;
   messages: EmailMessage[];
-  selectedId: string | null;
+  selectedIds: Set<string>;
   sidebarOpen: boolean;
   windowControlsStyle: 'apple' | 'standard';
   filterUnread: boolean;
@@ -41,7 +41,8 @@ interface MessageListProps {
   onToggleFilter: () => void;
   onOpenSettings: () => void;
   onOpenCompose: () => void;
-  onSelectMessage: (msg: EmailMessage) => void;
+  onSelectMessage: (msg: EmailMessage, e: React.MouseEvent) => void;
+  onListKeyDown?: (e: React.KeyboardEvent) => void;
   onMessageContextMenu: (e: React.MouseEvent, msg: EmailMessage) => void;
   onOpenMessage: (msg: EmailMessage) => void;
 }
@@ -52,7 +53,7 @@ const PAGE = 200;
 export const MessageList: React.FC<MessageListProps> = ({
   title,
   messages,
-  selectedId,
+  selectedIds,
   sidebarOpen,
   windowControlsStyle,
   filterUnread,
@@ -73,6 +74,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onOpenSettings,
   onOpenCompose,
   onSelectMessage,
+  onListKeyDown,
   onMessageContextMenu,
   onOpenMessage,
 }) => {
@@ -109,7 +111,9 @@ export const MessageList: React.FC<MessageListProps> = ({
         <div className="list-title-block">
           <div className="list-title">{title}</div>
           <div className="list-subtitle">
-            {messages.length} {messages.length === 1 ? 'messaggio' : 'messaggi'}
+            {selectedIds.size > 1
+              ? `${selectedIds.size} selezionati su ${messages.length} messaggi`
+              : `${messages.length} ${messages.length === 1 ? 'messaggio' : 'messaggi'}`}
           </div>
         </div>
 
@@ -169,6 +173,10 @@ export const MessageList: React.FC<MessageListProps> = ({
       )}
       <div
         className="list-scroll"
+        role="listbox"
+        aria-multiselectable="true"
+        tabIndex={0}
+        onKeyDown={onListKeyDown}
         onScroll={(e) => {
           const el = e.currentTarget;
           if (limit < messages.length && el.scrollTop + el.clientHeight > el.scrollHeight - 300) {
@@ -176,15 +184,19 @@ export const MessageList: React.FC<MessageListProps> = ({
           }
         }}
       >
-        {messages.slice(0, limit).map((msg) => {
-          const isSelected = selectedId === msg.id;
+        {messages.slice(0, limit).map((msg, i, list) => {
+          const isSelected = selectedIds.has(msg.id);
+          const prevSelected = i > 0 && selectedIds.has(list[i - 1].id);
+          const nextSelected = i < list.length - 1 && selectedIds.has(list[i + 1].id);
           const mine = (list?: string[]) => list?.some((a) => ownAddresses.has(addressKey(a)));
           const label = !details.toCc ? null : mine(msg.to) ? 'A' : mine(msg.cc) ? 'Cc' : null;
           return (
             <div
               key={msg.id}
-              className={`msg-row ${isSelected ? 'selected' : ''} ${details.photo ? 'with-photo' : ''} ${highlighted?.has(msg.id) ? 'highlighted' : ''}`}
-              onClick={() => onSelectMessage(msg)}
+              role="option"
+              aria-selected={isSelected}
+              className={`msg-row ${isSelected ? 'selected' : ''} ${isSelected && prevSelected ? 'selected-prev' : ''} ${isSelected && nextSelected ? 'selected-next' : ''} ${details.photo ? 'with-photo' : ''} ${highlighted?.has(msg.id) ? 'highlighted' : ''}`}
+              onClick={(e) => onSelectMessage(msg, e)}
               onDoubleClick={() => onOpenMessage(msg)}
               onContextMenu={(e) => onMessageContextMenu(e, msg)}
             >

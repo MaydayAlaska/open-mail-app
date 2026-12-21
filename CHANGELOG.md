@@ -1,3 +1,14 @@
+## 0.0.29b
+
+### Messaggi
+- Aggiunta la **selezione multipla** delle email nella lista (sul modello di Mail.app): `Cmd/Ctrl+clic` per aggiungere o togliere singoli messaggi, `Shift+clic` per intervalli contigui, `Cmd/Ctrl+A` per selezionare tutto, `Shift+Freccia Su/Giù`, `Esc` e `Canc/Backspace`.
+- Clic destro su una riga già selezionata agisce su tutta la selezione con etichette plurali e omissione delle azioni solo-singole; clic destro fuori dalla selezione agisce solo su quel messaggio.
+- Con più email selezionate il pannello di lettura mostra il riepilogo (*«N messaggi selezionati»*) con azioni rapide (**Segna come letti/non letti**, **Archivia**, **Elimina**).
+- Regola standard per selezioni miste: se almeno un messaggio non è letto vengono segnati tutti come letti, altrimenti tutti come non letti.
+
+### Correzioni
+- Workflow di release (`release.yml` e `scripts/publish-release.sh`): passato `RELEASE_ID` esplicito per evitare il fallimento quando GitHub rinomina la bozza in `untagged-...` in presenza di una beta precedente.
+
 ## 0.0.28b
 
 ### Account

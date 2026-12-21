@@ -389,6 +389,7 @@ jobs:
       - name: Publish the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
         run: scripts/publish-release.sh "$TAG"
 
   # A release published with GITHUB_TOKEN does not trigger other workflows: call the cleanup here.

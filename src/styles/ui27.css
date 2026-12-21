@@ -83,6 +83,16 @@
   border-radius: 14px;
 }
 
+[data-ui='27.2'] .msg-row.selected.selected-prev {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+[data-ui='27.2'] .msg-row.selected.selected-next {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 [data-ui='27.2'] .package-list {
   border-radius: 14px;
   padding: 4px;

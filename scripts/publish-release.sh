@@ -4,7 +4,11 @@ set -euo pipefail
 export TAG="${1:?uso: $0 beta|vX.Y.Z}"
 repo=MaydayAlaska/open-mail-app
 
-draft=$(gh api "repos/$repo/releases" --jq '.[] | select(.draft and .tag_name == env.TAG) | .id' | head -n 1)
+if [[ -n "${RELEASE_ID:-}" ]]; then
+  draft="$RELEASE_ID"
+else
+  draft=$(gh api "repos/$repo/releases" --jq '.[] | select(.draft and .tag_name == env.TAG) | .id' | head -n 1)
+fi
 [[ -n "$draft" ]] || { echo "Nessuna bozza per $TAG" >&2; exit 1; }
 # SHA256SUMS si allega per ultimo: senza, la compilazione non è finita.
 # Con --paginate: GitHub elenca 30 file per pagina, e con le firme la bozza ne ha di più.

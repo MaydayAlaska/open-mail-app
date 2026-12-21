@@ -66,10 +66,13 @@ import { useTheme } from './hooks/useTheme';
 import { useMaximized } from './hooks/useMaximized';
 import { useMailFilter } from './hooks/useMailFilter';
 import { useMailActions } from './hooks/useMailActions';
+import { useMessageSelection } from './hooks/useMessageSelection';
+import { resolveActionTargets, shouldMarkRead } from './utils/selection';
 import { fullDate, isToday } from './utils/dates';
 import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
+  buildMultiMessageContextMenu,
 } from './utils/contextMenuBuilders';
 import { MENUS } from './data/menus';
 import { menuShortcuts, typingKeys } from './utils/menu';
@@ -266,6 +269,7 @@ function MailApp({ initial }: { initial: Profile }) {
     deleteForever,
     moveMessages,
     copyMessage,
+    copyMessages,
     toggleUnread,
     toggleMuted,
     toggleFlag,
@@ -434,9 +438,26 @@ function MailApp({ initial }: { initial: Profile }) {
       settings.priorityFirst, category]
   );
 
+  const selection = useMessageSelection({
+    visible: shownRows,
+    onSingleSelect: (msg) => {
+      setSelectedId(msg.id);
+    },
+  });
+
   const selectedMessage = useMemo(
     () => shownRows.find((m) => m.id === selectedId) ?? (filterUnread ? null : shownRows[0]) ?? null,
     [shownRows, selectedId, filterUnread]
+  );
+
+  const effectiveSelectedIds = useMemo(() => {
+    if (selection.selectedIds.size > 0) return selection.selectedIds;
+    return selectedMessage ? new Set([selectedMessage.id]) : new Set<string>();
+  }, [selection.selectedIds, selectedMessage]);
+
+  const activeSelection = useMemo(
+    () => resolveActionTargets(shownRows, selection.selectedIds, selectedMessage ?? undefined),
+    [shownRows, selection.selectedIds, selectedMessage]
   );
 
   /** La conversazione in tutte le caselle, per «messaggi correlati» ed evidenziazione. */
@@ -786,23 +807,29 @@ function MailApp({ initial }: { initial: Profile }) {
     input.click();
   };
 
-  /** Sposta la riga selezionata, cioè tutta la sua parte di conversazione. */
-  const moveRow = (msg: EmailMessage, target: MailboxId, label?: string) => {
-    if (msg.mailbox === 'outbox') {
-      if (target === 'trash') takeBack(msg.id, false);
-      return;
-    }
+  /** Sposta più righe (ciascuna con la propria conversazione). */
+  const moveRows = (msgs: EmailMessage[], target: MailboxId, label?: string) => {
+    const outbox = msgs.filter((m) => m.mailbox === 'outbox');
+    if (target === 'trash') outbox.forEach((m) => takeBack(m.id, false));
+    const regular = msgs.filter((m) => m.mailbox !== 'outbox');
+    if (regular.length === 0) return;
     if (target !== 'trash') setLastMove(target);
-    moveMessages(members(msg), target, label);
+    const expanded = regular.flatMap((m) => members(m));
+    const unique = Array.from(new Map(expanded.map((m) => [m.id, m])).values());
+    moveMessages(unique, target, label);
   };
 
-  /** Elimina la riga: nel Cestino chiede conferma e rimuove definitivamente (come Mail.app). */
-  const deleteRow = (msg: EmailMessage) => {
-    if (msg.mailbox !== 'trash') {
-      moveRow(msg, 'trash', 'Elimino messaggi');
+  /** Elimina più righe: per quelle nel Cestino chiede conferma e rimuove definitivamente (come Mail.app). */
+  const deleteRows = (msgs: EmailMessage[]) => {
+    if (msgs.length === 0) return;
+    const toTrash = msgs.filter((m) => m.mailbox !== 'trash');
+    const inTrash = msgs.filter((m) => m.mailbox === 'trash');
+    if (inTrash.length === 0) {
+      moveRows(toTrash, 'trash', 'Elimino messaggi');
       return;
     }
-    const doomed = members(msg);
+    const expanded = inTrash.flatMap((m) => members(m));
+    const doomed = Array.from(new Map(expanded.map((m) => [m.id, m])).values());
     setPrompt({
       title:
         doomed.length === 1
@@ -811,11 +838,19 @@ function MailApp({ initial }: { initial: Profile }) {
       message: 'L’azione è irreversibile.',
       confirmLabel: 'Elimina',
       onConfirm: () => {
+        if (toTrash.length > 0) moveRows(toTrash, 'trash', 'Elimino messaggi');
         runActivity('Elimino messaggi…', 2);
         deleteForever(doomed);
       },
     });
   };
+
+  /** Sposta la riga selezionata, cioè tutta la sua parte di conversazione. */
+  const moveRow = (msg: EmailMessage, target: MailboxId, label?: string) =>
+    moveRows([msg], target, label);
+
+  /** Elimina la riga: nel Cestino chiede conferma e rimuove definitivamente (come Mail.app). */
+  const deleteRow = (msg: EmailMessage) => deleteRows([msg]);
 
   const runFolderOp = (acc: MailAccount, action: FolderAction) => {
     folderOp(acc, action).catch((err) => setActionError(errorText(err)));
@@ -957,7 +992,12 @@ function MailApp({ initial }: { initial: Profile }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterUnread, activeMailbox, activeAccountId]);
 
-  const openRow = (msg: EmailMessage) => {
+  const openRow = (msg: EmailMessage, e?: React.MouseEvent) => {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) {
+      selection.handleRowClick(msg, e);
+      return;
+    }
+    selection.handleRowClick(msg);
     if (filterUnread) {
       flushHeldUnread(msg.id);
       if (msg.unread) {
@@ -969,6 +1009,29 @@ function MailApp({ initial }: { initial: Profile }) {
     selectMessage(msg);
     const unread = members(msg).filter((m) => m.unread && m.id !== msg.id);
     if (msg.folder && unread.length > 0) setRead(unread, true);
+  };
+
+  const handleListKeyDown = (e: React.KeyboardEvent) => {
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      selection.selectAll();
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      selection.moveSelection(e.key === 'ArrowDown' ? 'down' : 'up', e.shiftKey);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      selection.clearSelection();
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      deleteRows(activeSelection);
+    }
   };
 
   /** "Invia di nuovo": riapre in scrittura un messaggio spedito da un proprio account. */
@@ -998,8 +1061,35 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const openMessageContextMenu = (e: React.MouseEvent, msg: EmailMessage) => {
     e.preventDefault();
+    const targets = resolveActionTargets(shownRows, selection.selectedIds, msg);
+    if (targets.length > 1) {
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        items: buildMultiMessageContextMenu(
+          targets,
+          {
+            onSetRead: (msgs, seen) => {
+              const all = Array.from(
+                new Map(msgs.flatMap((m) => members(m)).map((m) => [m.id, m])).values()
+              );
+              setRead(all, seen);
+            },
+            onToggleMuted: toggleMuted,
+            onSetFlag: setFlagColor,
+            onMove: moveRows,
+            onDelete: deleteRows,
+            onCopy: copyMessages,
+            onApplyRules: () => void organize(targets, false),
+          },
+          folders[msg.accountId ?? '']
+        ),
+      });
+      return;
+    }
     flushHeldUnread(msg.id);
     setSelectedId(msg.id);
+    selection.setPrimaryId(msg.id);
     if (msg.mailbox === 'outbox') {
       setContextMenu({
         x: e.clientX,
@@ -1469,7 +1559,7 @@ function MailApp({ initial }: { initial: Profile }) {
           <MessageList
             title={activeMailboxTitle}
             messages={shownRows}
-            selectedId={selectedMessage?.id ?? null}
+            selectedIds={effectiveSelectedIds}
             sidebarOpen={sidebarOpen}
             windowControlsStyle={settings.windowControlsStyle}
             filterUnread={filterUnread}
@@ -1521,6 +1611,7 @@ function MailApp({ initial }: { initial: Profile }) {
             onAddAccount={() => setAddAccountOpen(true)}
             onOpenCompose={() => openCompose()}
             onSelectMessage={openRow}
+            onListKeyDown={handleListKeyDown}
             onMessageContextMenu={openMessageContextMenu}
           />
 
@@ -1529,6 +1620,19 @@ function MailApp({ initial }: { initial: Profile }) {
             onWindowControl={handleWindowControl}
             hiddenTools={settings.toolbarVisible ? settings.toolbarHidden : null}
             selectedMessage={selectedMessage}
+            selectedCount={activeSelection.length}
+            bulkMarkReadLabel={
+              shouldMarkRead(activeSelection) ? 'Segna come letti' : 'Segna come non letti'
+            }
+            onBulkMarkRead={() => {
+              const seen = shouldMarkRead(activeSelection);
+              const all = Array.from(
+                new Map(activeSelection.flatMap((m) => members(m)).map((m) => [m.id, m])).values()
+              );
+              setRead(all, seen);
+            }}
+            onBulkArchive={() => moveRows(activeSelection, 'archive', 'Archivio messaggi')}
+            onBulkDelete={() => deleteRows(activeSelection)}
             thread={thread.map((m) => withPriority(m, settings.priorities))}
             onAttachment={handleAttachment}
             onLink={handleLink}
@@ -1564,10 +1668,10 @@ function MailApp({ initial }: { initial: Profile }) {
             onReply={(all) => selectedMessage && handleReply(selectedMessage, all)}
             onForward={() => selectedMessage && handleForward(selectedMessage)}
             folders={folders[selectedMessage?.accountId ?? ''] ?? []}
-            onMoveTo={(target) => selectedMessage && moveRow(selectedMessage, target)}
-            onDelete={() => selectedMessage && deleteRow(selectedMessage)}
-            onToggleFlag={() => selectedMessage && toggleFlag(selectedMessage)}
-            onSetFlagColor={(hex) => selectedMessage && setFlagColor(selectedMessage, hex)}
+            onMoveTo={(target) => activeSelection.length > 0 && moveRows(activeSelection, target)}
+            onDelete={() => activeSelection.length > 0 && deleteRows(activeSelection)}
+            onToggleFlag={() => activeSelection.length > 0 && toggleFlag(activeSelection)}
+            onSetFlagColor={(hex) => activeSelection.length > 0 && setFlagColor(activeSelection, hex)}
           />
         </div>
       </div>

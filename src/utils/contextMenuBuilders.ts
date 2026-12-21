@@ -1,6 +1,7 @@
 import { ContextMenuEntry } from '../components/ContextMenu';
 import { MAILBOXES } from '../data/mailboxes';
 import { EmailMessage, MailboxId, MailFolder } from '../types';
+import { shouldMarkRead } from './selection';
 
 interface MessageMenuHandlers {
   onOpen: (msg: EmailMessage) => void;
@@ -136,6 +137,83 @@ export function buildMessageContextMenu(
     },
     { label: 'Stampa…', onClick: () => h.onPrint(msg) },
     ...(h.onSaveEml ? [{ label: 'Salva come .eml', onClick: () => h.onSaveEml!(msg) }] : []),
+  ];
+}
+
+export interface MultiMessageMenuHandlers {
+  onSetRead: (msgs: EmailMessage[], seen: boolean) => void;
+  onToggleMuted: (msgs: EmailMessage[]) => void;
+  onSetFlag: (msgs: EmailMessage[], hex: string | null) => void;
+  onMove: (msgs: EmailMessage[], target: MailboxId, activityLabel: string) => void;
+  onDelete: (msgs: EmailMessage[]) => void;
+  onCopy: (msgs: EmailMessage[], target: MailboxId) => void;
+  onApplyRules: () => void;
+}
+
+/** Menu contestuale per selezioni multiple (equivalente a `actionMessagesForOperation` con count > 1). */
+export function buildMultiMessageContextMenu(
+  msgs: EmailMessage[],
+  h: MultiMessageMenuHandlers,
+  folders: MailFolder[] = []
+): ContextMenuEntry[] {
+  const count = msgs.length;
+  const markRead = shouldMarkRead(msgs);
+  const allJunk = msgs.every((m) => m.mailbox === 'junk');
+  const allMuted = msgs.every((m) => m.muted);
+  const sameBox = msgs.every((m) => m.mailbox === msgs[0]?.mailbox) ? msgs[0]?.mailbox : null;
+  const standard: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
+  const moveTargets = [
+    ...standard.map((id) => ({ id, label: MAILBOXES.find((b) => b.id === id)?.label ?? id })),
+    ...folders
+      .filter((f) => !f.kind && f.selectable)
+      .map((f) => ({ id: f.mailbox, label: f.path })),
+  ].filter((t) => t.id !== sameBox);
+
+  return [
+    {
+      label: markRead ? `Segna ${count} come letti` : `Segna ${count} come non letti`,
+      onClick: () => h.onSetRead(msgs, markRead),
+    },
+    allJunk
+      ? { label: `Sposta ${count} in Entrata`, onClick: () => h.onMove(msgs, 'inbox', 'Sposto in Entrata') }
+      : { label: `Sposta ${count} in Indesiderati`, onClick: () => h.onMove(msgs, 'junk', 'Sposto in Indesiderati') },
+    {
+      label: allMuted ? 'Attiva notifiche' : 'Disattiva notifiche',
+      onClick: () => h.onToggleMuted(msgs),
+    },
+    {
+      label: `Elimina ${count} messaggi`,
+      danger: true,
+      onClick: () => h.onDelete(msgs),
+    },
+    { divider: true },
+    {
+      type: 'flags',
+      label: 'Contrassegno:',
+      activeFlagColor: undefined,
+      onSelectFlag: (hex) => h.onSetFlag(msgs, hex),
+    },
+    { divider: true },
+    {
+      label: `Archivia ${count} messaggi`,
+      onClick: () => h.onMove(msgs, 'archive', 'Archivio messaggi'),
+    },
+    {
+      label: `Sposta ${count} in`,
+      submenu: moveTargets.map((t) => ({
+        label: t.label,
+        onClick: () => h.onMove(msgs, t.id, 'Spostamento messaggi'),
+      })),
+    },
+    {
+      label: `Copia ${count} in`,
+      submenu: moveTargets.map((t) => ({
+        label: t.label,
+        onClick: () => h.onCopy(msgs, t.id),
+      })),
+    },
+    { divider: true },
+    { label: 'Applica regole', onClick: h.onApplyRules },
   ];
 }
 

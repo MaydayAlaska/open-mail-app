@@ -427,6 +427,28 @@ body,
   background: #ffffff;
 }
 
+.list-scroll:focus {
+  outline: none;
+}
+
+.viewer-multi-summary {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.viewer-multi-count {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.viewer-multi-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .msg-top {
   display: flex;
   align-items: center;

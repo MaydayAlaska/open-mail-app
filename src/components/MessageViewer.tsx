@@ -15,6 +15,11 @@ interface MessageViewerProps {
   windowControlsStyle: 'apple' | 'standard';
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   selectedMessage: EmailMessage | null;
+  selectedCount?: number;
+  bulkMarkReadLabel?: string;
+  onBulkMarkRead?: () => void;
+  onBulkArchive?: () => void;
+  onBulkDelete?: () => void;
   allMessages: EmailMessage[];
   searchQuery: string;
   searchTokens: SearchToken[];
@@ -54,6 +59,11 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
   windowControlsStyle,
   onWindowControl,
   selectedMessage,
+  selectedCount = selectedMessage ? 1 : 0,
+  bulkMarkReadLabel,
+  onBulkMarkRead,
+  onBulkArchive,
+  onBulkDelete,
   allMessages,
   searchQuery,
   searchTokens,
@@ -311,7 +321,28 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
         {side === 'left' ? searchBar : controls}
       </div>
 
-      {selectedMessage ? (
+      {selectedCount > 1 ? (
+        <div className="viewer-empty viewer-multi-summary">
+          <div className="viewer-multi-count">{selectedCount} messaggi selezionati</div>
+          <div className="viewer-multi-actions">
+            {onBulkMarkRead && bulkMarkReadLabel && (
+              <button type="button" className="mac-btn" onClick={onBulkMarkRead}>
+                {bulkMarkReadLabel}
+              </button>
+            )}
+            {onBulkArchive && (
+              <button type="button" className="mac-btn" onClick={onBulkArchive}>
+                Archivia
+              </button>
+            )}
+            {onBulkDelete && (
+              <button type="button" className="mac-btn" onClick={onBulkDelete}>
+                Elimina
+              </button>
+            )}
+          </div>
+        </div>
+      ) : selectedMessage ? (
         <div className="viewer-scroll" ref={scrollRef}>
           <FindBar
             scope={scrollRef}

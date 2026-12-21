@@ -99,16 +99,29 @@ export function useMailActions({
     [runActivity, patch, onServer]
   );
 
-  const copyMessage = useCallback(
-    (msg: EmailMessage, target: MailboxId) => {
+  const copyMessages = useCallback(
+    (msgs: EmailMessage[], target: MailboxId) => {
+      if (msgs.length === 0) return;
       runActivity('Copio messaggi', 2);
-      if (msg.folder) {
-        onServer([msg], (acc) => transferMail(acc, [msg.id], target, true));
-      } else {
-        setMessages((prev) => [{ ...msg, id: `msg-${Date.now()}`, mailbox: target }, ...prev]);
+      const remote = msgs.filter((m) => m.folder);
+      const local = msgs.filter((m) => !m.folder);
+      if (remote.length > 0) {
+        onServer(remote, (acc, mine) => transferMail(acc, mine.map((m) => m.id), target, true));
+      }
+      if (local.length > 0) {
+        const now = Date.now();
+        setMessages((prev) => [
+          ...local.map((msg, i) => ({ ...msg, id: `msg-${now}-${i}`, mailbox: target })),
+          ...prev,
+        ]);
       }
     },
     [runActivity, onServer, setMessages]
+  );
+
+  const copyMessage = useCallback(
+    (msg: EmailMessage, target: MailboxId) => copyMessages([msg], target),
+    [copyMessages]
   );
 
   /** Eliminazione definitiva, senza passare dal Cestino. */
@@ -127,32 +140,46 @@ export function useMailActions({
   );
 
   const toggleMuted = useCallback(
-    (msg: EmailMessage) => {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === msg.id ? { ...m, muted: !m.muted } : m))
-      );
+    (msgs: EmailMessage | EmailMessage[]) => {
+      const list = Array.isArray(msgs) ? msgs : [msgs];
+      if (list.length === 0) return;
+      const mute = list.some((m) => !m.muted);
+      patch(list, { muted: mute });
     },
-    [setMessages]
+    [patch]
   );
 
-  const setFlagged = useCallback(
-    (msg: EmailMessage, flagged: boolean, flagColor?: string) => {
-      patch([msg], { flagged, flagColor });
-      if (msg.flagged === flagged) return undefined;
-      return onServer([msg], (acc) => setMailFlags(acc, [msg.id], { flagged }));
+  const setFlaggedMany = useCallback(
+    (msgs: EmailMessage[], flagged: boolean, flagColor?: string) => {
+      if (msgs.length === 0) return undefined;
+      patch(msgs, { flagged, flagColor });
+      const changed = msgs.filter((m) => m.flagged !== flagged);
+      if (changed.length === 0) return undefined;
+      return onServer(changed, (acc, mine) =>
+        setMailFlags(acc, mine.map((m) => m.id), { flagged })
+      );
     },
     [patch, onServer]
   );
 
   const toggleFlag = useCallback(
-    (msg: EmailMessage) => setFlagged(msg, !msg.flagged, msg.flagColor),
-    [setFlagged]
+    (msgs: EmailMessage | EmailMessage[]) => {
+      const list = Array.isArray(msgs) ? msgs : [msgs];
+      if (list.length === 0) return undefined;
+      const flag = list.some((m) => !m.flagged);
+      const color = list.length === 1 ? list[0].flagColor : undefined;
+      return setFlaggedMany(list, flag, flag ? color : undefined);
+    },
+    [setFlaggedMany]
   );
 
   // Il colore resta solo qui: il server conosce soltanto contrassegnato o no.
   const setFlagColor = useCallback(
-    (msg: EmailMessage, hex: string | null) => setFlagged(msg, hex !== null, hex ?? undefined),
-    [setFlagged]
+    (msgs: EmailMessage | EmailMessage[], hex: string | null) => {
+      const list = Array.isArray(msgs) ? msgs : [msgs];
+      return setFlaggedMany(list, hex !== null, hex ?? undefined);
+    },
+    [setFlaggedMany]
   );
 
   const sendMessage = useCallback(
@@ -200,6 +227,7 @@ export function useMailActions({
     deleteForever,
     moveMessages,
     copyMessage,
+    copyMessages,
     toggleUnread,
     toggleMuted,
     toggleFlag,
