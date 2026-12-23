@@ -8,9 +8,9 @@ import { ContextMenu, ContextMenuEntry } from './ContextMenu';
 export interface AttachmentPreviews<T> {
   /** Nella demo i messaggi non stanno su un server: l'anteprima vale anche per loro. */
   demo?: boolean;
-  /** I PDF nascono aperti; comprimerli vale per tutti e resta salvato. */
-  collapsed: boolean;
-  onToggle: () => void;
+  /** I PDF nascono aperti; si comprimono uno per uno e la scelta resta salvata. */
+  isCollapsed: (source: T, index: number) => boolean;
+  onToggle: (source: T, index: number) => void;
   load: (source: T, index: number) => Promise<ArrayBuffer>;
   /** "Salva allegato…": la finestra di sistema chiede dove. */
   saveAs?: (source: T, index: number) => void;
@@ -22,8 +22,8 @@ interface Props {
   /** Apre l'allegato (`save` falso) o lo salva nei Download. */
   onAttachment?: (index: number, save: boolean) => void;
   onSaveAs?: (index: number) => void;
-  collapsed: boolean;
-  onToggle: () => void;
+  isCollapsed: (index: number) => boolean;
+  onToggle: (index: number) => void;
 }
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp)$/i;
@@ -127,7 +127,7 @@ export const AttachmentArea: React.FC<Props> = ({
   load,
   onAttachment,
   onSaveAs,
-  collapsed,
+  isCollapsed,
   onToggle,
 }) => {
   const [asIcon, setAsIcon] = useState<Set<number>>(new Set());
@@ -197,7 +197,7 @@ export const AttachmentArea: React.FC<Props> = ({
       },
       {
         label: 'Copia immagine',
-        disabled: !inline.has(index) || (collapsed && attachments[index].type === 'pdf'),
+        disabled: !inline.has(index) || (attachments[index].type === 'pdf' && isCollapsed(index)),
         onClick: () => {
           const box = boxes.current.get(index);
           if (box) void copyPicture(box).catch((err) => console.error('Copia non riuscita', err));
@@ -226,16 +226,16 @@ export const AttachmentArea: React.FC<Props> = ({
               <button
                 type="button"
                 className="pdf-preview-toggle"
-                onClick={onToggle}
+                onClick={() => onToggle(index)}
                 onContextMenu={events(index).onContextMenu}
-                aria-expanded={!collapsed}
-                title={collapsed ? 'Espandi le anteprime PDF' : 'Comprimi le anteprime PDF'}
+                aria-expanded={!isCollapsed(index)}
+                title={isCollapsed(index) ? 'Espandi l’anteprima' : 'Comprimi l’anteprima'}
               >
-                {collapsed ? <AppIcon id="chevronRight" size={14} /> : <AppIcon id="chevronDown" size={14} />}
+                {isCollapsed(index) ? <AppIcon id="chevronRight" size={14} /> : <AppIcon id="chevronDown" size={14} />}
                 <span>{att.name}</span>
               </button>
             )}
-            {!(collapsed && att.type === 'pdf') && (
+            {!(att.type === 'pdf' && isCollapsed(index)) && (
               <div
                 className={`attachment-sheet ${selected === index ? 'selected' : ''}`}
                 title={att.name}

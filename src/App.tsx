@@ -6,6 +6,7 @@ import { AppIconsProvider } from './components/AppIcon';
 import { WindowControlsSideProvider } from './components/WindowControls';
 import { replyAllRecipients } from './utils/replyRecipients';
 import { DEFAULT_SETTINGS } from './data/defaults';
+import { attachmentKey, toggleKey } from './utils/collapsedAttachments';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoFile } from './data/demoMail';
 import { loadProfile, Profile, saveProfile, SCHEMA_VERSION } from './utils/storage';
@@ -716,8 +717,10 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const pdfPreviews = {
     demo: demoMode,
-    collapsed: settings.pdfCollapsed,
-    onToggle: () => setSettings((s) => ({ ...s, pdfCollapsed: !s.pdfCollapsed })),
+    isCollapsed: (m: EmailMessage, index: number) =>
+      Boolean(settings.collapsedPdfs?.includes(attachmentKey(m, index))),
+    onToggle: (m: EmailMessage, index: number) =>
+      setSettings((s) => ({ ...s, collapsedPdfs: toggleKey(s.collapsedPdfs, attachmentKey(m, index)) })),
     saveAs: (m: EmailMessage, index: number) => {
       const acc = realAccount(m.accountId);
       const sample = demoMode ? m.attachments?.[index]?.name : undefined;

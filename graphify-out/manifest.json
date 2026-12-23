@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1797843956.4069993,
-    "seen": 1797843977.469635,
-    "ast_hash": "52c3d0d29d218fe917ec9a4c04761120",
+    "mtime": 1798034154.8575995,
+    "seen": 1798034160.7820365,
+    "ast_hash": "617596d682b2fd3cf7fa4ff83f1b0ac2",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1797857647.1493642,
-    "seen": 1797857665.2873304,
-    "ast_hash": "83e681d182697702d903b7fd0575e911",
+    "mtime": 1798034154.8579965,
+    "seen": 1798034160.782086,
+    "ast_hash": "65f53006469554264c47d2898d233962",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "src/data/defaults.ts": {
-    "mtime": 1797678848.505901,
-    "seen": 1797843977.4697025,
-    "ast_hash": "6e0a034abbc13f0c2b1a253ab2958e5c",
+    "mtime": 1798034154.8581402,
+    "seen": 1798034160.7821171,
+    "ast_hash": "91f195c344609b5c12a8d346b468a12a",
     "semantic_hash": ""
   },
   "src/data/demoMail.ts": {
@@ -1812,9 +1812,9 @@
     "semantic_hash": ""
   },
   "src/components/ThreadMessage.tsx": {
-    "mtime": 1797678848.5049012,
-    "seen": 1797843977.4696803,
-    "ast_hash": "16c7eadd01c324bcf5d8a37b0cd2bbde",
+    "mtime": 1798034154.8565013,
+    "seen": 1798034160.782094,
+    "ast_hash": "cb2b9fdb7d41a9cbedef3c4504ba0e2b",
     "semantic_hash": ""
   },
   "src/hooks/useOutbox.ts": {
@@ -2082,9 +2082,9 @@
     "semantic_hash": ""
   },
   "src/components/AttachmentArea.tsx": {
-    "mtime": 1797678848.502901,
-    "seen": 1797843977.469641,
-    "ast_hash": "7cee9f78d088ac0d3c52bd7ac4c00556",
+    "mtime": 1798034154.8563232,
+    "seen": 1798034160.7820432,
+    "ast_hash": "363fc14634566e1e3a346a3a98bf91c0",
     "semantic_hash": ""
   },
   "src-tauri/src/demo.rs": {
@@ -2703,6 +2703,12 @@
     "mtime": 1796938480.323532,
     "seen": 1797843977.4700642,
     "ast_hash": "2873d9ac553222d8131ff7be91f6d580",
+    "semantic_hash": ""
+  },
+  "src/utils/collapsedAttachments.ts": {
+    "mtime": 1798034154.8595111,
+    "seen": 1798034160.7821753,
+    "ast_hash": "490a4bc9eb8e8f7f83d8ada28dc2449f",
     "semantic_hash": ""
   },
   "package-lock.json": {

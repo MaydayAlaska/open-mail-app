@@ -117,8 +117,8 @@ export const ThreadMessage: React.FC<Props> = ({
         key={m.id}
         attachments={attachments}
         load={pdf && ((index) => pdf.load(m, index))}
-        collapsed={pdf?.collapsed ?? false}
-        onToggle={() => pdf?.onToggle()}
+        isCollapsed={(index) => pdf?.isCollapsed(m, index) ?? false}
+        onToggle={(index) => pdf?.onToggle(m, index)}
         onAttachment={onAttachment}
         onSaveAs={onAttachment && pdf?.saveAs && ((index) => pdf.saveAs!(m, index))}
       />

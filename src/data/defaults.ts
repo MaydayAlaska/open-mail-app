@@ -60,8 +60,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   windowControlsSide: 'left',
   iconPack: 'lucide',
   customIcons: {},
-  // Chiave nuova: la vecchia `pdfExpanded` è salvata chiusa nei profili esistenti.
-  pdfCollapsed: false,
+  collapsedPdfs: [],
   includeBetaUpdates: true,
   signatures: [],
   defaultSignatureMode: 'none',

@@ -107,7 +107,8 @@ export interface MailSettings {
   customFontId?: string;
   customFontName?: string;
   includeBetaUpdates: boolean;
-  pdfCollapsed: boolean;
+  /** Anteprime PDF compresse (`utils/collapsedAttachments`). */
+  collapsedPdfs?: string[];
   signatures: MailSignature[];
   defaultSignatureMode: string;
   signatureUseDefaultFont: boolean;
