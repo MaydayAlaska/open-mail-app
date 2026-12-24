@@ -1,9 +1,14 @@
-## 0.0.30b
+## 0.0.31b
 
 ### Barra dei menu
 - Su Linux e Windows la barra **di sistema** ora fa parte della finestra, invece di comparire fuori dalla cornice.
-- Windows: la barra a comparsa non allunga più la finestra, scende il contenuto. Corregge i casi in cui non compariva.
 - Nelle nuove installazioni la barra di sistema è quella predefinita; la scelta già salvata non cambia.
+- Windows: la barra a comparsa non allunga più la finestra, scende il contenuto. Serve a risolvere i casi in cui non compariva.
+
+### Correzioni
+- Le email HTML non vengono più tagliate e il titolo del documento non compare più nel testo.
+
+## 0.0.30b
 
 ### Messaggi
 - Per gli account **Gmail**, le categorie in **Entrata** ora seguono quelle assegnate da Gmail via IMAP (`X-GM-EXT-1`): **Principale**, **Social**, **Aggiornamenti** e **Promozioni**.
