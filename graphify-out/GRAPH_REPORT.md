@@ -1,7 +1,7 @@
 # Graph Report - open-mail-app  (2026-12-24)
 
 ## Corpus Check
-- 210 files · ~158,230 words
+- 210 files · ~158,292 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 364 file(s) not represented in the graph (top: .nib 107, .loctable 81, .rtf 44)
 - WARNING: 364 of 816 files seen (45%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9ad95295`
+- Built from commit: `9a86c98b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -156,8 +156,8 @@
 - 2-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
 - 2-file cycle: `src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs`
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/AppearanceAndComposeTabs.tsx -> src/components/SettingsModal.tsx`
-- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/McpTab.tsx -> src/components/SettingsModal.tsx`
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/GeneralTab.tsx -> src/components/SettingsModal.tsx`
+- 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/McpTab.tsx -> src/components/SettingsModal.tsx`
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/SignaturesTab.tsx -> src/components/SettingsModal.tsx`
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/UpdatesTab.tsx -> src/components/SettingsModal.tsx`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/utf7.rs -> src-tauri/src/lib.rs`
@@ -568,7 +568,7 @@ Cohesion: 0.19
 Nodes (9): App(), MessageWindow(), link(), ThemePreference, useTheme(), Window, active(), initVibrancy() (+1 more)
 
 ## Knowledge Gaps
-- **9 isolated node(s):** `TAG`, `mail-linux`, `Windows`, `RFC-5322`, `Never` (+4 more)
+- **9 isolated node(s):** `TAG`, `mail-linux`, `RFC-5322`, `Never`, `WhenRemovedFromInbox` (+4 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 598 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -576,16 +576,16 @@ Nodes (9): App(), MessageWindow(), link(), ThemePreference, useTheme(), Window, 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `package.json`, `@tauri-apps/api`, `MenuDialogs.tsx`, `useMailSync.ts`, `McpTab.tsx`, `mailBackend.ts`, `AppIcon`, `MailboxId`, `ThreadMessage.tsx`, `useMenuCommands.ts`, `useExtendedCommands.ts`, `EmailMessage`, `SignatureEditor.tsx`, `useMenuBar.ts`, `storage.ts`, `EmailMessage`, `useMessageSelection.ts`, `@tauri-apps/api`, `FontSetting.tsx`, `rules.ts`, `dates.ts`, `FindBar.tsx`, `AddAccountModal.tsx`, `@tauri-apps/api`, `App.tsx`, `ComposeModal.tsx`, `vibrancy.ts`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
-- **What connects `TAG`, `mail-linux`, `Windows` to the rest of the system?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **What connects `TAG`, `mail-linux`, `RFC-5322` to the rest of the system?**
   _9 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.06090808416389812 - nodes in this community are weakly interconnected._
 - **Why does `MailApp()` connect `MailApp` to `@tauri-apps/api`, `MenuDialogs.tsx`, `useMailSync.ts`, `mailBackend.ts`, `AppIcon`, `ComposeModal.tsx`, `MailboxId`, `ThreadMessage.tsx`, `react`, `useMenuCommands.ts`, `useExtendedCommands.ts`, `EmailMessage`, `useMenuBar.ts`, `storage.ts`, `EmailMessage`, `useMessageSelection.ts`, `@tauri-apps/api`, `FontSetting.tsx`, `rules.ts`, `AddAccountModal.tsx`, `@tauri-apps/api`, `sortRows.ts`, `App.tsx`, `vibrancy.ts`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `@tauri-apps/api` be split into smaller, more focused modules?**
   _Cohesion score 0.12333333333333334 - nodes in this community are weakly interconnected._
 - **Why does `Store` connect `Store` to `smtp_limit.rs`, `local.rs`, `sync_folder`, `lib.rs`, `sync.rs`, `MailState`, `crypt.rs`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **Should `csp` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._

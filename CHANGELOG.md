@@ -2,6 +2,7 @@
 
 ### Barra dei menu
 - Su Linux e Windows la barra **di sistema** ora fa parte della finestra, invece di comparire fuori dalla cornice.
+- Windows: la barra a comparsa non allunga più la finestra, scende il contenuto. Corregge i casi in cui non compariva.
 - Nelle nuove installazioni la barra di sistema è quella predefinita; la scelta già salvata non cambia.
 
 ### Messaggi

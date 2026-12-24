@@ -1968,9 +1968,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useMenuBar.ts": {
-    "mtime": 1798117654.2047598,
-    "seen": 1798117670.7220767,
-    "ast_hash": "8529c479ff03db55cb01e7ae6b458b64",
+    "mtime": 1798118500.4572873,
+    "seen": 1798118504.3170443,
+    "ast_hash": "2fd25be81460b6347af1efe955ba640d",
     "semantic_hash": ""
   },
   "src/utils/menu.ts": {
@@ -2196,9 +2196,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798117617.4149146,
-    "seen": 1798117632.5366282,
-    "ast_hash": "556329ab3f5622f653113312616f8811",
+    "mtime": 1798118500.4575481,
+    "seen": 1798118504.3171184,
+    "ast_hash": "5fefcf476bbc1f9bb8f075960ebe0f3f",
     "semantic_hash": ""
   },
   "src-tauri/capabilities/message.json": {

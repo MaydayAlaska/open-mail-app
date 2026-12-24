@@ -19,7 +19,8 @@ const IS_LINUX = typeof navigator !== 'undefined' && /Linux/.test(navigator.user
  * Quanto è alta la zona sensibile in cima. Su Windows la finestra senza cornice tiene sul bordo
  * superiore una fascia invisibile per il ridimensionamento: il puntatore lì non arriva alla pagina.
  */
-const EDGE = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent) ? 12 : 4;
+const IS_WINDOWS = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent);
+const EDGE = IS_WINDOWS ? 12 : 4;
 
 /** Su Linux riserva (o toglie, con `bar` = 0) la striscia invisibile sopra la finestra. */
 async function setStrip(bar: number, open: boolean) {
@@ -122,8 +123,8 @@ export function useFixedMenu(mode: MenuBarMode) {
 
 /**
  * La barra che compare portando il puntatore sul bordo superiore. La finestra si allunga verso
- * l'alto, così l'interfaccia resta dov'è; a tutto schermo, ingrandita, o quando sopra non c'è
- * posto, è l'interfaccia ad abbassarsi.
+ * l'alto, così l'interfaccia resta dov'è; su Windows, a tutto schermo, ingrandita, o quando sopra
+ * non c'è posto, è l'interfaccia ad abbassarsi.
  */
 export function useHoverMenu(enabled: boolean) {
   const [view, setView] = useState<MenuView | null>(null);
@@ -163,7 +164,7 @@ export function useHoverMenu(enabled: boolean) {
         // Con la finestra in cima allo schermo la striscia finirebbe sotto il pannello.
         if (ceiling === undefined || pos.y >= ceiling) kind = 'grow';
         await setStrip(BAR, true);
-      } else if (inTauri() && !IS_LINUX) {
+      } else if (inTauri() && !IS_LINUX && !IS_WINDOWS) {
         const { getCurrentWindow, currentMonitor, PhysicalPosition, PhysicalSize } = await import(
           '@tauri-apps/api/window'
         );
@@ -190,7 +191,13 @@ export function useHoverMenu(enabled: boolean) {
       state.current.top = kind === 'push' && state.current.strip ? BAR : 0;
       setView({ kind, base, shown: false });
       await wait(30);
-      if (grow) await grow();
+      // Se la finestra non si lascia allungare, scende l'interfaccia: la barra deve comparire comunque.
+      if (grow) {
+        await grow().catch((err) => {
+          console.error('Barra dei menu', err);
+          setView((v) => v && { ...v, kind: 'push' });
+        });
+      }
       setView((v) => v && { ...v, shown: true });
     });
   }, []);
