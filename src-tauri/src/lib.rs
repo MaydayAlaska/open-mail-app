@@ -205,16 +205,6 @@ async fn mail_forget_password(state: State<'_, MailState>, account_id: String) -
         .map_err(|e| e.to_string())?
 }
 
-/// Toglie la barra dei menu di sistema quando si passa a quella nella finestra.
-#[tauri::command]
-fn remove_app_menu(app: tauri::AppHandle) -> Result<(), String> {
-    #[cfg(not(target_os = "macos"))]
-    app.remove_menu().map_err(|err| err.to_string())?;
-    #[cfg(target_os = "macos")]
-    let _ = app;
-    Ok(())
-}
-
 /// Con XWayland l'app sa dove si trova la finestra, e quindi se sopra c'è posto per la barra
 /// a comparsa; con Wayland non può saperlo.
 #[cfg(target_os = "linux")]
@@ -222,11 +212,11 @@ fn prefer_movable_window() {
     let data = std::env::var_os("XDG_DATA_HOME")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|home| std::path::Path::new(&home).join(".local/share")));
-    let system_menu = data
+    let hover_menu = data
         .and_then(|dir| std::fs::read(dir.join("com.loris.mail-linux/profile.json")).ok())
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-        .is_some_and(|profile| profile["profile"]["settings"]["menuBar"] == "system");
-    if !system_menu {
+        .is_some_and(|profile| profile["profile"]["settings"]["menuBar"] == "hover");
+    if hover_menu {
         gtk::gdk::set_allowed_backends("x11,wayland");
     }
 }
@@ -753,7 +743,6 @@ pub fn run() {
             mail_store_password,
             mail_forget_password,
             mail_store_warning,
-            remove_app_menu,
             menu_strip,
             profile::profile_load,
             profile::profile_save,

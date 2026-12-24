@@ -12,6 +12,8 @@ interface MenuBarProps {
   openMenu: number | null;
   onOpenMenu: (index: number | null) => void;
   onClose: () => void;
+  /** Barra sempre visibile: lo spazio vuoto trascina la finestra. */
+  fixed?: boolean;
   /** Gli argomenti cercabili nel menu Aiuto, e come aprirli. */
   topics: string[];
   onOpenTopic: (title?: string) => void;
@@ -25,6 +27,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   openMenu,
   onOpenMenu,
   onClose,
+  fixed,
   topics,
   onOpenTopic,
 }) => {
@@ -40,6 +43,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
     <div
       className={`menubar ${current ? 'dropped' : ''}`}
       role="menubar"
+      data-tauri-drag-region={fixed || undefined}
       onMouseDown={(e) => {
         if (!(e.target as HTMLElement).closest('input')) e.preventDefault();
       }}

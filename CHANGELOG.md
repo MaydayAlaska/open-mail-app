@@ -1,5 +1,9 @@
 ## 0.0.30b
 
+### Barra dei menu
+- Su Linux e Windows la barra **di sistema** ora fa parte della finestra, invece di comparire fuori dalla cornice.
+- Nelle nuove installazioni la barra di sistema è quella predefinita; la scelta già salvata non cambia.
+
 ### Messaggi
 - Per gli account **Gmail**, le categorie in **Entrata** ora seguono quelle assegnate da Gmail via IMAP (`X-GM-EXT-1`): **Principale**, **Social**, **Aggiornamenti** e **Promozioni**.
 - Aggiunta la categoria **Social** nella barra delle categorie e nel menu **Messaggio › Categorizza mittente**.

@@ -2641,6 +2641,30 @@ body,
   clip-path: inset(0 0 0 0);
 }
 
+/* Barra «di sistema»: fa parte della finestra e il contenuto le sta sotto. */
+.mail-shell.menu-fixed {
+  position: relative;
+  padding-top: 30px;
+}
+
+.mail-shell.menu-fixed .compose-overlay {
+  top: 30px;
+}
+
+.mail-shell.menu-fixed > .sidebar {
+  border-top-left-radius: 0;
+}
+
+.menu-fixed .menubar {
+  clip-path: none;
+  transition: none;
+}
+
+.menu-fixed .menubar-title {
+  translate: none;
+  transition: none;
+}
+
 /* Con una tendina aperta il ritaglio va tolto, altrimenti la nasconderebbe. */
 .menu-in .menubar.dropped {
   clip-path: none;

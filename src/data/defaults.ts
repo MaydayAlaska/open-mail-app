@@ -16,8 +16,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   useMonoForPlain: false,
   colorQuotedText: true,
   composeFormat: 'rtf',
-  // Solo macOS ha di suo la barra in cima allo schermo.
-  menuBar: typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? 'system' : 'hover',
+  menuBar: 'system',
   undoSendDelay: '10s',
   threaded: true,
   rules: [],

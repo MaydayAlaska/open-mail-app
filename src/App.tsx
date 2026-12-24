@@ -94,7 +94,7 @@ import { useMenuCommands } from './hooks/useMenuCommands';
 import { emlAttachment } from './utils/forward';
 import { previousRecipients } from './utils/recipients';
 import { canBeFavorite, favoriteBoxes } from './utils/favorites';
-import { useHoverMenu, useNativeMenu } from './hooks/useMenuBar';
+import { useFixedMenu, useHoverMenu, useNativeMenu } from './hooks/useMenuBar';
 import { MenuBar } from './components/MenuBar';
 import { parseMailto } from './utils/mailto';
 import { markTrayNewMail, quitApp, setAutostart } from './utils/appWindow';
@@ -1381,7 +1381,9 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const menuMode = onboardingCompleted ? settings.menuBar : 'hover';
   const hoverMenu = useHoverMenu(onboardingCompleted && menuMode === 'hover');
-  useNativeMenu(menuMode, menus, commands, checked);
+  const fixedMenu = useFixedMenu(menuMode);
+  useNativeMenu(menus, commands, checked);
+  const menuBar = fixedMenu.visible ? fixedMenu : hoverMenu.view ? { ...hoverMenu, close: hoverMenu.hide } : null;
 
   useShortcuts(
     {
@@ -1447,24 +1449,29 @@ function MailApp({ initial }: { initial: Profile }) {
     <WindowControlsSideProvider value={settings.windowControlsSide ?? 'left'}>
     <div
       className={`mail-shell ${
-        hoverMenu.view ? `menu-${hoverMenu.view.kind} ${hoverMenu.view.shown ? 'menu-in' : ''}` : ''
+        fixedMenu.visible
+          ? 'menu-fixed'
+          : hoverMenu.view
+            ? `menu-${hoverMenu.view.kind} ${hoverMenu.view.shown ? 'menu-in' : ''}`
+            : ''
       }`}
       style={
         hoverMenu.view ? ({ '--menu-base': hoverMenu.view.base } as React.CSSProperties) : undefined
       }
       data-theme={theme}
     >
-      {hoverMenu.view && (
+      {menuBar && (
         <MenuBar
+          fixed={fixedMenu.visible}
           menus={menus}
           commands={commands}
           checked={checked}
-          openMenu={hoverMenu.openMenu}
-          onOpenMenu={hoverMenu.setOpenMenu}
-          onClose={hoverMenu.hide}
+          openMenu={menuBar.openMenu}
+          onOpenMenu={menuBar.setOpenMenu}
+          onClose={menuBar.close}
           topics={HELP_TOPICS.map((t) => t.title)}
           onOpenTopic={(topic) => {
-            hoverMenu.hide();
+            menuBar.close();
             setMenuDialog({ kind: 'help', topic });
           }}
         />

@@ -4,7 +4,7 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 
 ## Funzionalità principali
 - **Layout a 3 colonne** (barra laterale, lista messaggi, lettore) fedele a macOS Mail.app, con finestra senza cornice e controlli finestra in stile macOS o standard
-- **Barra dei menu** con le voci del Mail originale: a comparsa dal bordo superiore della finestra oppure di sistema (*Generali → Barra dei menu*). Le voci non ancora supportate sono disattivate
+- **Barra dei menu** con le voci del Mail originale: di sistema, sempre visibile (predefinita; su Linux e Windows sta dentro la finestra), oppure a comparsa dal bordo superiore (*Generali → Barra dei menu*). Le voci non ancora supportate sono disattivate
 - **Posta reale**: IMAP e POP3 in ricezione, SMTP in invio. L'account viene verificato prima di essere aggiunto. Provider predefiniti: iCloud, Microsoft Exchange, Google, Yahoo!, AOL, Aruba, oppure server a scelta
 - **Accesso** con password (per iCloud, Google, Yahoo! e AOL serve una *password per app*) oppure **OAuth2** per Google e Microsoft, con un ID client creato da te
 - **Sincronizzazione IMAP**: letto, contrassegni, spostamenti e cancellazioni vengono scritti sul server; la nuova posta viene segnalata con una notifica

@@ -4,6 +4,8 @@ import { Commands, NATIVE_KEYS } from '../utils/menu';
 
 export type MenuBarMode = 'hover' | 'system';
 
+const IS_MAC = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
+
 /** Altezza della barra, in pixel della pagina. */
 const BAR = 30;
 /** Quanto dura l'animazione: la stessa di `--menu-motion` nel CSS. */
@@ -45,6 +47,77 @@ export interface MenuView {
   base: string;
   /** Falso all'inizio e in chiusura: è il passaggio che il CSS anima. */
   shown: boolean;
+}
+
+/** Gli iframe del lettore non fanno risalire click e tasti alla finestra padre. */
+function watchFrames(onDown: () => void, onKey: (e: KeyboardEvent) => void) {
+  const frameDocs = () =>
+    [...document.querySelectorAll('iframe')].flatMap((f) => {
+      try {
+        return f.contentDocument ? [f.contentDocument] : [];
+      } catch {
+        return [];
+      }
+    });
+  const attach = () => {
+    for (const doc of frameDocs()) {
+      doc.addEventListener('mousedown', onDown, true);
+      doc.addEventListener('keydown', onKey, true);
+    }
+  };
+  const detach = () => {
+    for (const doc of frameDocs()) {
+      doc.removeEventListener('mousedown', onDown, true);
+      doc.removeEventListener('keydown', onKey, true);
+    }
+  };
+  const observer = new MutationObserver(() => {
+    detach();
+    attach();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  attach();
+  return () => {
+    observer.disconnect();
+    detach();
+  };
+}
+
+/**
+ * La barra «di sistema» fuori da macOS: sempre visibile, dentro la cornice della finestra.
+ * Quella nativa di GTK e Windows finirebbe fuori dalla cornice, che è disegnata dalla pagina.
+ */
+export function useFixedMenu(mode: MenuBarMode) {
+  const visible = mode === 'system' && !IS_MAC;
+  const [openMenu, setOpenMenu] = useState<number | null>(null);
+  const close = useCallback(() => setOpenMenu(null), []);
+  const open = openMenu !== null;
+
+  useEffect(() => {
+    if (!visible || !open) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target?.closest('.menubar-title, .menubar-panel')) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    };
+    const unwatchFrames = watchFrames(close, onKey);
+    window.addEventListener('mousedown', onDown, true);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('blur', close);
+    return () => {
+      unwatchFrames();
+      window.removeEventListener('mousedown', onDown, true);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('blur', close);
+    };
+  }, [visible, open, close]);
+
+  return { visible, openMenu, setOpenMenu, close };
 }
 
 /**
@@ -194,34 +267,7 @@ export function useHoverMenu(enabled: boolean) {
       window.clearTimeout(resizing);
       resizing = window.setTimeout(reserve, 100);
     };
-    const frameDocs = () =>
-      [...document.querySelectorAll('iframe')].flatMap((f) => {
-        try {
-          return f.contentDocument ? [f.contentDocument] : [];
-        } catch {
-          return [];
-        }
-      });
-    // Gli iframe del lettore non fanno risalire click e tasti alla finestra padre.
-    const onFrameDown = () => hide();
-    const attachFrames = () => {
-      for (const doc of frameDocs()) {
-        doc.addEventListener('mousedown', onFrameDown, true);
-        doc.addEventListener('keydown', onKey, true);
-      }
-    };
-    const detachFrames = () => {
-      for (const doc of frameDocs()) {
-        doc.removeEventListener('mousedown', onFrameDown, true);
-        doc.removeEventListener('keydown', onKey, true);
-      }
-    };
-    const observer = new MutationObserver(() => {
-      detachFrames();
-      attachFrames();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    attachFrames();
+    const unwatchFrames = watchFrames(() => hide(), onKey);
     reserve();
     window.addEventListener('resize', onResize);
     window.addEventListener('mousemove', onMove);
@@ -230,8 +276,7 @@ export function useHoverMenu(enabled: boolean) {
     window.addEventListener('blur', hide);
     document.documentElement.addEventListener('mouseleave', onLeave);
     return () => {
-      observer.disconnect();
-      detachFrames();
+      unwatchFrames();
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mousedown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
@@ -250,9 +295,7 @@ export function useHoverMenu(enabled: boolean) {
   return { view, openMenu, setOpenMenu, hide };
 }
 
-const IS_MAC = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
-
-/** Voci che macOS e GTK sanno eseguire da soli, con la loro scorciatoia. */
+/** Voci che macOS sa eseguire da soli, con la loro scorciatoia. */
 const PREDEFINED: Record<string, 'Cut' | 'Copy' | 'Paste' | 'SelectAll' | 'Undo' | 'Redo'> = {
   cut: 'Cut',
   copy: 'Copy',
@@ -263,10 +306,10 @@ const PREDEFINED: Record<string, 'Cut' | 'Copy' | 'Paste' | 'SelectAll' | 'Undo'
 };
 
 /**
- * La barra dei menu del sistema: in cima allo schermo su macOS, fissa nella finestra altrove.
- * Si ricostruisce solo quando cambiano voci, spunte o voci attive.
+ * La barra dei menu di macOS, in cima allo schermo. C'è sempre, anche con la barra «a comparsa»,
+ * per le scorciatoie. Si ricostruisce solo quando cambiano voci, spunte o voci attive.
  */
-export function useNativeMenu(mode: MenuBarMode, menus: MenuNode[], commands: Commands, checked: Set<string>) {
+export function useNativeMenu(menus: MenuNode[], commands: Commands, checked: Set<string>) {
   const latest = useRef(commands);
   latest.current = commands;
   const signature = JSON.stringify([
@@ -274,20 +317,10 @@ export function useNativeMenu(mode: MenuBarMode, menus: MenuNode[], commands: Co
     Object.keys(commands).filter((id) => commands[id]),
     [...checked],
   ]);
-  const installed = useRef(false);
-
   useEffect(() => {
-    if (!inTauri()) return;
+    if (!IS_MAC || !inTauri()) return;
     let stale = false;
     const apply = async () => {
-      // Su macOS una barra c'è sempre: anche «a comparsa» tiene quella di sistema, per le scorciatoie.
-      if (mode !== 'system' && !IS_MAC) {
-        if (!installed.current) return;
-        installed.current = false;
-        const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('remove_app_menu');
-        return;
-      }
       const { Menu, Submenu, MenuItem, CheckMenuItem, PredefinedMenuItem } = await import('@tauri-apps/api/menu');
       const build = async (node: MenuNode): Promise<any> => {
         if (node === '-') return PredefinedMenuItem.new({ item: 'Separator' });
@@ -295,7 +328,7 @@ export function useNativeMenu(mode: MenuBarMode, menus: MenuNode[], commands: Co
           return Submenu.new({ text: node.label, items: await Promise.all(node.items.map(build)) });
         }
         const id = node.id ?? '';
-        if (IS_MAC && PREDEFINED[id]) return PredefinedMenuItem.new({ item: PREDEFINED[id], text: node.label });
+        if (PREDEFINED[id]) return PredefinedMenuItem.new({ item: PREDEFINED[id], text: node.label });
         const options = {
           text: node.label,
           enabled: Boolean(latest.current[id]),
@@ -315,7 +348,6 @@ export function useNativeMenu(mode: MenuBarMode, menus: MenuNode[], commands: Co
       const menu = await Menu.new({ items: await Promise.all(menus.map(build)) });
       if (stale) return;
       await menu.setAsAppMenu();
-      installed.current = true;
     };
     // Più modifiche di fila fanno una sola ricostruzione.
     const wait = window.setTimeout(() => void apply().catch((err) => console.error('Menu di sistema', err)), 150);
@@ -323,5 +355,5 @@ export function useNativeMenu(mode: MenuBarMode, menus: MenuNode[], commands: Co
       stale = true;
       window.clearTimeout(wait);
     };
-  }, [mode, signature]);
+  }, [signature]);
 }
