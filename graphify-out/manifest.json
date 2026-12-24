@@ -1794,9 +1794,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/html.rs": {
-    "mtime": 1797678848.5019011,
-    "seen": 1797843977.4695926,
-    "ast_hash": "c5bd24e21a842e552a789b8e532ded7f",
+    "mtime": 1798117450.6065857,
+    "seen": 1798117466.1193252,
+    "ast_hash": "5d52caaec28f29ea29231ca4cb5d89b2",
     "semantic_hash": ""
   },
   "src-tauri/src/outbox.rs": {
@@ -1806,9 +1806,9 @@
     "semantic_hash": ""
   },
   "src/components/HtmlBody.tsx": {
-    "mtime": 1797678848.5039012,
-    "seen": 1797843977.4696531,
-    "ast_hash": "f31bd4dc689f3b46702eae84de8a6581",
+    "mtime": 1798117450.6067834,
+    "seen": 1798117466.11939,
+    "ast_hash": "bcbb8b81605d83ac141acf185e36ff5b",
     "semantic_hash": ""
   },
   "src/components/ThreadMessage.tsx": {

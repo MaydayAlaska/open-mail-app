@@ -88,6 +88,8 @@ const page = (html: string, remote: boolean, dark: boolean) =>
   `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${policy(remote)}">` +
   `<meta name="referrer" content="no-referrer">` +
   `<style>html,body{margin:0;background:#fff;color:#1d1d1f;overflow-y:hidden}` +
+  // Con `height:100%` del messaggio il corpo resterebbe alto quanto il riquadro e il resto sparirebbe.
+  `html,body{height:auto!important;min-height:0!important;max-height:none!important}` +
   `body{padding:22px 26px;font:13.5px/1.6 sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}` +
   `::highlight(find){background:#ffe066;color:#000}::highlight(find-current){background:#ff9f0a;color:#000}</style>` +
   (dark ? DARK : '') +

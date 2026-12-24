@@ -9,6 +9,8 @@ fn base<'a>() -> Builder<'a> {
     b.add_tags(["font", "center"])
         .add_tag_attributes("font", ["color", "face", "size"])
         .add_generic_attributes(["style", "align", "dir"])
+        // Il titolo del documento non fa parte del messaggio: va tolto insieme al testo.
+        .add_clean_content_tags(["title"])
         .link_rel(Some("noopener noreferrer"))
         .url_relative(UrlRelative::Deny);
     b
@@ -204,6 +206,15 @@ mod tests {
 <script>alert(1)</script><iframe src="https://x.it"></iframe><form action="https://x.it"><input></form>
 <a href="javascript:alert(1)">a</a><a href="https://esempio.it">b</a><img src="https://traccia.it/p.gif" onerror="x()">
 <meta http-equiv="refresh" content="0;url=https://x.it"><base href="https://x.it">"#;
+
+    #[test]
+    fn drops_the_document_title() {
+        let html = "<html><head><title>Ricevuta</title></head><body><p>Ciao</p></body></html>";
+        for clean in [for_reading(html), for_editing(html)] {
+            assert!(!clean.contains("Ricevuta"), "{clean}");
+            assert!(clean.contains("Ciao"));
+        }
+    }
 
     #[test]
     fn removes_active_content() {
