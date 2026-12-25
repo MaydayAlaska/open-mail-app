@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798195468.909889,
-    "seen": 1798195473.583572,
-    "ast_hash": "375767d54f07a4b53550286c1c4e92dc",
+    "mtime": 1798195511.898791,
+    "seen": 1798195531.7128024,
+    "ast_hash": "044443fb7b222629263a8d27b8704a37",
     "semantic_hash": ""
   },
   "index.html": {
@@ -1746,9 +1746,9 @@
     "semantic_hash": ""
   },
   "src/utils/mailBackend.ts": {
-    "mtime": 1798195435.693596,
-    "seen": 1798195473.5835352,
-    "ast_hash": "2e7f8384ed9fc72064c61c91ca3e2ca7",
+    "mtime": 1798195511.8984451,
+    "seen": 1798195531.7127414,
+    "ast_hash": "c90e2617cc22622fbe75fb57cfed2715",
     "semantic_hash": ""
   },
   "src/utils/storage.ts": {
@@ -2682,9 +2682,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/sender_check.rs": {
-    "mtime": 1798195435.6920536,
-    "seen": 1798195473.5833943,
-    "ast_hash": "f07586be4a6464fb61b5b08ebd5e92cd",
+    "mtime": 1798195511.898256,
+    "seen": 1798195531.7125094,
+    "ast_hash": "af81c7f7e9fb50ad9231d729a630f5c2",
     "semantic_hash": ""
   },
   "src/components/SenderWarning.tsx": {
@@ -2700,9 +2700,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useSenderCheck.ts": {
-    "mtime": 1798195435.6940556,
-    "seen": 1798195473.5835054,
-    "ast_hash": "e02d18979532d6f8516a62e8686c3f82",
+    "mtime": 1798195511.8986878,
+    "seen": 1798195531.7126932,
+    "ast_hash": "03bdced9a49f239cd8e16d192bbae388",
     "semantic_hash": ""
   },
   "src/hooks/useSenderTrust.ts": {

@@ -66,8 +66,14 @@ const OFFICIAL: &[&str] = &[
     "team", "update", "verification", "no", "reply", "noreply", "inc", "ltd", "llc", "corp", "group", "the", "contact",
     "online", "secure", "helpdesk", "express", "promo", "it", "com", "italia", "italy", "europe", "spa", "srl", "s", "p",
     "a", "assistenza", "cliente", "clienti", "servizio", "servizi", "sicurezza", "notifica", "notifiche", "avviso",
-    "avvisi", "supporto", "area", "di", "il", "ufficiale", "verifica", "pagamenti", "banca",
+    "avvisi", "supporto", "area", "di", "il", "ufficiale", "verifica", "pagamenti", "banca", "logo",
 ];
+
+/// Il loro marchio compare nei messaggi di tutti: chi si può seguire o pagare lì.
+const EVERYWHERE: &[&str] = &["Google", "Apple", "Amazon", "Facebook", "Instagram", "WhatsApp", "LinkedIn", "Spotify", "UPS", "Booking.com"];
+
+/// Chi inoltra o risponde mostra le immagini del messaggio di partenza.
+const PASSED_ON: &[&str] = &["fwd:", "fw:", "re:", "r:", "i:", "aw:", "wg:", "tr:", "rv:", "enc:"];
 
 /// Parole con cui un nome si presenta come una banca o un ufficio.
 const CLAIMS: &[&str] = &[
@@ -190,6 +196,7 @@ enum Doubt {
     Mixed { place: String },
     SaysOther { said: String, from: String },
     NotFrom { company: &'static str, place: String },
+    Shows { company: String, place: String },
     OtherAddress { name: String, known: String, from: String },
     OtherPlace { name: String, known: String, place: String },
     Private { name: String, place: String },
@@ -358,15 +365,58 @@ fn looks(known: &Known, name: &str, local: &str, address: &str, place: &str, sho
     claims.then(|| Doubt::Private { name: name.into(), place: place.into() })
 }
 
+/// Il testo alternativo della prima immagine che ne ha uno: di solito è il marchio di chi scrive.
+fn sign(html: &str) -> Option<String> {
+    let alt = |tag: &str| {
+        let (_, rest) = tag[..tag.find('>').unwrap_or(tag.len())].split_once("alt=\"")?;
+        let words = rest.split('"').next()?.trim();
+        (!words.is_empty()).then(|| words.to_string())
+    };
+    html.split("<img").skip(1).take(8).find_map(alt)
+}
+
+/// Un messaggio di uno sconosciuto che porta il marchio di un'azienda che non c'entra col suo dominio.
+fn shows(known: &Known, html: &str, subject: &str, address: &str) -> Option<Doubt> {
+    let subject = subject.trim_start().to_lowercase();
+    if PASSED_ON.iter().any(|sign| subject.starts_with(sign)) {
+        return None;
+    }
+    let address = address.trim().to_lowercase();
+    let place = place_of(&address);
+    let stranger = !known.own.contains(&address) && (!known.own.contains(&place) || FREE.contains(&place.as_str()));
+    if !stranger {
+        return None;
+    }
+    let label = label_of(&place);
+    let form = words(&sign(html)?);
+    let listed: Vec<_> = COMPANIES.iter().filter(|(company, _)| !EVERYWHERE.contains(company) && is_named(&form, company)).collect();
+    if listed.iter().any(|(company, places)| plain(company) == label || places.contains(&place.as_str())) {
+        return None;
+    }
+    let learned = || known.companies.iter().find(|(company, its)| label_of(its) != label && is_named(&form, company)).map(|(company, _)| company.clone());
+    let company = listed.first().map(|(company, _)| company.to_string()).or_else(learned)?;
+    Some(Doubt::Shows { company, place: idna::domain_to_unicode(&place).0 })
+}
+
+/// Il giudizio sull'intero messaggio: il marchio si guarda solo se l'indirizzo non ha già detto di peggio.
+fn judge(known: &Known, name: &str, address: &str, subject: &str, html: &str, unproven: bool, trusted: bool) -> Option<Doubt> {
+    let found = doubt(known, name, address, unproven, trusted);
+    match found {
+        None | Some(Doubt::Private { .. } | Doubt::Unproven { .. }) if !trusted => shows(known, html, subject, address).or(found),
+        _ => found,
+    }
+}
+
 fn explain(doubt: Doubt) -> Warning {
     const FAKE: &str = "Il mittente sembra falso";
-    let strong = !matches!(doubt, Doubt::Private { .. } | Doubt::Unproven { .. } | Doubt::OtherAddress { .. } | Doubt::OtherPlace { .. });
+    let strong = !matches!(doubt, Doubt::Private { .. } | Doubt::Unproven { .. } | Doubt::OtherAddress { .. } | Doubt::OtherPlace { .. } | Doubt::Shows { .. });
     let excused = !matches!(doubt, Doubt::Unproven { .. });
     let (title, text) = match doubt {
         Doubt::Imitates { place, real } => (FAKE.into(), format!("L’indirizzo termina con {place}. Somiglia a {real}, ma è di qualcun altro.")),
         Doubt::Mixed { place } => (FAKE.into(), format!("L’indirizzo termina con {place}, che mescola lettere di alfabeti diversi ma dall’aspetto uguale.")),
         Doubt::SaysOther { said, from } => (FAKE.into(), format!("Il nome mostra {said}, ma il messaggio arriva da {from}.")),
         Doubt::NotFrom { company, place } => (format!("Probabilmente non è {company}"), format!("Il nome dice {company}, ma l’indirizzo termina con {place}.")),
+        Doubt::Shows { company, place } => (format!("Probabilmente non è {company}"), format!("Il messaggio mostra il marchio di {company}, ma arriva da {place}.")),
         Doubt::OtherAddress { name, known, from } => (format!("Conosci {name} con un altro indirizzo"), format!("Di solito scrivi a {known}. Questo messaggio arriva da {from}.")),
         Doubt::OtherPlace { name, known, place } => (format!("{name} di solito scrive da un altro dominio"), format!("Finora i suoi messaggi arrivavano da {known}, questo da {place}. Attenzione se non lo aspettavi.")),
         Doubt::Private { name, place } => ("Indirizzo privato".into(), format!("Chiunque può creare un indirizzo su {place} e chiamarlo «{name}». Banche e aziende scrivono dal proprio dominio.")),
@@ -447,9 +497,9 @@ pub fn learn_senders(learned: tauri::State<'_, Learned>, contacts: Vec<Contact>,
 }
 
 #[tauri::command]
-pub fn check_sender(learned: tauri::State<'_, Learned>, name: String, address: String, unproven: bool, trusted: bool) -> Option<Warning> {
+pub fn check_sender(learned: tauri::State<'_, Learned>, name: String, address: String, subject: String, html: Option<String>, unproven: bool, trusted: bool) -> Option<Warning> {
     let known = learned.0.read().unwrap_or_else(|p| p.into_inner());
-    doubt(&known, &name, &address, unproven, trusted).map(explain)
+    judge(&known, &name, &address, &subject, html.as_deref().unwrap_or_default(), unproven, trusted).map(explain)
 }
 
 #[tauri::command]
@@ -544,6 +594,26 @@ mod tests {
         ] {
             assert_eq!(learned(name, address), None, "{name} {address}");
         }
+    }
+
+    #[test]
+    fn sees_the_sign_of_a_company() {
+        let body = |alt: &str| format!("<p>Ciao</p><img src=\"x\" alt=\"\"><img src=\"cid:1\" alt=\"{alt}\"><img alt=\"DHL\">");
+        let of = |alt: &str, address: &str, subject: &str| judge(&archive(), "", address, subject, &body(alt), false, false);
+        assert!(matches!(of("PayPal logo", "kq81x@altrove.example", "Pagamento"), Some(Doubt::Shows { .. })));
+        assert!(matches!(of("Lumenbank", "kq81x@gmail.com", "Avviso"), Some(Doubt::Shows { .. })), "imparata dall'archivio");
+        for (alt, address, subject) in [
+            ("PayPal", "service@paypal.it", "Pagamento"),
+            ("Poste Italiane", "info@posteitaliane.it", "Avviso"),
+            ("Lumenbank", "info@lumenbank.example", "Avviso"),
+            ("Instagram", "shop@negozio.example", "Novità"),
+            ("PayPal", "kq81x@altrove.example", "Fwd: Pagamento"),
+            ("PayPal", "anna@studionorte.example", "Pagamento"),
+            ("Le nostre scarpe", "shop@scarpe.example", "Saldi"),
+        ] {
+            assert_eq!(of(alt, address, subject), None, "{alt} {address}");
+        }
+        assert_eq!(judge(&archive(), "", "kq81x@altrove.example", "x", &body("PayPal"), false, true), None);
     }
 
     #[test]

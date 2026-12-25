@@ -261,8 +261,14 @@ export interface SenderWarningInfo {
 export const learnSenders = (contacts: SenderContact[], own: string[]) =>
   call<void>('learn_senders', { contacts, own });
 
-export const checkSender = (name: string, address: string, unproven: boolean, trusted: boolean) =>
-  call<SenderWarningInfo | null>('check_sender', { name, address, unproven, trusted });
+export const checkSender = (message: {
+  name: string;
+  address: string;
+  subject: string;
+  html: string | null;
+  unproven: boolean;
+  trusted: boolean;
+}) => call<SenderWarningInfo | null>('check_sender', message);
 
 /** `url` senza tracciamento; `said` è il sito scritto nel testo, se il collegamento porta altrove. */
 export const inspectLink = (url: string, shown: string) =>
