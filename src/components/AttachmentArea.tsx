@@ -3,6 +3,7 @@ import { AppIcon } from './AppIcon';
 import type { Attachment } from '../types';
 import { PDF_MAX_PAGES, PDF_MAX_PREVIEWS, renderPdf } from '../utils/pdf';
 import { ContextMenu, ContextMenuEntry } from './ContextMenu';
+import { t } from '../i18n';
 
 /** Come leggere un allegato per disegnarlo nel messaggio. */
 export interface AttachmentPreviews<T> {
@@ -182,21 +183,21 @@ export const AttachmentArea: React.FC<Props> = ({
   const entries = (index: number): ContextMenuEntry[] => {
     const previewable = Boolean(load && canPreview(attachments[index]));
     return [
-      { label: 'Apri allegato', disabled: !onAttachment, onClick: () => onAttachment?.(index, false) },
+      { label: t('attachment.open'), disabled: !onAttachment, onClick: () => onAttachment?.(index, false) },
       {
-        label: 'Visualizzazione rapida dell’allegato',
+        label: t('attachment.quickLook'),
         disabled: !previewable,
         onClick: () => setQuickLook(index),
       },
       { divider: true },
-      { label: 'Salva allegato…', disabled: !onSaveAs, onClick: () => onSaveAs?.(index) },
+      { label: t('attachment.save'), disabled: !onSaveAs, onClick: () => onSaveAs?.(index) },
       {
-        label: 'Salva nella cartella di download',
+        label: t('attachment.download'),
         disabled: !onAttachment,
         onClick: () => onAttachment?.(index, true),
       },
       {
-        label: 'Copia immagine',
+        label: t('attachment.copyImage'),
         disabled: !inline.has(index) || (attachments[index].type === 'pdf' && isCollapsed(index)),
         onClick: () => {
           const box = boxes.current.get(index);

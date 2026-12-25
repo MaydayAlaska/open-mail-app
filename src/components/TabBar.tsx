@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppIcon } from './AppIcon';
+import { t } from '../i18n';
 
 /** I pannelli aperti; compare quando sono almeno due. */
 export const TabBar: React.FC<{
@@ -14,7 +15,7 @@ export const TabBar: React.FC<{
         <button type="button" role="tab" aria-selected={tab.id === active} onClick={() => onSelect(tab.id)}>
           {tab.label}
         </button>
-        <button type="button" title="Chiudi pannello" onClick={() => onClose(tab.id)}>
+        <button type="button" title={t('tabs.close')} onClick={() => onClose(tab.id)}>
           <AppIcon id="close" size={11} />
         </button>
       </div>

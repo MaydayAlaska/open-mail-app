@@ -7,6 +7,7 @@ import type { MailSettings } from './SettingsModal';
 import { SourceDialog } from './SourceDialog';
 import { Toggle, TogglesDialog } from './TogglesDialog';
 import { TOOLBAR_GROUPS } from '../data/toolbar';
+import { t } from '../i18n';
 
 export type ExtendedDialog =
   | { kind: 'quickOpen' | 'favorite' | 'related' | 'toolbar' | 'substitutions' | 'categoryInfo' }
@@ -72,8 +73,8 @@ export const ExtendedDialogs: React.FC<Props> = (props) => {
       return (
         <TogglesDialog
           title="Personalizza la barra strumenti"
-          toggles={TOOLBAR_GROUPS.map(({ id, label }) => ({
-            label,
+          toggles={TOOLBAR_GROUPS.map(({ id, label: key }) => ({
+            label: t(key),
             on: !settings.toolbarHidden.includes(id),
             toggle: () =>
               setSettings((s) => ({

@@ -1,15 +1,16 @@
 /** Categorie e urgenza dei messaggi, decise qui da intestazioni e parole chiave: nessun dato esce. */
 import type { EmailMessage } from '../types';
 import { addressKey, reminderKey } from './rules';
+import type { MessageKey } from '../i18n';
 
 export type Category = 'primary' | 'social' | 'transactions' | 'updates' | 'promotions';
 
-export const CATEGORIES: { id: Category; label: string }[] = [
-  { id: 'primary', label: 'Principale' },
-  { id: 'social', label: 'Social' },
-  { id: 'transactions', label: 'Transazioni' },
-  { id: 'updates', label: 'Aggiornamenti' },
-  { id: 'promotions', label: 'Promozioni' },
+export const CATEGORIES: { id: Category; label: MessageKey }[] = [
+  { id: 'primary', label: 'category.primary' },
+  { id: 'social', label: 'category.social' },
+  { id: 'transactions', label: 'category.transactions' },
+  { id: 'updates', label: 'category.updates' },
+  { id: 'promotions', label: 'category.promotions' },
 ];
 
 const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.id));

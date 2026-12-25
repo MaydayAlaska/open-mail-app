@@ -24,6 +24,7 @@ import { suggestMailbox } from '../utils/suggest';
 import type { TypingPrefs } from '../utils/substitutions';
 import { useHistory, Place } from './useHistory';
 import { useTabs } from './useTabs';
+import { t } from '../i18n';
 
 interface Params {
   composing: boolean;
@@ -269,9 +270,9 @@ export function useExtendedCommands(p: Params) {
 
   // Il nome della casella suggerita si legge già nel menu.
   const suggestedName =
-    suggested === 'archive' ? 'Archivio' : own.find((f) => f.mailbox === suggested)?.path;
+    suggested === 'archive' ? t('box.archive') : own.find((f) => f.mailbox === suggested)?.path;
   const labels: Record<string, string> = suggestedName
-    ? { suggested: `Sposta nella casella suggerita: ${suggestedName}` }
+    ? { suggested: t('menu.moveToSuggestedNamed', { name: suggestedName }) }
     : {};
 
   return { commands, checked, labels, tabs, dialog, setDialog, redirectMessage };

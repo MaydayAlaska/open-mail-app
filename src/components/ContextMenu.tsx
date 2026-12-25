@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { AppIcon } from './AppIcon';
+import { MessageKey, t } from '../i18n';
 
-export const FLAG_COLORS: { name: string; hex: string }[] = [
-  { name: 'Arancione', hex: '#ff9f0a' },
-  { name: 'Rosso', hex: '#ff453a' },
-  { name: 'Viola', hex: '#bf5af2' },
-  { name: 'Blu', hex: '#0a84ff' },
-  { name: 'Giallo', hex: '#ffd60a' },
-  { name: 'Verde', hex: '#30d158' },
-  { name: 'Grigio', hex: '#8e8e93' },
+export const FLAG_COLORS: { id: string; label: MessageKey; hex: string }[] = [
+  { id: 'Orange', label: 'flag.orange', hex: '#ff9f0a' },
+  { id: 'Red', label: 'flag.red', hex: '#ff453a' },
+  { id: 'Purple', label: 'flag.purple', hex: '#bf5af2' },
+  { id: 'Blue', label: 'flag.blue', hex: '#0a84ff' },
+  { id: 'Yellow', label: 'flag.yellow', hex: '#ffd60a' },
+  { id: 'Green', label: 'flag.green', hex: '#30d158' },
+  { id: 'Gray', label: 'flag.gray', hex: '#8e8e93' },
 ];
 
 export interface ContextMenuEntry {
@@ -67,12 +68,12 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
         if (item.type === 'flags') {
           return (
             <div key={idx} className="ctx-flags-block">
-              <div className="ctx-flags-label">{item.label || 'Contrassegno:'}</div>
+              <div className="ctx-flags-label">{item.label || t('flag.label')}</div>
               <div className="ctx-flags-row">
                 <button
                   type="button"
                   className="ctx-flag-btn"
-                  title="Rimuovi contrassegno"
+                  title={t('flag.remove')}
                   onClick={() => {
                     item.onSelectFlag?.(null);
                     onClose();
@@ -87,7 +88,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
                     key={c.hex}
                     type="button"
                     className={`ctx-flag-btn ${item.activeFlagColor === c.hex ? 'selected' : ''}`}
-                    title={c.name}
+                    title={t(c.label)}
                     onClick={() => {
                       item.onSelectFlag?.(c.hex);
                       onClose();

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { MAILBOXES } from './data/mailboxes';
+import { mailboxes } from './data/mailboxes';
 import { withContentScheme } from './utils/contentSchemes';
 import { AppIconsProvider } from './components/AppIcon';
 import { WindowControlsSideProvider } from './components/WindowControls';
@@ -106,7 +106,7 @@ import type { Contact } from './utils/mailBackend';
 import { backendsOf } from './data/photoSources';
 import { SenderPhotos } from './hooks/useSenderPhoto';
 import { forgetPhotoCache } from './utils/photoCache';
-import { CATEGORY_BOXES } from './components/categoryBoxes';
+import { categoryBoxes } from './components/categoryBoxes';
 import { listView } from './utils/listView';
 import { ReplyDraft, replyWithAttachments } from './utils/replyAttachments';
 import { MenuDialog, MenuDialogs } from './components/MenuDialogs';
@@ -121,6 +121,7 @@ import { MenuBar } from './components/MenuBar';
 import { parseMailto } from './utils/mailto';
 import { markTrayNewMail, quitApp, setAutostart } from './utils/appWindow';
 import { useCloseBehavior } from './hooks/useCloseBehavior';
+import { t } from './i18n';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -524,18 +525,18 @@ function MailApp({ initial }: { initial: Profile }) {
   const locateMessage = (m: EmailMessage) => {
     const box =
       folders[m.accountId ?? '']?.find((f) => f.mailbox === m.mailbox)?.name ??
-      MAILBOXES.find((b) => b.id === m.mailbox)?.label;
+      mailboxes().find((b) => b.id === m.mailbox)?.label;
     const acc = accounts.find((a) => a.id === m.accountId);
     return [box, acc && (acc.description || acc.name)].filter(Boolean).join(' - ');
   };
   const activeFolder = allFolders.find((f) => f.mailbox === activeMailbox);
   const activeSmart = settings.smartMailboxes.find((b) => `smart:${b.id}` === activeMailbox);
-  const activeMailboxItem = MAILBOXES.find((b) => b.id === activeMailbox) ?? {
+  const activeMailboxItem = mailboxes().find((b) => b.id === activeMailbox) ?? {
     id: activeMailbox,
     label:
       activeMailbox === 'outbox'
-        ? 'In uscita'
-        : activeSmart?.name ?? activeFolder?.path ?? 'Casella',
+        ? t('box.outbox')
+        : activeSmart?.name ?? activeFolder?.path ?? t('box.generic'),
     section: 'icloud' as const,
   };
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
@@ -1159,12 +1160,12 @@ function MailApp({ initial }: { initial: Profile }) {
         items: [
           ...(outbox.items.find((i) => i.id === msg.id)?.state === 'failed'
             ? [{
-                label: 'Riprova invio',
+                label: t('outbox.retry'),
                 onClick: () => void retryOutbox(msg.id).catch((err) => setActionError(errorText(err))),
               }]
             : []),
-          { label: 'Modifica', onClick: () => takeBack(msg.id, true) },
-          { label: 'Annulla invio', danger: true, onClick: () => takeBack(msg.id, false) },
+          { label: t('outbox.edit'), onClick: () => takeBack(msg.id, true) },
+          { label: t('outbox.cancel'), danger: true, onClick: () => takeBack(msg.id, false) },
         ],
       });
       return;
@@ -1204,7 +1205,7 @@ function MailApp({ initial }: { initial: Profile }) {
         onToggleBlocked: (m) => {
           const blocking = !settings.blockedSenders.includes(addressKey(m.fromEmail));
           toggleAddress('blockedSenders', m.fromEmail);
-          if (blocking) moveRow(m, 'junk', 'Sposto in Indesiderati');
+          if (blocking) moveRow(m, 'junk', t('action.movingToJunk'));
         },
         isBlocked: settings.blockedSenders.includes(addressKey(msg.fromEmail)),
       }, folders[msg.accountId ?? '']),
@@ -1231,11 +1232,11 @@ function MailApp({ initial }: { initial: Profile }) {
         x: e.clientX,
         y: e.clientY,
         items: [
-          { label: 'Modifica casella smart…', onClick: () => setSmartDraft(smart) },
+          { label: t('smart.edit'), onClick: () => setSmartDraft(smart) },
           ...[...settings.smartFolders, { id: undefined, name: '' }]
             .filter((f) => f.id !== smart.folderId && (f.id || smart.folderId))
             .map((f) => ({
-              label: f.id ? `Sposta nella cartella “${f.name}”` : 'Togli dalla cartella',
+              label: f.id ? t('smart.moveToFolder', { name: f.name }) : t('smart.removeFromFolder'),
               onClick: () =>
                 setSettings((s) => ({
                   ...s,
@@ -1245,7 +1246,7 @@ function MailApp({ initial }: { initial: Profile }) {
                 })),
             })),
           {
-            label: 'Elimina casella smart',
+            label: t('smart.delete'),
             danger: true,
             onClick: () => {
               setSettings((s) => ({
@@ -1298,7 +1299,7 @@ function MailApp({ initial }: { initial: Profile }) {
         onExport: () =>
           void exportBox(
             messages.filter(inBox),
-            MAILBOXES.find((b) => b.id === boxId)?.label ?? folder?.name ?? 'Posta'
+            mailboxes().find((b) => b.id === boxId)?.label ?? folder?.name ?? t('box.mail')
           ),
         onImport: importTarget && (() => importInto(importTarget, boxId)),
         onEmptyJunk: has('junk') ? () => confirmEmpty('junk', accountId) : undefined,
@@ -1331,7 +1332,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
   /** Tutte le caselle, con il nome con cui si cercano. */
   const boxOptions = [
-    ...MAILBOXES.map((b) => ({ id: b.id, label: b.label })),
+    ...mailboxes().map((b) => ({ id: b.id, label: b.label })),
     ...allFolders.filter((f) => !f.kind && f.selectable).map((f) => ({ id: f.mailbox, label: f.path })),
     ...settings.smartMailboxes.map((b) => ({ id: `smart:${b.id}` as MailboxId, label: b.name })),
   ];
@@ -1588,7 +1589,7 @@ function MailApp({ initial }: { initial: Profile }) {
                   y: e.clientY,
                   items: [
                     {
-                      label: 'Elimina cartella',
+                      label: t('smart.deleteFolder'),
                       danger: true,
                       onClick: () =>
                         setSettings((s) => ({
@@ -1668,7 +1669,7 @@ function MailApp({ initial }: { initial: Profile }) {
               {settings.favoritesBar && (
                 <FavoritesBar
                   boxes={[
-                    ...MAILBOXES.filter((b) => b.section === 'favorites'),
+                    ...mailboxes().filter((b) => b.section === 'favorites'),
                     ...favoriteBoxes(settings.favoriteMailboxes, allFolders),
                   ]}
                   active={activeMailbox}
@@ -1678,7 +1679,7 @@ function MailApp({ initial }: { initial: Profile }) {
               )}
               {settings.showCategories && (
                 <FavoritesBar
-                  boxes={CATEGORY_BOXES}
+                  boxes={categoryBoxes()}
                   active={(category ?? 'all') as MailboxId}
                   counts={{}}
                   onSelect={(id) => setCategory((id as string) === 'all' ? null : (id as unknown as Category))}
@@ -1713,7 +1714,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
           <SenderTrust.Provider
             value={{
-              ...senderTrust(settings, setSettings, (m) => moveRow(m, 'junk', 'Sposto in Indesiderati')),
+              ...senderTrust(settings, setSettings, (m) => moveRow(m, 'junk', t('action.movingToJunk'))),
               // Entrambi solo crescono: la somma cambia quando cambia uno dei due.
               lesson: lesson + blocklists.revision,
             }}
@@ -1725,7 +1726,7 @@ function MailApp({ initial }: { initial: Profile }) {
               selectedMessage={selectedMessage}
               selectedCount={activeSelection.length}
               bulkMarkReadLabel={
-                shouldMarkRead(activeSelection) ? 'Segna come letti' : 'Segna come non letti'
+                shouldMarkRead(activeSelection) ? t('action.markAllRead') : t('action.markAllUnread')
               }
               onBulkMarkRead={() => {
                 const seen = shouldMarkRead(activeSelection);
@@ -1734,7 +1735,7 @@ function MailApp({ initial }: { initial: Profile }) {
                 );
                 setRead(all, seen);
               }}
-              onBulkArchive={() => moveRows(activeSelection, 'archive', 'Archivio messaggi')}
+              onBulkArchive={() => moveRows(activeSelection, 'archive', t('action.archivingMessages'))}
               onBulkDelete={() => deleteRows(activeSelection)}
               thread={thread.map((m) => withPriority(m, settings.priorities))}
               onAttachment={handleAttachment}
@@ -1845,7 +1846,7 @@ function MailApp({ initial }: { initial: Profile }) {
           moveTargets={[
             ...(['inbox', 'archive', 'junk', 'trash'] as const).map((id) => ({
               value: id as MailboxId,
-              label: MAILBOXES.find((b) => b.id === id)?.label ?? id,
+              label: mailboxes().find((b) => b.id === id)?.label ?? id,
             })),
             ...accounts.flatMap((a) =>
               (folders[a.id] ?? [])

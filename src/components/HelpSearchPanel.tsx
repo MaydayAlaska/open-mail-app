@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import type { MenuNode } from '../data/menus';
 import type { Commands } from '../utils/menu';
+import { t } from '../i18n';
 import { MenuHit, searchMenus } from '../utils/menuSearch';
 
 const WIDTH = 340;
@@ -63,7 +64,7 @@ export const HelpSearchPanel: React.FC<HelpSearchPanelProps> = ({
 
   const hits = searchMenus(menus, query);
   const needle = query.trim().toLowerCase();
-  const matching = needle ? topics.filter((t) => t.toLowerCase().includes(needle)) : [];
+  const matching = needle ? topics.filter((topic) => topic.toLowerCase().includes(needle)) : [];
 
   const results = needle
     ? [
@@ -81,7 +82,7 @@ export const HelpSearchPanel: React.FC<HelpSearchPanelProps> = ({
         })),
         ...[...matching, ''].map((title) => ({
           key: `t${title}`,
-          label: title || 'Mostra tutti gli argomenti dell’aiuto',
+          label: title || t('menu.allTopics'),
           hit: null,
           run: () => {
             onClose();
@@ -132,8 +133,8 @@ export const HelpSearchPanel: React.FC<HelpSearchPanelProps> = ({
         <input
           ref={input}
           value={query}
-          placeholder="Cerca"
-          aria-label="Cerca nei menu e nell’aiuto"
+          placeholder={t('menu.searchField')}
+          aria-label={t('menu.searchLabel')}
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);
@@ -141,15 +142,15 @@ export const HelpSearchPanel: React.FC<HelpSearchPanelProps> = ({
           onKeyDown={onKey}
         />
         {query && (
-          <button type="button" title="Cancella" onClick={() => setQuery('')}>
+          <button type="button" title={t('menu.searchClear')} onClick={() => setQuery('')}>
             <AppIcon id="close" size={11} />
           </button>
         )}
       </div>
       {!needle && items}
-      {hits.length > 0 && <div className="menu-group">Elementi menu</div>}
+      {hits.length > 0 && <div className="menu-group">{t('menu.hitsItems')}</div>}
       {results.slice(0, hits.length).map(row)}
-      {needle && <div className="menu-group">Argomenti Aiuto</div>}
+      {needle && <div className="menu-group">{t('menu.hitsTopics')}</div>}
       {results.slice(hits.length).map((r, i) => row(r, i + hits.length))}
     </div>
   );

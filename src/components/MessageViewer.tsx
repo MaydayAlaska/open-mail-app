@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { EmailMessage, MailboxId, MailFolder } from '../types';
-import { MAILBOXES } from '../data/mailboxes';
+import { mailboxes } from '../data/mailboxes';
 import { SearchBar, SearchToken } from './SearchBar';
 import { useControlsSide, WindowControls } from './WindowControls';
 import { FLAG_COLORS } from './ContextMenu';
@@ -12,6 +12,7 @@ import { FindBar } from './FindBar';
 import type { MessageServices } from './MessageExtras';
 import type { AttachmentPreviews } from './AttachmentArea';
 import type { ContentScheme } from '../utils/contentSchemes';
+import { t } from '../i18n';
 
 interface MessageViewerProps {
   windowControlsStyle: 'apple' | 'standard';
@@ -134,11 +135,11 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
 
   const standard: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
   const moveTargets = [
-    ...standard.map((id) => ({ id, label: MAILBOXES.find((b) => b.id === id)?.label ?? id })),
+    ...standard.map((id) => ({ id, label: mailboxes().find((b) => b.id === id)?.label ?? id })),
     ...folders
       .filter((f) => !f.kind && f.selectable)
       .map((f) => ({ id: f.mailbox, label: f.path })),
-  ].filter((t) => t.id !== selectedMessage?.mailbox);
+  ].filter((target) => target.id !== selectedMessage?.mailbox);
   const side = useControlsSide();
   const searchBar = tool('search') ? (
     <SearchBar
@@ -167,7 +168,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={() => onReply(false)}
-                title="Rispondi"
+                title={t('action.reply')}
               >
                 <AppIcon id="reply" size={15} />
               </button>
@@ -175,7 +176,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={() => onReply(true)}
-                title="Rispondi a tutti"
+                title={t('action.replyAll')}
               >
                 <AppIcon id="replyAll" size={15} />
               </button>
@@ -183,7 +184,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={onForward}
-                title="Inoltra"
+                title={t('action.forward')}
               >
                 <AppIcon id="forward" size={15} />
               </button>
@@ -196,7 +197,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={() => onMoveTo('archive')}
-                title="Archivia"
+                title={t('action.archive')}
               >
                 <AppIcon id="archive" size={15} />
               </button>
@@ -204,7 +205,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={onDelete}
-                title="Elimina"
+                title={t('action.delete')}
               >
                 <AppIcon id="trash" size={15} />
               </button>
@@ -212,7 +213,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={() => onMoveTo('junk')}
-                title="Indesiderata"
+                title={t('action.junk')}
               >
                 <AppIcon id="junk" size={15} />
               </button>
@@ -225,7 +226,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={() => setOpenMenu((m) => (m === 'move' ? null : 'move'))}
-                title="Sposta in..."
+                title={t('action.moveToEllipsis')}
                 style={{ gap: 2, padding: '0 8px' }}
               >
                 <AppIcon id="move" size={15} />
@@ -258,7 +259,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className={`pill-btn ${selectedMessage?.flagged ? 'active' : ''}`}
                 disabled={!selectedMessage}
                 onClick={onToggleFlag}
-                title="Contrassegna"
+                title={t('action.flag')}
               >
                 <AppIcon id="flag" size={15} />
               </button>
@@ -266,7 +267,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                 className="pill-btn"
                 disabled={!selectedMessage}
                 onClick={() => setOpenMenu((m) => (m === 'flag' ? null : 'flag'))}
-                title="Scegli colore contrassegno"
+                title={t('action.chooseFlagColor')}
                 style={{ width: 22, padding: 0 }}
               >
                 <AppIcon id="chevronDown" size={11} />
@@ -291,7 +292,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                           {isCurrent && <AppIcon id="check" size={12} strokeWidth={2.5} />}
                         </span>
                         <AppIcon id="flag" size={13} fill={c.hex} color={c.hex} />
-                        <span>{c.name}</span>
+                        <span>{t(c.label)}</span>
                       </button>
                     );
                   })}
@@ -307,7 +308,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
                         }}
                       >
                         <span className="mac-select-check" />
-                        <span>Rimuovi contrassegno</span>
+                        <span>{t('flag.remove')}</span>
                       </button>
                     </>
                   )}
@@ -325,7 +326,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
 
       {selectedCount > 1 ? (
         <div className="viewer-empty viewer-multi-summary">
-          <div className="viewer-multi-count">{selectedCount} messaggi selezionati</div>
+          <div className="viewer-multi-count">{t('viewer.selected', { count: selectedCount })}</div>
           <div className="viewer-multi-actions">
             {onBulkMarkRead && bulkMarkReadLabel && (
               <button type="button" className="mac-btn" onClick={onBulkMarkRead}>
@@ -334,12 +335,12 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
             )}
             {onBulkArchive && (
               <button type="button" className="mac-btn" onClick={onBulkArchive}>
-                Archivia
+                {t('action.archive')}
               </button>
             )}
             {onBulkDelete && (
               <button type="button" className="mac-btn" onClick={onBulkDelete}>
-                Elimina
+                {t('action.delete')}
               </button>
             )}
           </div>
@@ -385,7 +386,7 @@ export const MessageViewer: React.FC<MessageViewerProps> = ({
         </div>
       ) : (
         <div className="viewer-empty">
-          <span>Nessun messaggio selezionato</span>
+          <span>{t('viewer.noSelection')}</span>
         </div>
       )}
     </main>

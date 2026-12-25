@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { AppIcon } from './AppIcon';
-import { MAILBOXES } from '../data/mailboxes';
+import { mailboxes } from '../data/mailboxes';
 import { EmailMessage, MailboxId, MailboxItem, MailFolder } from '../types';
 import { MailAccount } from './AddAccountModal';
 import { useControlsSide, WindowControls } from './WindowControls';
 import { ActivityState } from '../hooks/useActivity';
 import { IconPack, SidebarIcon } from './SidebarIcon';
+import { t } from '../i18n';
 
 interface SidebarProps {
   accounts: MailAccount[];
@@ -81,17 +82,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const isCollapsed = Boolean(collapsedSections[sectionKey]);
     const boxes =
       section === 'icloud'
-        ? MAILBOXES.filter((b) => b.id === 'inbox' || b.section === 'icloud')
+        ? mailboxes().filter((b) => b.id === 'inbox' || b.section === 'icloud')
         : section === 'smart'
         ? [
-            ...MAILBOXES.filter((b) => b.section === section),
+            ...mailboxes().filter((b) => b.section === section),
             ...smartMailboxes.map((b) => ({
               id: `smart:${b.id}` as const,
               label: b.name,
               section,
             })),
           ]
-        : [...MAILBOXES.filter((b) => b.section === section), ...extraFavorites];
+        : [...mailboxes().filter((b) => b.section === section), ...extraFavorites];
 
     return (
       <div className="sidebar-section">
@@ -99,11 +100,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="sidebar-section-header"
           onClick={() => toggleSection(sectionKey)}
           onContextMenu={(e) => {
-            if (accountId) onSectionContextMenu(e, 'Nuova casella…', () => onNewFolder(accountId));
+            if (accountId) onSectionContextMenu(e, t('mailbox.new'), () => onNewFolder(accountId));
             else if (section === 'smart')
-              onSectionContextMenu(e, 'Nuova casella smart…', onNewSmartMailbox);
+              onSectionContextMenu(e, t('smart.new'), onNewSmartMailbox);
             else if (onAddFavorite)
-              onSectionContextMenu(e, 'Aggiungi casella preferita…', onAddFavorite);
+              onSectionContextMenu(e, t('sidebar.addFavoriteBox'), onAddFavorite);
           }}
         >
           <span className="sidebar-section-title">{title}</span>
@@ -113,10 +114,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="sidebar-hover-btn"
               title={
                 section === 'smart'
-                  ? 'Nuova casella smart…'
+                  ? t('smart.new')
                   : section === 'favorites'
-                  ? 'Aggiungi ai preferiti'
-                  : 'Nuova casella…'
+                  ? t('mailbox.addFavorite')
+                  : t('mailbox.new')
               }
               onClick={() =>
                 accountId
@@ -132,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               className="sidebar-hover-btn"
-              title={isCollapsed ? 'Mostra' : 'Nascondi'}
+              title={isCollapsed ? t('sidebar.show') : t('sidebar.hide')}
               onClick={() => toggleSection(sectionKey)}
             >
               {isCollapsed ? <AppIcon id="chevronRight" size={12} /> : <AppIcon id="chevronDown" size={12} />}
@@ -168,7 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         e.stopPropagation();
                         setInboxExpanded((v) => !v);
                       }}
-                      title={inboxExpanded ? 'Comprimi' : 'Espandi'}
+                      title={inboxExpanded ? t('sidebar.collapse') : t('sidebar.expand')}
                     >
                       {inboxExpanded ? <AppIcon id="chevronDown" size={11} /> : <AppIcon id="chevronRight" size={11} />}
                     </button>
@@ -189,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     className="sidebar-item-more"
-                    title="Opzioni casella"
+                    title={t('sidebar.boxOptions')}
                     onClick={(e) => {
                       e.stopPropagation();
                       onMailboxContextMenu(e, box.id, accountId);
@@ -255,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     className="sidebar-item-more"
-                    title="Opzioni casella"
+                    title={t('sidebar.boxOptions')}
                     onClick={(e) => {
                       e.stopPropagation();
                       onMailboxContextMenu(e, folder.mailbox, accountId);
@@ -278,13 +279,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           className="glass-circle-btn"
           onClick={onCollapseSidebar}
-          title="Nascondi barra laterale"
+          title={t('sidebar.hideSidebar')}
         >
           <AppIcon id="sidebar" size={15} />
         </button>
       </div>
       <div className="sidebar-scroll">
-        {renderSection('favorites', 'Preferiti')}
+        {renderSection('favorites', t('sidebar.favorites'))}
         {outboxCount > 0 && (
           <div className="sidebar-section">
             <div
@@ -294,12 +295,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className="sidebar-icon-vector" aria-hidden="true">
                 <AppIcon id="outbox" size={15} />
               </span>
-              <span className="sidebar-item-label">In uscita</span>
+              <span className="sidebar-item-label">{t('box.outbox')}</span>
               <span className="sidebar-badge">{outboxCount}</span>
             </div>
           </div>
         )}
-        {renderSection('smart', 'Caselle smart')}
+        {renderSection('smart', t('smart.section'))}
         {smartFolders}
         {accounts.map((acc) => (
           <React.Fragment key={acc.id}>
@@ -317,7 +318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <div className="activity-title">{activity.title}</div>
           <div className="activity-subtitle">
-            {activity.current} di {activity.total}
+            {t('sidebar.progress', { current: activity.current, total: activity.total })}
           </div>
         </div>
       )}
@@ -330,7 +331,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="sidebar-icon-vector" aria-hidden="true">
             <AppIcon id="addressBook" size={15} />
           </span>
-          <span className="sidebar-item-label">Rubrica</span>
+          <span className="sidebar-item-label">{t('sidebar.addressBook')}</span>
         </button>
       </div>
     </aside>

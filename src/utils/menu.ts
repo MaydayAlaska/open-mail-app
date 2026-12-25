@@ -1,4 +1,5 @@
-import type { MenuNode } from '../data/menus';
+import type { MenuNode, MenuSpec } from '../data/menus';
+import { t } from '../i18n';
 
 export type Commands = Record<string, (() => void) | false | 0 | '' | undefined | null>;
 
@@ -6,7 +7,7 @@ export type Commands = Record<string, (() => void) | false | 0 | '' | undefined 
 export const shortcutLabel = (key: string) =>
   key
     .split('+')
-    .map((k) => ({ ctrl: 'Ctrl', shift: 'Maiusc', alt: 'Alt', backspace: '⌫' })[k] ?? k.toUpperCase())
+    .map((k) => ({ ctrl: 'Ctrl', shift: t('menu.shiftKey'), alt: 'Alt', backspace: '⌫' })[k] ?? k.toUpperCase())
     .join('+');
 
 /** Combinazioni che il campo in cui si scrive gestisce da sé: nei menu sono solo indicate. */
@@ -40,7 +41,7 @@ export function menuShortcuts(menus: MenuNode[], commands: Commands) {
 
 /** Riempie i sottomenu che nell'originale cambiano secondo gli account e le caselle. */
 export function fillMenus(
-  menus: MenuNode[],
+  menus: MenuSpec[],
   items: Record<string, MenuNode[] | undefined>,
   labels: Record<string, string>
 ): MenuNode[] {
@@ -49,7 +50,7 @@ export function fillMenus(
     const filled = node.id ? items[node.id] : undefined;
     return {
       ...node,
-      label: (node.id && labels[node.id]) || node.label,
+      label: (node.id && labels[node.id]) || t(node.label),
       items: filled?.length ? filled : node.items && fillMenus(node.items, items, labels),
     };
   });

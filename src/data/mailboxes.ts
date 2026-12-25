@@ -1,15 +1,20 @@
-import { MailboxItem } from '../types';
+import { MessageKey, t } from '../i18n';
+import { MailboxId, MailboxItem } from '../types';
 
-export const MAILBOXES: MailboxItem[] = [
-  { id: 'inbox', label: 'Inbox', section: 'favorites' },
-  { id: 'vip', label: 'VIP', section: 'favorites' },
-  { id: 'flagged', label: 'Contrassegnati', section: 'favorites' },
-  { id: 'drafts', label: 'Bozze', section: 'favorites' },
-  { id: 'sent', label: 'Inviati', section: 'favorites' },
+const BOXES: { id: MailboxId; key: MessageKey; section: MailboxItem['section'] }[] = [
+  { id: 'inbox', key: 'box.inbox', section: 'favorites' },
+  { id: 'vip', key: 'box.vip', section: 'favorites' },
+  { id: 'flagged', key: 'box.flagged', section: 'favorites' },
+  { id: 'drafts', key: 'box.drafts', section: 'favorites' },
+  { id: 'sent', key: 'box.sent', section: 'favorites' },
 
-  { id: 'archive', label: 'Archivio', section: 'icloud' },
-  { id: 'junk', label: 'Indesiderata', section: 'icloud' },
-  { id: 'trash', label: 'Cestino', section: 'icloud' },
+  { id: 'archive', key: 'box.archive', section: 'icloud' },
+  { id: 'junk', key: 'box.junk', section: 'icloud' },
+  { id: 'trash', key: 'box.trash', section: 'icloud' },
 
-  { id: 'smart_today', label: 'Oggi', section: 'smart' },
+  { id: 'smart_today', key: 'box.today', section: 'smart' },
 ];
+
+/** Le caselle fisse, con il nome nella lingua attiva. */
+export const mailboxes = (): MailboxItem[] =>
+  BOXES.map(({ id, key, section }) => ({ id, label: t(key), section }));

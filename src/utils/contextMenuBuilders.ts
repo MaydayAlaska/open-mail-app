@@ -1,8 +1,9 @@
 import type { Commands } from './menu';
 import { ContextMenuEntry } from '../components/ContextMenu';
-import { MAILBOXES } from '../data/mailboxes';
+import { mailboxes } from '../data/mailboxes';
 import { EmailMessage, MailboxId, MailFolder } from '../types';
 import { shouldMarkRead } from './selection';
+import { t } from '../i18n';
 
 interface MessageMenuHandlers {
   onOpen: (msg: EmailMessage) => void;
@@ -43,17 +44,17 @@ export const at = (days: number, hour: number) => {
 
 /** Le voci del pulsante «Opzioni vista», nell'ordine di Mail. */
 const VIEW_OPTIONS = [
-  { id: 'showCategories', label: 'Mostra categorie di Mail', toggle: true },
-  { id: 'priorityFirst', label: 'Mostra i messaggi con priorità', toggle: true },
-  { id: 'showPhoto', label: 'Mostra foto contatto', toggle: true },
-  { id: 'categoryInfo', label: 'Informazioni sulle categorie…', toggle: false },
-];
+  { id: 'showCategories', label: 'menu.showMailCategories', toggle: true },
+  { id: 'priorityFirst', label: 'menu.showPriorityMessages', toggle: true },
+  { id: 'showPhoto', label: 'menu.showContactPhotos', toggle: true },
+  { id: 'categoryInfo', label: 'menu.aboutCategoriesEllipsis', toggle: false },
+] as const;
 
 export function buildViewOptionsMenu(commands: Commands, checked: Set<string>): ContextMenuEntry[] {
   return VIEW_OPTIONS.map(({ id, label, toggle }) => {
     const run = commands[id];
     return {
-      label,
+      label: t(label),
       checked: toggle ? checked.has(id) : undefined,
       disabled: !run,
       onClick: run || undefined,
@@ -68,96 +69,96 @@ export function buildMessageContextMenu(
 ): ContextMenuEntry[] {
   const standard: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
   const moveTargets = [
-    ...standard.map((id) => ({ id, label: MAILBOXES.find((b) => b.id === id)?.label ?? id })),
+    ...standard.map((id) => ({ id, label: mailboxes().find((b) => b.id === id)?.label ?? id })),
     ...folders
       .filter((f) => !f.kind && f.selectable)
       .map((f) => ({ id: f.mailbox, label: f.path })),
-  ].filter((t) => t.id !== msg.mailbox);
+  ].filter((target) => target.id !== msg.mailbox);
 
   return [
-    { label: 'Apri', onClick: () => h.onOpen(msg) },
+    { label: t('action.open'), onClick: () => h.onOpen(msg) },
     ...(msg.mailbox === 'drafts' && msg.folder
-      ? [{ label: 'Modifica bozza', onClick: () => h.onEditDraft(msg) }]
+      ? [{ label: t('action.editDraft'), onClick: () => h.onEditDraft(msg) }]
       : []),
-    ...(h.onResend ? [{ label: 'Invia di nuovo', onClick: h.onResend }] : []),
-    { label: 'Rispondi', onClick: () => h.onReply(false) },
-    { label: 'Rispondi a tutti', onClick: () => h.onReply(true) },
-    { label: 'Inoltra', onClick: h.onForward },
+    ...(h.onResend ? [{ label: t('action.sendAgain'), onClick: h.onResend }] : []),
+    { label: t('action.reply'), onClick: () => h.onReply(false) },
+    { label: t('action.replyAll'), onClick: () => h.onReply(true) },
+    { label: t('action.forward'), onClick: h.onForward },
     ...(h.onForwardAsAttachment
-      ? [{ label: 'Inoltra come allegato', onClick: h.onForwardAsAttachment }]
+      ? [{ label: t('action.forwardAttachment'), onClick: h.onForwardAsAttachment }]
       : []),
-    ...(h.onRedirect ? [{ label: 'Reindirizza', onClick: h.onRedirect }] : []),
+    ...(h.onRedirect ? [{ label: t('action.redirect'), onClick: h.onRedirect }] : []),
     { divider: true },
     {
-      label: 'Ricordamelo',
+      label: t('action.remind'),
       submenu: [
-        { label: 'Tra un’ora', onClick: () => h.onRemind(msg, Date.now() + 3_600_000) },
+        { label: t('action.inAnHour'), onClick: () => h.onRemind(msg, Date.now() + 3_600_000) },
         ...(at(0, 21) > Date.now()
-          ? [{ label: 'Stasera', onClick: () => h.onRemind(msg, at(0, 21)) }]
+          ? [{ label: t('action.tonight'), onClick: () => h.onRemind(msg, at(0, 21)) }]
           : []),
-        { label: 'Domani', onClick: () => h.onRemind(msg, at(1, 8)) },
-        { label: 'Tra una settimana', onClick: () => h.onRemind(msg, at(7, 8)) },
+        { label: t('action.tomorrow'), onClick: () => h.onRemind(msg, at(1, 8)) },
+        { label: t('action.inAWeek'), onClick: () => h.onRemind(msg, at(7, 8)) },
         ...(h.hasReminder
-          ? [{ label: 'Rimuovi promemoria', onClick: () => h.onRemind(msg, null) }]
+          ? [{ label: t('action.removeReminder'), onClick: () => h.onRemind(msg, null) }]
           : []),
       ],
     },
     { divider: true },
     {
-      label: msg.unread ? 'Segna come letto' : 'Segna come non letto',
+      label: msg.unread ? t('action.markRead') : t('action.markUnread'),
       onClick: () => h.onToggleUnread(msg),
     },
     msg.mailbox === 'junk'
-      ? { label: 'Sposta in Entrata', onClick: () => h.onMove(msg, 'inbox', 'Sposto in Entrata') }
-      : { label: 'Sposta in Indesiderati', onClick: () => h.onMove(msg, 'junk', 'Sposto in Indesiderati') },
+      ? { label: t('action.moveToInbox'), onClick: () => h.onMove(msg, 'inbox', t('action.movingToInbox')) }
+      : { label: t('action.moveToJunk'), onClick: () => h.onMove(msg, 'junk', t('action.movingToJunk')) },
     {
-      label: msg.muted ? 'Attiva notifiche' : 'Disattiva notifiche',
+      label: msg.muted ? t('action.unmute') : t('action.mute'),
       onClick: () => h.onToggleMuted(msg),
     },
     {
-      label: 'Elimina',
+      label: t('action.delete'),
       danger: true,
       onClick: () => h.onDelete(msg),
     },
     {
-      label: h.isBlocked ? 'Sblocca mittente' : 'Blocca mittente',
+      label: h.isBlocked ? t('action.unblockSender') : t('action.blockSender'),
       onClick: () => h.onToggleBlocked(msg),
     },
     { divider: true },
     {
       type: 'flags',
-      label: 'Contrassegno:',
+      label: t('flag.label'),
       activeFlagColor: msg.flagged ? msg.flagColor || '#ff9f0a' : undefined,
       onSelectFlag: (hex) => h.onSetFlag(msg, hex),
     },
     { divider: true },
     {
-      label: 'Archivia',
-      onClick: () => h.onMove(msg, 'archive', 'Archivio messaggi'),
+      label: t('action.archive'),
+      onClick: () => h.onMove(msg, 'archive', t('action.archivingMessages')),
     },
     {
-      label: 'Sposta in',
-      submenu: moveTargets.map((t) => ({
-        label: t.label,
-        onClick: () => h.onMove(msg, t.id, 'Spostamento messaggi'),
+      label: t('action.moveTo'),
+      submenu: moveTargets.map((target) => ({
+        label: target.label,
+        onClick: () => h.onMove(msg, target.id, t('action.movingMessages')),
       })),
     },
     {
-      label: 'Copia in',
-      submenu: moveTargets.map((t) => ({
-        label: t.label,
-        onClick: () => h.onCopy(msg, t.id),
+      label: t('action.copyTo'),
+      submenu: moveTargets.map((target) => ({
+        label: target.label,
+        onClick: () => h.onCopy(msg, target.id),
       })),
     },
     { divider: true },
-    { label: 'Applica regole', onClick: h.onApplyRules },
+    { label: t('action.applyRules'), onClick: h.onApplyRules },
     { divider: true },
     {
-      label: h.isVip ? 'Rimuovi dai VIP' : 'Aggiungi ai VIP',
+      label: h.isVip ? t('action.removeVip') : t('action.addVip'),
       onClick: () => h.onToggleVip(msg),
     },
-    { label: 'Stampa…', onClick: () => h.onPrint(msg) },
-    ...(h.onSaveEml ? [{ label: 'Salva come .eml', onClick: () => h.onSaveEml!(msg) }] : []),
+    { label: t('action.print'), onClick: () => h.onPrint(msg) },
+    ...(h.onSaveEml ? [{ label: t('action.saveEml'), onClick: () => h.onSaveEml!(msg) }] : []),
   ];
 }
 
@@ -184,57 +185,57 @@ export function buildMultiMessageContextMenu(
   const sameBox = msgs.every((m) => m.mailbox === msgs[0]?.mailbox) ? msgs[0]?.mailbox : null;
   const standard: MailboxId[] = ['inbox', 'archive', 'junk', 'trash', 'drafts'];
   const moveTargets = [
-    ...standard.map((id) => ({ id, label: MAILBOXES.find((b) => b.id === id)?.label ?? id })),
+    ...standard.map((id) => ({ id, label: mailboxes().find((b) => b.id === id)?.label ?? id })),
     ...folders
       .filter((f) => !f.kind && f.selectable)
       .map((f) => ({ id: f.mailbox, label: f.path })),
-  ].filter((t) => t.id !== sameBox);
+  ].filter((target) => target.id !== sameBox);
 
   return [
     {
-      label: markRead ? `Segna ${count} come letti` : `Segna ${count} come non letti`,
+      label: markRead ? t('multi.markRead', { count }) : t('multi.markUnread', { count }),
       onClick: () => h.onSetRead(msgs, markRead),
     },
     allJunk
-      ? { label: `Sposta ${count} in Entrata`, onClick: () => h.onMove(msgs, 'inbox', 'Sposto in Entrata') }
-      : { label: `Sposta ${count} in Indesiderati`, onClick: () => h.onMove(msgs, 'junk', 'Sposto in Indesiderati') },
+      ? { label: t('multi.moveToInbox', { count }), onClick: () => h.onMove(msgs, 'inbox', t('action.movingToInbox')) }
+      : { label: t('multi.moveToJunk', { count }), onClick: () => h.onMove(msgs, 'junk', t('action.movingToJunk')) },
     {
-      label: allMuted ? 'Attiva notifiche' : 'Disattiva notifiche',
+      label: allMuted ? t('action.unmute') : t('action.mute'),
       onClick: () => h.onToggleMuted(msgs),
     },
     {
-      label: `Elimina ${count} messaggi`,
+      label: t('multi.delete', { count }),
       danger: true,
       onClick: () => h.onDelete(msgs),
     },
     { divider: true },
     {
       type: 'flags',
-      label: 'Contrassegno:',
+      label: t('flag.label'),
       activeFlagColor: undefined,
       onSelectFlag: (hex) => h.onSetFlag(msgs, hex),
     },
     { divider: true },
     {
-      label: `Archivia ${count} messaggi`,
-      onClick: () => h.onMove(msgs, 'archive', 'Archivio messaggi'),
+      label: t('multi.archive', { count }),
+      onClick: () => h.onMove(msgs, 'archive', t('action.archivingMessages')),
     },
     {
-      label: `Sposta ${count} in`,
-      submenu: moveTargets.map((t) => ({
-        label: t.label,
-        onClick: () => h.onMove(msgs, t.id, 'Spostamento messaggi'),
+      label: t('multi.moveTo', { count }),
+      submenu: moveTargets.map((target) => ({
+        label: target.label,
+        onClick: () => h.onMove(msgs, target.id, t('action.movingMessages')),
       })),
     },
     {
-      label: `Copia ${count} in`,
-      submenu: moveTargets.map((t) => ({
-        label: t.label,
-        onClick: () => h.onCopy(msgs, t.id),
+      label: t('multi.copyTo', { count }),
+      submenu: moveTargets.map((target) => ({
+        label: target.label,
+        onClick: () => h.onCopy(msgs, target.id),
       })),
     },
     { divider: true },
-    { label: 'Applica regole', onClick: h.onApplyRules },
+    { label: t('action.applyRules'), onClick: h.onApplyRules },
   ];
 }
 
@@ -266,40 +267,40 @@ export function buildMailboxContextMenu(
   h: MailboxMenuHandlers
 ): ContextMenuEntry[] {
   const groups: ContextMenuEntry[][] = [
-    h.onNewFolder ? [{ label: 'Nuova casella…', onClick: h.onNewFolder }] : [],
+    h.onNewFolder ? [{ label: t('mailbox.new'), onClick: h.onNewFolder }] : [],
     [
       ...(h.onToggleFavorite
         ? [{
-            label: h.isFavorite ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti',
+            label: h.isFavorite ? t('mailbox.removeFavorite') : t('mailbox.addFavorite'),
             onClick: h.onToggleFavorite,
           }]
         : []),
-      ...(h.onRenameFolder ? [{ label: 'Rinomina casella…', onClick: h.onRenameFolder }] : []),
+      ...(h.onRenameFolder ? [{ label: t('mailbox.rename'), onClick: h.onRenameFolder }] : []),
       ...(h.onDeleteFolder
-        ? [{ label: 'Elimina casella…', danger: true, onClick: h.onDeleteFolder }]
+        ? [{ label: t('mailbox.delete'), danger: true, onClick: h.onDeleteFolder }]
         : []),
-      ...(h.onExport ? [{ label: 'Esporta casella di posta…', onClick: h.onExport }] : []),
+      ...(h.onExport ? [{ label: t('mailbox.export'), onClick: h.onExport }] : []),
     ],
     [
       ...(h.onEmptyTrash
-        ? [{ label: 'Cancella elementi eliminati…', danger: true, onClick: h.onEmptyTrash }]
+        ? [{ label: t('mailbox.emptyTrash'), danger: true, onClick: h.onEmptyTrash }]
         : []),
-      ...(h.onEmptyJunk ? [{ label: 'Cancella posta indesiderata…', onClick: h.onEmptyJunk }] : []),
+      ...(h.onEmptyJunk ? [{ label: t('mailbox.emptyJunk'), onClick: h.onEmptyJunk }] : []),
       ...(h.onMarkAllRead
-        ? [{ label: 'Segna tutti i messaggi come letti', onClick: () => h.onMarkAllRead!(boxId) }]
+        ? [{ label: t('mailbox.markAllRead'), onClick: () => h.onMarkAllRead!(boxId) }]
         : []),
     ],
     [
-      { label: h.accountName ? `Sincronizza “${h.accountName}”` : 'Sincronizza', onClick: h.onSync },
+      { label: h.accountName ? t('mailbox.syncAccount', { name: h.accountName }) : t('mailbox.sync'), onClick: h.onSync },
       ...(h.onEditAccount
-        ? [{ label: `Modifica “${h.accountName}”…`, onClick: h.onEditAccount }]
+        ? [{ label: t('mailbox.editAccount', { name: h.accountName ?? '' }), onClick: h.onEditAccount }]
         : []),
     ],
-    h.onEditAccount ? [{ label: 'Ottieni informazioni account', onClick: h.onEditAccount }] : [],
+    h.onEditAccount ? [{ label: t('mailbox.accountInfo'), onClick: h.onEditAccount }] : [],
     [
-      ...(h.onImport ? [{ label: 'Importa messaggi…', onClick: h.onImport }] : []),
-      { label: 'Aggiungi account…', onClick: h.onOpenAddAccount },
-      { label: 'Impostazioni…', onClick: h.onOpenSettings },
+      ...(h.onImport ? [{ label: t('mailbox.import'), onClick: h.onImport }] : []),
+      { label: t('mailbox.addAccount'), onClick: h.onOpenAddAccount },
+      { label: t('mailbox.settings'), onClick: h.onOpenSettings },
     ],
   ];
   return groups

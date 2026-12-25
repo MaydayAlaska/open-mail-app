@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { MailAccount } from '../components/AddAccountModal';
 import { FLAG_COLORS } from '../components/ContextMenu';
 import type { MailSettings, PrefTab } from '../components/SettingsModal';
-import { MAILBOXES } from '../data/mailboxes';
+import { mailboxes } from '../data/mailboxes';
 import { MENUS, MenuNode } from '../data/menus';
 import type { EmailMessage, MailboxId, MailFolder } from '../types';
 import type { MenuDialog } from '../components/MenuDialogs';
@@ -119,12 +119,12 @@ export function useMenuCommands({
   );
   const ownFolder = folderAccount && folders[folderAccount.id].find((f) => f.mailbox === activeMailbox);
   const favorites = [
-    ...MAILBOXES.filter((b) => b.section === 'favorites'),
+    ...mailboxes().filter((b) => b.section === 'favorites'),
     ...favoriteBoxes(settings.favoriteMailboxes, Object.values(folders).flat()),
-    ...MAILBOXES.filter((b) => b.section === 'icloud'),
+    ...mailboxes().filter((b) => b.section === 'icloud'),
   ];
   const boxOrder: MailboxId[] = [
-    ...MAILBOXES.map((b) => b.id),
+    ...mailboxes().map((b) => b.id),
     ...Object.values(folders).flat().filter((f) => !f.kind).map((f) => f.mailbox),
   ];
   const goTo = (box: MailboxId) => {
@@ -298,8 +298,8 @@ export function useMenuCommands({
     alignRight: composing && exec('justifyRight'),
   };
 
-  ['Arancio', 'Rosso', 'Viola', 'Blu', 'Giallo', 'Verde', 'Grigio'].forEach((name, i) => {
-    commands[`flag${name}`] = msg && (() => actions.setFlagColor(msg, FLAG_COLORS[i].hex));
+  FLAG_COLORS.forEach(({ id, hex }) => {
+    commands[`flag${id}`] = msg && (() => actions.setFlagColor(msg, hex));
   });
   const menuLabels: Record<string, string> = {};
   favorites.slice(0, 9).forEach((box, i) => {

@@ -15,12 +15,14 @@ const SKIPPED = /^src\/(i18n\/|data\/demo)|\.d\.ts$/;
 /** Attributi e proprietà che non arrivano sullo schermo. */
 const TECHNICAL = new Set(['className', 'style', 'id', 'key', 'type', 'href', 'src', 'd', 'viewBox', 'rel', 'target', 'name', 'data-theme']);
 const WORDS = /[A-ZÀ-Ú][a-zàèéìòù]{2,}|[a-zàèéìòù]{2,}[’']?\s+[a-zàèéìòù]{2,}/;
+/** Chiavi di traduzione, comandi, selettori e comandi dell'editor in camelCase: non sono testi. */
+const CODE = /^([a-z]+(\.[A-Za-z0-9_]+)+|[a-z]+([A-Z][a-z0-9]*)+)$/;
 /** Nomi di tasti, comandi ed elementi: non sono testi. */
 const IDENTIFIER = /^([A-Z][a-z]+)+$/;
 const KEYS = /^(Escape|Enter|Tab|Delete|Backspace|Arrow\w+|Bold)$/;
 
 function isText(node, text) {
-  if (!WORDS.test(text) || KEYS.test(text)) return false;
+  if (!WORDS.test(text) || KEYS.test(text) || CODE.test(text)) return false;
   const parent = node.parent;
   if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isLiteralTypeNode(parent)) return false;
   if (ts.isBinaryExpression(parent) && IDENTIFIER.test(text)) return false;

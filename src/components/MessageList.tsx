@@ -6,6 +6,7 @@ import { useControlsSide, WindowControls } from './WindowControls';
 import { listDateTime, listLabel } from '../utils/dates';
 import { formatBytes } from '../utils/attachments';
 import { addressKey } from '../utils/rules';
+import { t } from '../i18n';
 
 /** Ciò che ogni riga mostra in più, dal menu Vista. */
 export interface ListDetails {
@@ -102,7 +103,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             <button
               className="glass-circle-btn"
               onClick={onExpandSidebar}
-              title="Mostra barra laterale"
+              title={t('sidebar.showSidebar')}
             >
               <AppIcon id="sidebar" size={15} />
             </button>
@@ -113,8 +114,8 @@ export const MessageList: React.FC<MessageListProps> = ({
           <div className="list-title">{title}</div>
           <div className="list-subtitle">
             {selectedIds.size > 1
-              ? `${selectedIds.size} selezionati su ${messages.length} messaggi`
-              : `${messages.length} ${messages.length === 1 ? 'messaggio' : 'messaggi'}`}
+              ? t('list.selected', { selected: selectedIds.size, count: messages.length })
+              : t('list.count', { count: messages.length })}
           </div>
         </div>
 
@@ -123,11 +124,11 @@ export const MessageList: React.FC<MessageListProps> = ({
             <button
               className={`pill-btn ${filterUnread ? 'active' : ''}`}
               onClick={onToggleFilter}
-              title="Filtra non letti"
+              title={t('list.filterUnread')}
             >
               <AppIcon id="filter" size={15} />
             </button>
-            <button className="pill-btn" onClick={onViewOptions} title="Opzioni vista">
+            <button className="pill-btn" onClick={onViewOptions} title={t('list.viewOptions')}>
               <AppIcon id="more" size={15} />
             </button>
           </div>
@@ -135,8 +136,8 @@ export const MessageList: React.FC<MessageListProps> = ({
             className={`glass-circle-btn sync-btn ${spinning ? 'is-syncing' : ''}`}
             onClick={() => !syncing && onRetrySync()}
             aria-busy={syncing}
-            title={hasAccounts ? 'Ricevi nuovi messaggi (Ctrl+Shift+N)' : 'Aggiungi un account per ricevere'}
-            aria-label="Ricevi nuovi messaggi"
+            title={hasAccounts ? t('list.getMailShortcut') : t('list.getMailNoAccount')}
+            aria-label={t('list.getMail')}
             disabled={!hasAccounts}
           >
             <AppIcon id="refresh"
@@ -151,7 +152,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           <button
             className="glass-circle-btn"
             onClick={onOpenCompose}
-            title={hasAccounts ? 'Nuovo messaggio' : 'Aggiungi un account per scrivere'}
+            title={hasAccounts ? t('list.compose') : t('list.composeNoAccount')}
             disabled={!hasAccounts}
           >
             <AppIcon id="compose" size={15} />
@@ -168,7 +169,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         >
           {syncError}{' '}
           <button type="button" className="mac-btn" onClick={onRetrySync}>
-            Riprova
+            {t('list.retry')}
           </button>
         </div>
       )}
@@ -213,7 +214,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                   {msg.fromName}
                   {label && <span className="msg-tag">{label}</span>}
                   {msg.priority && (
-                    <span className="msg-tag" title={msg.priority === 'high' ? 'Priorità alta' : 'Priorità bassa'}>
+                    <span className="msg-tag" title={msg.priority === 'high' ? t('list.highPriority') : t('list.lowPriority')}>
                       {msg.priority === 'high' ? '!' : '↓'}
                     </span>
                   )}
@@ -250,12 +251,12 @@ export const MessageList: React.FC<MessageListProps> = ({
         {messages.length === 0 && (
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
             {hasAccounts ? (
-              'Nessun messaggio'
+              t('list.empty')
             ) : (
               <>
-                <div style={{ marginBottom: 12 }}>Nessun account configurato</div>
+                <div style={{ marginBottom: 12 }}>{t('list.noAccount')}</div>
                 <button type="button" className="mac-btn" onClick={onAddAccount}>
-                  Aggiungi account…
+                  {t('mailbox.addAccount')}
                 </button>
               </>
             )}
