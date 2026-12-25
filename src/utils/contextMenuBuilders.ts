@@ -1,3 +1,4 @@
+import type { Commands } from './menu';
 import { ContextMenuEntry } from '../components/ContextMenu';
 import { MAILBOXES } from '../data/mailboxes';
 import { EmailMessage, MailboxId, MailFolder } from '../types';
@@ -39,6 +40,26 @@ export const at = (days: number, hour: number) => {
   d.setHours(hour, 0, 0, 0);
   return d.getTime();
 };
+
+/** Le voci del pulsante «Opzioni vista», nell'ordine di Mail. */
+const VIEW_OPTIONS = [
+  { id: 'showCategories', label: 'Mostra categorie di Mail', toggle: true },
+  { id: 'priorityFirst', label: 'Mostra i messaggi con priorità', toggle: true },
+  { id: 'showPhoto', label: 'Mostra foto contatto', toggle: true },
+  { id: 'categoryInfo', label: 'Informazioni sulle categorie…', toggle: false },
+];
+
+export function buildViewOptionsMenu(commands: Commands, checked: Set<string>): ContextMenuEntry[] {
+  return VIEW_OPTIONS.map(({ id, label, toggle }) => {
+    const run = commands[id];
+    return {
+      label,
+      checked: toggle ? checked.has(id) : undefined,
+      disabled: !run,
+      onClick: run || undefined,
+    };
+  });
+}
 
 export function buildMessageContextMenu(
   msg: EmailMessage,

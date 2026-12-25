@@ -39,7 +39,7 @@ interface MessageListProps {
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
   onExpandSidebar: () => void;
   onToggleFilter: () => void;
-  onOpenSettings: () => void;
+  onViewOptions: (e: React.MouseEvent) => void;
   onOpenCompose: () => void;
   onSelectMessage: (msg: EmailMessage, e: React.MouseEvent) => void;
   onListKeyDown?: (e: React.KeyboardEvent) => void;
@@ -71,7 +71,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onWindowControl,
   onExpandSidebar,
   onToggleFilter,
-  onOpenSettings,
+  onViewOptions,
   onOpenCompose,
   onSelectMessage,
   onListKeyDown,
@@ -126,7 +126,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             >
               <AppIcon id="filter" size={15} />
             </button>
-            <button className="pill-btn" onClick={onOpenSettings} title="Opzioni vista">
+            <button className="pill-btn" onClick={onViewOptions} title="Opzioni vista">
               <AppIcon id="more" size={15} />
             </button>
           </div>

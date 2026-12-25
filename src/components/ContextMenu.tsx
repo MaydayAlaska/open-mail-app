@@ -16,6 +16,8 @@ export interface ContextMenuEntry {
   divider?: boolean;
   danger?: boolean;
   disabled?: boolean;
+  /** Voce con spunta: se definito, il menu riserva la colonna a sinistra. */
+  checked?: boolean;
   type?: 'flags';
   activeFlagColor?: string;
   onSelectFlag?: (hex: string | null) => void;
@@ -46,6 +48,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
     };
   }, [onClose]);
 
+  const checkable = items.some((item) => item.checked !== undefined);
   const estimatedHeight = items.length * 29 + 30;
   const clampedX = Math.min(x, window.innerWidth - 250);
   const clampedY = Math.max(8, Math.min(y, window.innerHeight - estimatedHeight));
@@ -112,13 +115,18 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
               type="button"
               className={`ctx-item ${item.danger ? 'danger' : ''}`}
               disabled={item.disabled}
+              role={item.checked === undefined ? undefined : 'menuitemcheckbox'}
+              aria-checked={item.checked}
               onClick={() => {
                 if (hasSub) return;
                 item.onClick?.();
                 onClose();
               }}
             >
-              <span>{item.label}</span>
+              {checkable && (
+                <span className="ctx-check">{item.checked && <AppIcon id="check" size={12} />}</span>
+              )}
+              <span className="ctx-label">{item.label}</span>
               {hasSub && <AppIcon id="chevronRight" size={13} className="ctx-chevron" />}
             </button>
 

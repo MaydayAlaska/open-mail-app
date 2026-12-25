@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1798196009.526493,
-    "seen": 1798196049.2093492,
-    "ast_hash": "7545919d9ee494ab6c941b609353a52a",
+    "mtime": 1798197993.698662,
+    "seen": 1798198002.2921908,
+    "ast_hash": "bcd8d972c798c13b5b61254bdd16ac1a",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "src/components/ContextMenu.tsx": {
-    "mtime": 1797591939.9953332,
-    "seen": 1798195143.9056313,
-    "ast_hash": "417cf1c9793a1b131a7aa1862fcb35c5",
+    "mtime": 1798197993.6957738,
+    "seen": 1798198002.2922025,
+    "ast_hash": "c85b16fc1e9d3fb55cc4291121758304",
     "semantic_hash": ""
   },
   "src/components/MacSelect.tsx": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "src/components/MessageList.tsx": {
-    "mtime": 1798194992.6000476,
-    "seen": 1798195143.9056423,
-    "ast_hash": "e320cf53ff4b78df967f078db9fa79e5",
+    "mtime": 1798197993.697253,
+    "seen": 1798198002.2922156,
+    "ast_hash": "aba00a4ffc76512834d9b5f416466867",
     "semantic_hash": ""
   },
   "src/components/MessageViewer.tsx": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "src/utils/contextMenuBuilders.ts": {
-    "mtime": 1798194992.600963,
-    "seen": 1798195143.9057267,
-    "ast_hash": "d38f0472db6b3b802eceb22b2175a833",
+    "mtime": 1798197993.6951742,
+    "seen": 1798198002.2923176,
+    "ast_hash": "f695e8a2b327826dc8e75d904862a593",
     "semantic_hash": ""
   },
   "src/utils/markdown.ts": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798196394.5726364,
-    "seen": 1798196519.1514537,
-    "ast_hash": "595a5634bbdd5aa008377d2f4be974d0",
+    "mtime": 1798197405.3210278,
+    "seen": 1798198002.2923675,
+    "ast_hash": "b3dc30e053058056a8a9ed23aa12677a",
     "semantic_hash": ""
   },
   "index.html": {
@@ -2622,9 +2622,9 @@
     "semantic_hash": ""
   },
   "src/styles/mail.css": {
-    "mtime": 1798196009.526934,
-    "seen": 1798196049.2094665,
-    "ast_hash": "8c7cd2a81ba01761c5b056e9911a3b3f",
+    "mtime": 1798197993.6961977,
+    "seen": 1798198002.2923083,
+    "ast_hash": "ffba63ae59291359059f8120aecb934e",
     "semantic_hash": ""
   },
   "src/styles/ui27.css": {
@@ -2823,6 +2823,30 @@
     "mtime": 1798196009.516285,
     "seen": 1798196049.209491,
     "ast_hash": "f7129cadf5ddff05f5b5016c8fa5c9fa",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/composizione.webp": {
+    "mtime": 1798197398.50379,
+    "seen": 1798198002.2923715,
+    "ast_hash": "4155e6e58a7ff8b8d5973d7a5c158b44",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/impostazioni.webp": {
+    "mtime": 1798197398.7717957,
+    "seen": 1798198002.2923725,
+    "ast_hash": "94b450619d6c5cea7886589c7d9bf4ac",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/principale-chiaro.webp": {
+    "mtime": 1798197399.0368016,
+    "seen": 1798198002.2923734,
+    "ast_hash": "e22981b972bc211db096b2a7283bec84",
+    "semantic_hash": ""
+  },
+  "docs/screenshots/principale-scuro.webp": {
+    "mtime": 1798197399.3098078,
+    "seen": 1798198002.2923744,
+    "ast_hash": "401c65540c69720b28b2e813bbf990d7",
     "semantic_hash": ""
   },
   "package-lock.json": {

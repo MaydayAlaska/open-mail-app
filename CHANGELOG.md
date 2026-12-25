@@ -14,6 +14,7 @@
 ### Messaggi
 - **Disiscrizione con un clic**, dopo conferma, per i mittenti che la permettono.
 - Il **codice di verifica** di un messaggio si copia con un clic.
+- Il pulsante **•••** sopra l’elenco ora apre **Opzioni vista**, come in Mail: categorie, messaggi con priorità, foto contatto e informazioni sulle categorie.
 - Nuova finestra *Finestra › Newsletter*: disiscrivi, archivia o segna sempre come letta la posta di chi ti manda newsletter.
 
 ### Modelli e regole

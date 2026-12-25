@@ -80,6 +80,7 @@ import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
   buildMultiMessageContextMenu,
+  buildViewOptionsMenu,
 } from './utils/contextMenuBuilders';
 import { MENUS } from './data/menus';
 import { menuShortcuts, typingKeys } from './utils/menu';
@@ -1616,7 +1617,13 @@ function MailApp({ initial }: { initial: Profile }) {
             onWindowControl={handleWindowControl}
             onExpandSidebar={() => setSidebarOpen(true)}
             onToggleFilter={() => setFilterUnread((v) => !v)}
-            onOpenSettings={() => setSettingsOpen(true)}
+            onViewOptions={(e) => {
+              // Senza, il clic arriverebbe a window e chiuderebbe subito il menu.
+              e.stopPropagation();
+              const { left, bottom } = e.currentTarget.getBoundingClientRect();
+              const items = buildViewOptionsMenu(commands, checked);
+              setContextMenu((open) => (open ? null : { x: left, y: bottom + 6, items }));
+            }}
             hasAccounts={accounts.length > 0}
             syncError={banner}
             syncing={Object.values(syncStatus).some((s) => s.state === 'syncing')}
