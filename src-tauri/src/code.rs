@@ -1,7 +1,5 @@
 //! Il codice che un messaggio porta per entrare in un servizio, così si copia con un clic. Si cerca
 //! sul computer, dalle parole che gli stanno attorno.
-//!
-//! Idea ripresa da mailwoot (https://github.com/blackshrub/mailwoot, `engine/src/code.rs`), GPL-3.0.
 
 /// Come viene chiamato un codice di questo tipo.
 const CALLED: &[&str] = &["codice", "code", "passcode", "otp", "pin", "password monouso", "código", "codigo"];

@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798196009.5272522,
-    "seen": 1798196049.209524,
-    "ast_hash": "8b0ce76e28543fa32929f62ffe6bc1ba",
+    "mtime": 1798196394.5726364,
+    "seen": 1798196519.1514537,
+    "ast_hash": "595a5634bbdd5aa008377d2f4be974d0",
     "semantic_hash": ""
   },
   "index.html": {
@@ -2196,9 +2196,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798195711.3044362,
-    "seen": 1798195766.5155385,
-    "ast_hash": "46fd0cfbcb53b52095ca107184d50c9c",
+    "mtime": 1798196272.7407982,
+    "seen": 1798196519.1514509,
+    "ast_hash": "e986f479632f25a533829c9749e7f47d",
     "semantic_hash": ""
   },
   "src-tauri/capabilities/message.json": {
@@ -2682,9 +2682,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/sender_check.rs": {
-    "mtime": 1798195511.898256,
-    "seen": 1798195531.7125094,
-    "ast_hash": "af81c7f7e9fb50ad9231d729a630f5c2",
+    "mtime": 1798196511.2986388,
+    "seen": 1798196519.1512618,
+    "ast_hash": "d1f41fd9eed67e99054d5f8460784729",
     "semantic_hash": ""
   },
   "src/components/SenderWarning.tsx": {
@@ -2736,9 +2736,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/code.rs": {
-    "mtime": 1798195756.9110286,
-    "seen": 1798195766.5153224,
-    "ast_hash": "4011defc161f260e4ae2979742ac51f1",
+    "mtime": 1798196394.5757148,
+    "seen": 1798196519.1512356,
+    "ast_hash": "d11e3b83e84a859ca1dda5918803585d",
     "semantic_hash": ""
   },
   "src/components/compose/RecipientInput.tsx": {
@@ -2754,9 +2754,9 @@
     "semantic_hash": ""
   },
   "src/utils/recipientSuggestions.ts": {
-    "mtime": 1798195708.2028913,
-    "seen": 1798195766.5155158,
-    "ast_hash": "8f9fa8eb55b4abd45f25a01047a945bd",
+    "mtime": 1798196511.2989109,
+    "seen": 1798196519.1514263,
+    "ast_hash": "edb9cbd6192a88e75fd9a3dc728bb34f",
     "semantic_hash": ""
   },
   "src/components/CopyCodeButton.tsx": {

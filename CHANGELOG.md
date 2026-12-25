@@ -1,3 +1,28 @@
+## 0.0.32b
+
+### Composizione
+- I campi **A**, **Cc** e **Ccn** hanno un nuovo menu di suggerimenti: cerca per nome o indirizzo, anche dal secondo destinatario in poi, con frecce, Invio, Tab ed Esc.
+- I suggerimenti sono ordinati per quanto spesso e quanto di recente scrivi a una persona; chi è in rubrica ha la precedenza a parità di uso.
+- Non vengono riproposti gli indirizzi già inseriti, né quelli automatici (*noreply* e simili) se non li hai in rubrica.
+
+### Sicurezza
+- Un avviso sotto l'intestazione segnala i mittenti sospetti: domini che ne imitano altri, nomi o marchi di aziende che non c'entrano con l'indirizzo e messaggi che il servizio di posta non conferma (DMARC). Il controllo impara dalla tua posta chi conosci e avviene tutto sul computer.
+- Dall'avviso puoi **bloccare** il mittente o dire **Mi fido**; l'elenco dei fidati è in *Impostazioni › Indesiderata*.
+- I collegamenti che portano a un sito diverso da quello scritto, o che arrivano da un mittente che sembra falso, chiedono conferma. I parametri di tracciamento vengono tolti.
+- Accanto al nome del mittente ora si vede il suo **indirizzo**.
+
+### Messaggi
+- **Disiscrizione con un clic**, dopo conferma, per i mittenti che la permettono.
+- Il **codice di verifica** di un messaggio si copia con un clic.
+- Nuova finestra *Finestra › Newsletter*: disiscrivi, archivia o segna sempre come letta la posta di chi ti manda newsletter.
+
+### Modelli e regole
+- **Modelli** di testo, con oggetto facoltativo: si creano in *Impostazioni › Modelli* e si inseriscono mentre scrivi.
+- Le **regole** mostrano quanti messaggi ricevuti corrispondono e si possono applicare a quelli esistenti.
+
+### Pacchetti icone
+- Il limite di un pacchetto icone passa da 5 a **20 MB**.
+
 ## 0.0.31b
 
 ### Barra dei menu

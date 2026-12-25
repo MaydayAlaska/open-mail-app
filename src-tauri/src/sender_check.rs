@@ -2,7 +2,7 @@
 //! Si avvisa solo con un buon motivo, perché un avviso frequente non viene più letto.
 //!
 //! Adattato da mailwoot (https://github.com/blackshrub/mailwoot, `engine/src/doubt.rs` e
-//! `guard.rs`), GPL-3.0.
+//! `guard.rs`), GPL-3.0 (testo in LICENSE-GPL-3.0). Modificato per Open Mail App il 25/12/2026.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::RwLock;

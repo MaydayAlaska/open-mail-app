@@ -2,7 +2,8 @@
  * Chi suggerire mentre si scrive un destinatario.
  *
  * Punteggio e confronto per parole adattati da mailwoot (https://github.com/blackshrub/mailwoot,
- * `engine/src/people.rs`), GPL-3.0.
+ * `engine/src/people.rs`), GPL-3.0 (testo in LICENSE-GPL-3.0). Modificato per Open Mail App il
+ * 25/12/2026.
  */
 import type { EmailMessage } from '../types';
 import { parseAddress, type Recipient } from './recipients';
