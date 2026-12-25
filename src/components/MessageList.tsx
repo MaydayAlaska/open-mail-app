@@ -1,3 +1,4 @@
+import { SenderAvatar } from './SenderAvatar';
 import React, { useEffect, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
@@ -202,9 +203,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             >
               {msg.unread && <span className="unread-dot" />}
               {details.photo && (
-                <span className="msg-photo" aria-hidden="true">
-                  {(msg.fromName || msg.fromEmail).charAt(0).toUpperCase()}
-                </span>
+                <SenderAvatar message={msg} className="msg-photo" />
               )}
               <div className="msg-top">
                 <span

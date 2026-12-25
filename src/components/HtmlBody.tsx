@@ -125,6 +125,13 @@ export const HtmlBody: React.FC<{
     const doc = el?.contentDocument;
     if (!el || !doc?.body) return;
     if (dark) darken(doc);
+    // Certe mail impongono `height: 100% !important`, che ferma il riquadro alla sua altezza iniziale:
+    // solo uno stile sull'elemento vince su quello del messaggio.
+    for (const node of [doc.documentElement, doc.body]) {
+      node.style.setProperty('height', 'auto', 'important');
+      node.style.setProperty('min-height', '0', 'important');
+      node.style.setProperty('max-height', 'none', 'important');
+    }
     const fit = () => {
       el.style.height = `${doc.documentElement.scrollHeight}px`;
     };

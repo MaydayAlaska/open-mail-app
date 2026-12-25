@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { MailSettings } from '../SettingsModal';
+import { forgetPhotoCache } from '../../utils/photoCache';
 import { backendAvailable, fetchContacts, storePassword } from '../../utils/mailBackend';
 
 /** Rubrica CardDAV in sola lettura, per completare gli indirizzi. */
@@ -16,6 +17,7 @@ export const ContactsSettings: React.FC<{
     try {
       if (password) await storePassword('carddav', password, new URL(url.trim()).hostname);
       const contacts = await fetchContacts(url.trim(), username.trim());
+      forgetPhotoCache();
       onChange({ ...settings, contacts });
       setPassword('');
       setStatus(`${contacts.length} indirizzi scaricati.`);

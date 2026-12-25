@@ -9,6 +9,10 @@ edition = "2021"
 name = "mail_linux_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Ponte di sviluppo verso il browser (`src/bridge.rs`); senza effetto nelle build di rilascio.
+bridge = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

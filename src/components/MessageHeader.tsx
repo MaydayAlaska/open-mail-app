@@ -1,3 +1,4 @@
+import { SenderAvatar } from './SenderAvatar';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
@@ -59,7 +60,7 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
 
   return (
     <div className="mh" ref={root}>
-      <div className="avatar-circle mh-avatar">{m.fromName.slice(0, 1).toUpperCase()}</div>
+      <SenderAvatar message={m} className="avatar-circle mh-avatar" />
       <div className="mh-text">
         <div className="mh-from">
           {m.fromName || m.fromEmail}

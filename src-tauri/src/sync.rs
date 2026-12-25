@@ -789,6 +789,24 @@ fn user_folder<'a>(folders: &'a [Folder], name: &str) -> Result<&'a Folder, Stri
         .ok_or_else(|| "Questa casella non si può modificare.".into())
 }
 
+/// I nomi della casella e delle sue sottocaselle, dalle più profonde alla madre.
+fn with_children(folders: &[Folder], parent: &Folder) -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
+    if let Some(delimiter) = parent.delimiter.as_deref().filter(|d| !d.is_empty()) {
+        let prefix = format!("{}{delimiter}", parent.name);
+        for child in folders.iter().filter(|f| f.name.starts_with(&prefix)) {
+            // Una casella di sistema al suo interno ferma tutto, prima di cancellare qualcosa.
+            if child.kind.is_some() {
+                return Err(format!("“{}” contiene una casella di sistema: non si può eliminare.", parent.path));
+            }
+            names.push(child.name.clone());
+        }
+    }
+    names.sort_by_key(|n| std::cmp::Reverse(n.len()));
+    names.push(parent.name.clone());
+    Ok(names)
+}
+
 pub async fn folder_op(
     creds: &Creds<'_>,
     store: &Store,
@@ -823,10 +841,13 @@ pub async fn folder_op(
         }
         FolderOp::Delete { folder } => {
             let old = user_folder(&folders, &folder)?;
-            limit("Eliminazione casella", async {
-                session.delete(&old.name).await.map_err(failed("Eliminazione casella"))
-            })
-            .await?;
+            // Il server toglie solo la casella indicata: le figlie resterebbero da sole.
+            for name in with_children(&folders, old)? {
+                limit("Eliminazione casella", async {
+                    session.delete(&name).await.map_err(failed("Eliminazione casella"))
+                })
+                .await?;
+            }
         }
     }
     let result = sync_all(&mut session, store, creds.account_id, sink).await;
@@ -967,6 +988,23 @@ pub async fn watch(creds: &Creds<'_>, changed: &(dyn Fn() + Send + Sync)) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deleting_a_folder_takes_its_children_first() {
+        let folder = |name: &str, kind: Option<&str>| Folder {
+            name: name.into(),
+            path: name.into(),
+            delimiter: Some("/".into()),
+            kind: kind.map(Into::into),
+            mailbox: String::new(),
+            selectable: true,
+        };
+        let all = [folder("A", None), folder("A/b", None), folder("A/b/c", None), folder("AB", None)];
+        assert_eq!(with_children(&all, &all[0]).unwrap(), ["A/b/c", "A/b", "A"]);
+        let system = [folder("A", None), folder("A/Cestino", Some("trash"))];
+        assert!(with_children(&system, &system[0]).is_err());
+    }
+
     use std::sync::Mutex;
 
     fn nothing(_: Delta) {}

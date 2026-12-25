@@ -1,3 +1,4 @@
+import type { PhotoSource } from '../data/photoSources';
 import type { Updater } from '../hooks/useUpdater';
 import type { SortKey } from '../utils/sortRows';
 import type { Category, Priority } from '../utils/categories';
@@ -72,6 +73,7 @@ export interface MailSettings {
   /** Vale solo per l'avvio all'accesso; lo legge anche il backend. */
   startMinimized: boolean;
   cardDav: { url: string; username: string };
+  photoSource: PhotoSource;
   contacts: Contact[];
   /** Destinatari tolti da «Destinatari precedenti»: indirizzo → quando. */
   forgottenRecipients: Record<string, number>;
@@ -172,7 +174,7 @@ const KEYWORDS: Record<PrefTab, string> = {
   indesiderata: 'spam posta indesiderata mittenti bloccati filtro',
   sicurezza: 'phishing malware truffa siti malevoli pericolosi elenchi blocklist openphish urlhaus phishing army database chiave',
   font: 'font messaggio spaziatura fissa colora testo citato pacchetto caratteri',
-  vista: 'sfondi scuri tema messaggi conversazione non letti grassetto indirizzi smart anteprima elenco recente',
+  vista: 'foto mittenti contatto avatar gravatar sfondi scuri tema messaggi conversazione non letti grassetto indirizzi smart anteprima elenco recente',
   composizione: 'formato messaggio rtf solo testo annullamento invio anteprime link rubrica contatti carddav',
   firme: 'firma testo citato',
   modelli: 'modello risposta testo pronto',
@@ -259,6 +261,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <button
               type="button"
               key={tab.id}
+              aria-label={tab.label}
+              title={tab.label}
               className={`settings-tab-btn ${activeTab === tab.id ? 'active' : ''} ${matches(tab, needle) ? '' : 'dim'}`}
               onClick={() => setActiveTab(tab.id)}
             >

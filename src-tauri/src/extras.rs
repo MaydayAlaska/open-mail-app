@@ -128,13 +128,15 @@ pub async fn invite_reply(
 
 /// La password della rubrica sta nel keyring, alla voce "carddav".
 #[tauri::command]
-pub async fn contacts_fetch(url: String, username: String) -> Result<Vec<contacts::Contact>, String> {
+pub async fn contacts_fetch(app: tauri::AppHandle, url: String, username: String) -> Result<Vec<contacts::Contact>, String> {
     let host = reqwest::Url::parse(&url)
         .ok()
         .and_then(|u| u.host_str().map(str::to_string))
         .ok_or("Indirizzo della rubrica non valido.")?;
     let password = mail::password_for("carddav", Some(&host), None)?;
-    contacts::fetch(&url, &username, &password).await
+    let (contacts, photos) = contacts::fetch(&url, &username, &password).await?;
+    crate::avatar::save_contact_photos(&app, &photos)?;
+    Ok(contacts)
 }
 
 #[derive(Serialize)]

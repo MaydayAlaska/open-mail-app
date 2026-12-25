@@ -65,6 +65,12 @@ import {
   X,
   XOctagon,
   type LucideIcon,
+  Mails,
+  UserRound,
+  Users,
+  ShoppingBag,
+  Info,
+  Megaphone,
 } from 'lucide-react';
 
 /**
@@ -104,6 +110,14 @@ export const APP_ICONS = {
   smartFolder: { lucide: Settings2, where: 'Barra laterale: modifica casella smart' },
   attachment: { lucide: Paperclip, where: 'Graffetta: elenco, intestazione, ricerca, composizione' },
   mailbox: { lucide: FolderClosed, where: 'Intestazione del messaggio: casella' },
+
+  // Barra delle categorie
+  categoryAll: { lucide: Mails, where: 'Categorie: Tutte' },
+  categoryPrimary: { lucide: UserRound, where: 'Categorie: Principale' },
+  categorySocial: { lucide: Users, where: 'Categorie: Social' },
+  categoryTransactions: { lucide: ShoppingBag, where: 'Categorie: Transazioni' },
+  categoryUpdates: { lucide: Info, where: 'Categorie: Aggiornamenti' },
+  categoryPromotions: { lucide: Megaphone, where: 'Categorie: Promozioni' },
 
   // Aspetto del contenuto del messaggio
   contentLight: { lucide: Sun, where: 'Messaggio: mostra il contenuto con sfondo chiaro (solo tema scuro)' },

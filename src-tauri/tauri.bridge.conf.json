@@ -1,0 +1,9 @@
+{
+  "identifier": "com.loris.mail-linux.bridge",
+  "build": { "beforeDevCommand": "" },
+  "app": {
+    "windows": [
+      { "title": "Mail – ponte di sviluppo (chiudi per fermarlo)", "url": "bridge.html", "width": 460, "height": 160 }
+    ]
+  }
+}

@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
-    "start": "tauri dev"
+    "start": "tauri dev",
+    "bridge": "tauri dev --no-watch --features bridge --config src-tauri/tauri.bridge.conf.json"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.0.0",

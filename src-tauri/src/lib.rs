@@ -1,4 +1,7 @@
+mod avatar;
 mod blocklist;
+#[cfg(all(debug_assertions, feature = "bridge"))]
+mod bridge;
 mod code;
 mod confirm;
 mod contacts;
@@ -733,6 +736,8 @@ pub fn run() {
             let args: Vec<String> = std::env::args().collect();
             desktop::launched(app.handle(), &args, &std::env::current_dir().unwrap_or_default(), false);
             startup::open_window(app.handle(), &args);
+            #[cfg(all(debug_assertions, feature = "bridge"))]
+            bridge::start(app.handle())?;
             // Allegati aperti in precedenza: non servono più.
             remove_opened_attachments(app.handle());
             tauri::async_runtime::spawn(dispatch_outbox(app.handle().clone()));
@@ -745,6 +750,8 @@ pub fn run() {
             updater::update_install_supported,
             updater::update_install,
             updater::update_restart,
+            avatar::sender_photo,
+            avatar::clear_photos,
             mail_test_connection,
             sender_check::check_sender,
             sender_check::learn_senders,

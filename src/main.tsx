@@ -1,3 +1,5 @@
+// Prima di tutto: nel browser di sviluppo prende il posto di Tauri.
+import './utils/devBridge';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '@fontsource-variable/inter';

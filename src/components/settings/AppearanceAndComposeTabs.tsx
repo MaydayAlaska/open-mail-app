@@ -2,6 +2,7 @@ import React from 'react';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { FontSetting } from './FontSetting';
+import { backendsOf, PHOTO_SOURCES } from '../../data/photoSources';
 
 interface TabProps {
   settings: MailSettings;
@@ -27,6 +28,22 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
           ]}
         />
       </div>
+      <div className="settings-row">
+        <span className="settings-label">Foto dei mittenti:</span>
+        <MacSelect value={settings.photoSource} onChange={(v) => update('photoSource', v)} options={PHOTO_SOURCES} />
+      </div>
+      {backendsOf(settings.photoSource).includes('gravatar') && (
+        <div className="settings-note nested">
+          Gravatar riceve un’impronta dell’indirizzo di chi ti scrive e il tuo IP. Non viene interrogato per la posta
+          indesiderata o non autenticata.
+        </div>
+      )}
+      {backendsOf(settings.photoSource).includes('carddav') && (
+        <div className="settings-note nested">
+          Le foto arrivano con la rubrica: premi “Aggiorna rubrica” nella scheda Scrittura. I contatti Google non sono
+          supportati.
+        </div>
+      )}
       <div className="settings-heading gap-above">Visualizza conversazioni:</div>
       <label className="settings-check">
         <input

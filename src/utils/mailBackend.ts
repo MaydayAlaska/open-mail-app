@@ -370,6 +370,10 @@ export interface Contact {
   email: string;
 }
 
+export const senderPhoto = (email: string, sources: string[]) =>
+  call<string | null>('sender_photo', { email, sources });
+export const clearPhotos = () => call<void>('clear_photos', {});
+
 export const fetchContacts = (url: string, username: string) =>
   call<Contact[]>('contacts_fetch', { url, username });
 

@@ -25,6 +25,8 @@ Catturate in modalità demo, con dati di esempio.
 | ![Nuovo messaggio con barra di formattazione e firma](docs/screenshots/composizione.webp) | ![Impostazioni, scheda Generali](docs/screenshots/impostazioni.webp) |
 
 ## Funzionalità principali
+
+- **Foto dei mittenti** (Impostazioni › Vista): solo iniziali (predefinito), rubrica CardDAV, Gravatar o entrambe. Gravatar riceve l'impronta SHA-256 dell'indirizzo del mittente e il tuo IP; non viene interrogato per la posta indesiderata o non autenticata. I contatti Google (OAuth) non sono supportati.
 - **Layout a 3 colonne** (barra laterale, lista messaggi, lettore) fedele a macOS Mail.app, con finestra senza cornice e controlli finestra in stile macOS o standard
 - **Barra dei menu** con le voci del Mail originale: di sistema, sempre visibile (predefinita; su Linux e Windows sta dentro la finestra), oppure a comparsa dal bordo superiore (*Generali → Barra dei menu*). Le voci non ancora supportate sono disattivate
 - **Posta reale**: IMAP e POP3 in ricezione, SMTP in invio. L'account viene verificato prima di essere aggiunto. Provider predefiniti: iCloud, Microsoft Exchange, Google, Yahoo!, AOL, Aruba, oppure server a scelta
@@ -75,6 +77,14 @@ tar -xzf open-mail-app-*.tar.gz
 pnpm install
 pnpm start
 ```
+
+### Ponte per il browser
+
+Per usare il backend vero (accesso, IMAP, SMTP) dall'anteprima nel browser, con `npm run dev` già
+avviato, lancia `npm run bridge` e apri `http://localhost:5173/#bridge=TOKEN`; il token cambia a ogni
+avvio ed è scritto in `~/.config/com.loris.mail-linux.bridge/bridge-token`. Il ponte esiste solo nelle
+build di debug con la feature `bridge`, ascolta su `127.0.0.1:5199` e usa dati separati dall'app
+installata. Chi ha il token legge la tua posta: chiudi la finestra del ponte quando hai finito.
 
 ## Build produzione
 ```bash
@@ -212,6 +222,12 @@ I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e col
 | `settingsPrivacy` | Impostazioni: Privacy |
 | `settingsMcp` | Impostazioni: IA / MCP |
 | `settingsUpdates` | Impostazioni: Aggiornamenti |
+| `categoryAll` | Categorie: Tutte |
+| `categoryPrimary` | Categorie: Principale |
+| `categorySocial` | Categorie: Social |
+| `categoryTransactions` | Categorie: Transazioni |
+| `categoryUpdates` | Categorie: Aggiornamenti |
+| `categoryPromotions` | Categorie: Promozioni |
 | `help` | Aiuto: domanda |
 | `helpApp` | Aiuto: voce dell’app |
 | `windowMinimize` | Finestra: riduci a icona (stile standard) |

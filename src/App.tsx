@@ -26,6 +26,7 @@ import {
   FolderAction,
   folderOp,
   forgetPassword,
+  clearPhotos,
   storeWarning,
   loadContent,
   openAttachment,
@@ -94,7 +95,11 @@ import { TabBar } from './components/TabBar';
 import { FavoritesBar } from './components/FavoritesBar';
 import { SmartFolders } from './components/SmartFolders';
 import type { BoxOption } from './components/QuickOpenDialog';
-import { CATEGORIES, Category, withPriority } from './utils/categories';
+import { Category, withPriority } from './utils/categories';
+import { backendsOf } from './data/photoSources';
+import { SenderPhotos } from './hooks/useSenderPhoto';
+import { forgetPhotoCache } from './utils/photoCache';
+import { CATEGORY_BOXES } from './components/categoryBoxes';
 import { listView } from './utils/listView';
 import { ReplyDraft, replyWithAttachments } from './utils/replyAttachments';
 import { MenuDialog, MenuDialogs } from './components/MenuDialogs';
@@ -208,6 +213,13 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const arrivedRef = useRef<(incoming: EmailMessage[]) => void>(() => {});
   const vip = useMemo(() => new Set(settings.vipSenders), [settings.vipSenders]);
+  const senderPhotos = useMemo(
+    () => ({
+      backends: backendsOf(settings.photoSource),
+      demoAccounts: new Set(accounts.filter((a) => a.demo).map((a) => a.id)),
+    }),
+    [settings.photoSource, accounts]
+  );
 
   const {
     status: syncStatus,
@@ -568,6 +580,8 @@ function MailApp({ initial }: { initial: Profile }) {
       accounts.filter((a) => !a.demo).forEach((a) => void forgetPassword(a.id).catch(() => {}));
       // La password della rubrica non appartiene a un account.
       void forgetPassword('carddav').catch(() => {});
+      void clearPhotos().catch(() => {});
+      forgetPhotoCache();
     }
     setAccounts([]);
     setMessages([]);
@@ -901,7 +915,7 @@ function MailApp({ initial }: { initial: Profile }) {
   const deleteFolder = (acc: MailAccount, folder: { name: string; path: string }) =>
     setPrompt({
       title: `Eliminare “${folder.path}”?`,
-      message: 'La casella e i messaggi che contiene verranno eliminati definitivamente dal server.',
+      message: 'La casella, le sue sottocaselle e i messaggi che contengono verranno eliminati definitivamente dal server.',
       confirmLabel: 'Elimina',
       onConfirm: () => {
         setActiveMailbox('inbox');
@@ -1464,6 +1478,7 @@ function MailApp({ initial }: { initial: Profile }) {
   return (
     <AppIconsProvider value={packIcons}>
     <WindowControlsSideProvider value={settings.windowControlsSide ?? 'left'}>
+    <SenderPhotos.Provider value={senderPhotos}>
     <div
       className={`mail-shell ${
         fixedMenu.visible
@@ -1615,7 +1630,7 @@ function MailApp({ initial }: { initial: Profile }) {
               )}
               {settings.showCategories && (
                 <FavoritesBar
-                  boxes={[{ id: 'all' as MailboxId, label: 'Tutte' }, ...(CATEGORIES as unknown as BoxOption[])]}
+                  boxes={CATEGORY_BOXES}
                   active={(category ?? 'all') as MailboxId}
                   counts={{}}
                   onSelect={(id) => setCategory((id as string) === 'all' ? null : (id as unknown as Category))}
@@ -1920,6 +1935,7 @@ function MailApp({ initial }: { initial: Profile }) {
         />
       )}
     </div>
+    </SenderPhotos.Provider>
     </WindowControlsSideProvider>
     </AppIconsProvider>
   );

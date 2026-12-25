@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   closeBehavior: 'ask',
   startMinimized: false,
   cardDav: { url: '', username: '' },
+  photoSource: 'initials',
   contacts: [],
   forgottenRecipients: {},
   favoriteMailboxes: [],

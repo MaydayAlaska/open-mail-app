@@ -1,3 +1,13 @@
+## 0.0.34b
+
+### Novità
+- **Foto dei mittenti** da rubrica CardDAV o Gravatar, a scelta in *Impostazioni › Vista*. Di serie restano le iniziali.
+- La barra delle **categorie** si adatta alle colonne strette; le schede delle Impostazioni non scorrono più.
+
+### Correzioni
+- Eliminando una casella si eliminano anche le sue sottocaselle.
+- Alcuni messaggi HTML restavano tagliati in altezza.
+
 ## 0.0.33b
 
 ### Sicurezza
