@@ -1,5 +1,5 @@
 import changelog from '../../../CHANGELOG.md?raw';
-import readme from '../../../README.md?raw';
+import readme from '../../../README.it.md?raw';
 import demo from './demo.json';
 import { account } from './account';
 import { app } from './app';

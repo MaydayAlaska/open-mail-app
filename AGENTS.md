@@ -49,6 +49,10 @@ Stack: Tauri v2 (Rust), React, TypeScript, Vite.
 - Le liste definite a livello di modulo (menu, categorie) contengono chiavi, oppure sono funzioni (`tabs()`, `providers()`): il testo si risolve quando si disegna, mai all’importazione.
 - `npm run i18n:check` non deve fallire. Dopo aver tradotto dei testi, abbassa il conto con `node scripts/check-i18n.mjs --update`; non usarlo per far passare testi fissi nuovi.
 
+## README
+
+`README.md` è in inglese, `README.it.md` è la versione italiana (l’app la mostra come guida in italiano): una modifica va fatta in entrambi.
+
 ## Pacchetti personalizzati
 
 I limiti descritti nel README sono vincoli, non suggerimenti: icone `.zip` (max 20 MB, 512 KB per

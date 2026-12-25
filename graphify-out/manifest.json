@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798219515.9123616,
-    "seen": 1798219545.0651405,
-    "ast_hash": "bc4dd451a14959aeb75e5c42221df788",
+    "mtime": 1798233568.9357705,
+    "seen": 1798233586.7272737,
+    "ast_hash": "377b1bcc1f65f599903a7e7003b6154d",
     "semantic_hash": ""
   },
   "index.html": {
@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798233328.127694,
-    "seen": 1798233352.1893249,
-    "ast_hash": "a679aa4b00289078dc44ddf478574195",
+    "mtime": 1798233568.9369893,
+    "seen": 1798233586.727258,
+    "ast_hash": "4d5e4a045e9b3954ab6e4644d80e6f1b",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -3048,9 +3048,9 @@
     "semantic_hash": ""
   },
   "src/i18n/it/index.ts": {
-    "mtime": 1798231930.8018947,
-    "seen": 1798231975.249817,
-    "ast_hash": "49d8d463653343e37bc897e16df6a4c4",
+    "mtime": 1798233568.9359548,
+    "seen": 1798233586.7270782,
+    "ast_hash": "7f4a975b6c4b54e74d19b192289be42b",
     "semantic_hash": ""
   },
   "src/i18n/it/settings.ts": {
@@ -3186,9 +3186,9 @@
     "semantic_hash": ""
   },
   "src/i18n/en/help.md": {
-    "mtime": 1798231876.410312,
-    "seen": 1798231975.2499967,
-    "ast_hash": "c504bdf77a2e2be83f2c8b22bca54e8d",
+    "mtime": 1798233568.936656,
+    "seen": 1798233586.727284,
+    "ast_hash": "3049754ae0c656ba92bb668c3630dc2b",
     "semantic_hash": ""
   },
   "src-tauri/src/spelling.rs": {
@@ -3303,6 +3303,12 @@
     "mtime": 1797535394.9023628,
     "seen": 1798233352.1893668,
     "ast_hash": "20a63386d70e7599f27563f12cdc293b",
+    "semantic_hash": ""
+  },
+  "README.it.md": {
+    "mtime": 1798233568.9348035,
+    "seen": 1798233586.7272704,
+    "ast_hash": "5c4d387d59cc4f949b6980d73778da47",
     "semantic_hash": ""
   },
   "package-lock.json": {

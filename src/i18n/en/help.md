@@ -1,5 +1,6 @@
 ## Main features
 
+- **Languages**: English and Italian, chosen in *General* or on first start. The spell checker recognizes the language you write in (you can also pick it; Linux only for now, with the Hunspell dictionaries installed) and reply and forward headers follow it
 - **Address books**: the local one and the remote one of each account with a password (CardDAV), enabled in Settings › Composing. The mail password is used for the address book only after you confirm. Aruba is recognized (`syncdav.aruba.it`); other servers are looked up on the domain. Gmail, Outlook and Proton use the local one only.
 - **Contact photos** from a file or an `https` link (JPEG, PNG, WebP, GIF up to 10 MB), saved as 400×400 JPEG without metadata; shown whichever source you choose. No photo is shown on junk or unauthenticated messages.
 - **Sender photos** (Settings › Viewing): initials only (default), CardDAV address book, Gravatar or both. Gravatar receives the SHA-256 digest of the sender address and your IP; it is not asked about junk or unauthenticated mail. Google (OAuth) contacts are not supported.
