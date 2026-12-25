@@ -26,6 +26,8 @@ Catturate in modalità demo, con dati di esempio.
 
 ## Funzionalità principali
 
+- **Rubriche**: quella locale e quella remota di ogni account con password (CardDAV), attivabile in Impostazioni › Scrittura. La password della posta si usa per la rubrica solo dopo conferma. Aruba è riconosciuta (`syncdav.aruba.it`); gli altri server si cercano sul dominio. Gmail, Outlook e Proton usano solo la locale.
+- **Foto dei contatti** da file o link `https` (JPEG, PNG, WebP, GIF fino a 10 MB), salvata come JPEG 400×400 senza metadati; compare qualunque fonte sia scelta. Sui messaggi in Indesiderata o non autenticati non si mostra nessuna foto.
 - **Foto dei mittenti** (Impostazioni › Vista): solo iniziali (predefinito), rubrica CardDAV, Gravatar o entrambe. Gravatar riceve l'impronta SHA-256 dell'indirizzo del mittente e il tuo IP; non viene interrogato per la posta indesiderata o non autenticata. I contatti Google (OAuth) non sono supportati.
 - **Layout a 3 colonne** (barra laterale, lista messaggi, lettore) fedele a macOS Mail.app, con finestra senza cornice e controlli finestra in stile macOS o standard
 - **Barra dei menu** con le voci del Mail originale: di sistema, sempre visibile (predefinita; su Linux e Windows sta dentro la finestra), oppure a comparsa dal bordo superiore (*Generali → Barra dei menu*). Le voci non ancora supportate sono disattivate
@@ -222,6 +224,7 @@ I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e col
 | `settingsPrivacy` | Impostazioni: Privacy |
 | `settingsMcp` | Impostazioni: IA / MCP |
 | `settingsUpdates` | Impostazioni: Aggiornamenti |
+| `addressBook` | Barra laterale: Rubrica |
 | `categoryAll` | Categorie: Tutte |
 | `categoryPrimary` | Categorie: Principale |
 | `categorySocial` | Categorie: Social |

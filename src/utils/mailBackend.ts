@@ -28,7 +28,7 @@ const outgoing = (a: Pick<MailAccount, 'outgoingServer' | 'outgoingPort'>) => ({
 });
 const protocolOf = (a: MailAccount) => (a.accountType === 'POP' ? 'pop' : null);
 
-const userOf = (a: Pick<MailAccount, 'email' | 'username'>) => a.username || a.email;
+export const userOf = (a: Pick<MailAccount, 'email' | 'username'>) => a.username || a.email;
 
 export const testConnection = (a: MailAccount, password: string) =>
   call<void>('mail_test_connection', {
@@ -365,17 +365,79 @@ export const inviteReply = (a: MailAccount, id: string, status: string) =>
     fromEmail: a.email,
   });
 
-export interface Contact {
-  name: string;
-  email: string;
+export interface ContactDetails {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  org?: string;
+  note?: string;
 }
 
-export const senderPhoto = (email: string, sources: string[]) =>
-  call<string | null>('sender_photo', { email, sources });
-export const clearPhotos = () => call<void>('clear_photos', {});
+export interface Contact extends ContactDetails {
+  /** Dove sta la scheda sul server e in quale versione; assenti per i contatti locali. */
+  href?: string;
+  etag?: string;
+  /** Il nome da mostrare: nome e cognome uniti, o l'azienda. */
+  name: string;
+  email: string;
+  /** La rubrica da cui viene; assente per i contatti salvati solo sul computer. */
+  book?: string;
+}
 
-export const fetchContacts = (url: string, username: string) =>
-  call<Contact[]>('contacts_fetch', { url, username });
+export const senderPhoto = (email: string, sources: string[], books: string[]) =>
+  call<string | null>('sender_photo', { email, sources, books });
+/** Senza `book` cancella tutte le foto. */
+export const clearPhotos = (book?: string) => call<void>('clear_photos', { book: book ?? null });
+
+export const fetchContacts = (book: string, url: string, username: string) =>
+  call<Contact[]>('contacts_fetch', { book, url, username });
+export const addRemoteContact = (
+  book: string,
+  url: string,
+  username: string,
+  contact: Contact,
+  photo: string | null
+) => {
+  const { name, email, book: _book, href: _href, etag: _etag, ...details } = contact;
+  return call<void>('contacts_add', { book, url, username, name, email, details, photo });
+};
+/** `photo` assente: la foto sul server resta; `null`: si toglie. */
+export const updateRemoteContact = (
+  book: string,
+  url: string,
+  username: string,
+  old: Contact,
+  next: Contact,
+  photo: string | null | undefined
+) => {
+  const { name, email, book: _book, href: _href, etag: _etag, ...details } = next;
+  return call<void>('contacts_update', {
+    book,
+    url,
+    username,
+    href: old.href ?? '',
+    etag: old.etag ?? '',
+    oldEmail: old.email,
+    name,
+    email,
+    details,
+    photo: photo ?? null,
+    photoChanged: photo !== undefined,
+  });
+};
+export const deleteRemoteContact = (book: string, url: string, username: string, old: Contact) =>
+  call<void>('contacts_delete', { book, url, username, href: old.href ?? '', etag: old.etag ?? '' });
+/** Le foto arrivano già convertite in JPEG, come `data:`. */
+export const photoFromFile = (data: string) => call<string>('photo_from_file', { data });
+export const photoFromLink = (url: string) => call<string>('photo_from_link', { url });
+export const chosenPhoto = (email: string) => call<string | null>('chosen_photo', { email });
+export const setChosenPhoto = (email: string, data: string | null) => call<void>('set_chosen_photo', { email, data });
+export const contactsServers = (a: MailAccount) =>
+  a.auth === 'oauth2'
+    ? Promise.resolve<string[]>([])
+    : call<string[]>('contacts_servers', { email: a.email, incoming: a.incomingServer });
+export const enableContacts = (a: MailAccount) =>
+  call<string | null>('contacts_enable', { book: a.id, email: a.email, username: userOf(a), incoming: a.incomingServer });
 
 export interface ConnectionCheck {
   name: string;

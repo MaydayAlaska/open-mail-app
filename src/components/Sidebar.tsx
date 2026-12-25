@@ -18,6 +18,8 @@ interface SidebarProps {
   customIcons?: Record<string, string>;
   activity: ActivityState | null;
   onWindowControl: (action: 'close' | 'minimize' | 'maximize') => void;
+  onOpenAddressBook: () => void;
+  addressBookOpen: boolean;
   onCollapseSidebar: () => void;
   onSelectMailbox: (mailbox: MailboxId, accountId: string | null) => void;
   folders: Record<string, MailFolder[]>;
@@ -47,6 +49,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   customIcons,
   activity,
   onWindowControl,
+  onOpenAddressBook,
+  addressBookOpen,
   onCollapseSidebar,
   onSelectMailbox,
   folders,
@@ -317,6 +321,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       )}
+      <div className="sidebar-footer">
+        <button
+          type="button"
+          className={`sidebar-item ${addressBookOpen ? 'active' : ''}`}
+          onClick={onOpenAddressBook}
+        >
+          <span className="sidebar-icon-vector" aria-hidden="true">
+            <AppIcon id="addressBook" size={15} />
+          </span>
+          <span className="sidebar-item-label">Rubrica</span>
+        </button>
+      </div>
     </aside>
   );
 };

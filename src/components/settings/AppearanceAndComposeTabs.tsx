@@ -40,7 +40,7 @@ export const ViewerTab: React.FC<TabProps> = ({ settings, onChange }) => {
       )}
       {backendsOf(settings.photoSource).includes('carddav') && (
         <div className="settings-note nested">
-          Le foto arrivano con la rubrica: premi “Aggiorna rubrica” nella scheda Scrittura. I contatti Google non sono
+          Le foto arrivano con la rubrica dell’account: attivala nella scheda Scrittura. Gmail e Outlook non sono
           supportati.
         </div>
       )}

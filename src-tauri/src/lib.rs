@@ -1,5 +1,6 @@
 mod avatar;
 mod blocklist;
+mod carddav;
 #[cfg(all(debug_assertions, feature = "bridge"))]
 mod bridge;
 mod code;
@@ -24,6 +25,8 @@ mod local;
 mod mail;
 mod mcp;
 mod outbox;
+mod photo;
+mod vcard_edit;
 mod pop3;
 mod profile;
 mod startup;
@@ -752,6 +755,10 @@ pub fn run() {
             updater::update_restart,
             avatar::sender_photo,
             avatar::clear_photos,
+            avatar::chosen_photo,
+            avatar::set_chosen_photo,
+            photo::photo_from_file,
+            photo::photo_from_link,
             mail_test_connection,
             sender_check::check_sender,
             sender_check::learn_senders,
@@ -801,6 +808,11 @@ pub fn run() {
             extras::pgp_open,
             extras::invite_reply,
             extras::contacts_fetch,
+            extras::contacts_add,
+            extras::contacts_update,
+            extras::contacts_delete,
+            extras::contacts_enable,
+            extras::contacts_servers,
             extras::mail_diagnose,
             desktop::notify,
             desktop::set_badge,

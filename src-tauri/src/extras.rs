@@ -127,16 +127,118 @@ pub async fn invite_reply(
 }
 
 /// La password della rubrica sta nel keyring, alla voce "carddav".
-#[tauri::command]
-pub async fn contacts_fetch(app: tauri::AppHandle, url: String, username: String) -> Result<Vec<contacts::Contact>, String> {
-    let host = reqwest::Url::parse(&url)
+/// La password di una rubrica, rilasciata solo per il server a cui è stata legata.
+fn book_password(book: &str, url: &str) -> Result<String, String> {
+    let host = reqwest::Url::parse(url)
         .ok()
         .and_then(|u| u.host_str().map(str::to_string))
         .ok_or("Indirizzo della rubrica non valido.")?;
-    let password = mail::password_for("carddav", Some(&host), None)?;
+    mail::password_for(&crate::carddav::keyring_id(book)?, Some(&host), None)
+}
+
+#[tauri::command]
+pub async fn contacts_fetch(
+    app: tauri::AppHandle,
+    book: String,
+    url: String,
+    username: String,
+) -> Result<Vec<contacts::Contact>, String> {
+    let password = book_password(&book, &url)?;
     let (contacts, photos) = contacts::fetch(&url, &username, &password).await?;
-    crate::avatar::save_contact_photos(&app, &photos)?;
+    crate::avatar::save_contact_photos(&app, &book, &photos)?;
     Ok(contacts)
+}
+
+#[tauri::command]
+pub async fn contacts_add(
+    book: String,
+    url: String,
+    username: String,
+    name: String,
+    email: String,
+    details: contacts::Details,
+    photo: Option<String>,
+) -> Result<(), String> {
+    let photo = photo.map(|p| crate::photo::decode(&p).and_then(|b| crate::photo::to_jpeg(&b))).transpose()?;
+    let password = book_password(&book, &url)?;
+    crate::carddav::add(&url, &username, &password, &name, &email, &details, photo.as_deref()).await
+}
+
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn contacts_update(
+    book: String,
+    url: String,
+    username: String,
+    href: String,
+    etag: String,
+    old_email: String,
+    name: String,
+    email: String,
+    details: contacts::Details,
+    photo: Option<String>,
+    photo_changed: bool,
+) -> Result<(), String> {
+    use crate::vcard_edit::{Change, Picture};
+    let picture = match photo {
+        _ if !photo_changed => Picture::Keep,
+        Some(data) => Picture::Replace(crate::photo::to_jpeg(&crate::photo::decode(&data)?)?),
+        None => Picture::Remove,
+    };
+    let password = book_password(&book, &url)?;
+    let change = Change { old_email: &old_email, name: &name, email: &email, details: &details, picture };
+    crate::carddav::update(&url, &username, &password, &href, &etag, change).await
+}
+
+#[tauri::command]
+pub async fn contacts_delete(book: String, url: String, username: String, href: String, etag: String) -> Result<(), String> {
+    let password = book_password(&book, &url)?;
+    crate::carddav::delete(&url, &username, &password, &href, &etag).await
+}
+
+/// I server su cui si cercherebbe la rubrica: la pagina li mostra prima di chiedere conferma.
+#[tauri::command]
+pub fn contacts_servers(email: String, incoming: String) -> Vec<String> {
+    crate::carddav::candidates(&email, &incoming)
+}
+
+/// Usa la password della posta, col consenso dell'utente, anche per la rubrica dell'account.
+/// `None` se l'utente annulla.
+/// La password non passa dalla pagina e i server li sceglie il backend; torna l'indirizzo trovato.
+#[tauri::command]
+pub async fn contacts_enable(
+    app: tauri::AppHandle,
+    book: String,
+    email: String,
+    username: String,
+    incoming: String,
+) -> Result<Option<String>, String> {
+    let key = crate::carddav::keyring_id(&book)?;
+    let servers = crate::carddav::candidates(&email, &incoming);
+    if servers.is_empty() {
+        return Err("Questo account può usare solo la rubrica locale.".into());
+    }
+    // I server dipendono da ciò che passa la pagina: li approva l'utente, in una finestra di sistema.
+    let message = crate::carddav::consent(&email, &incoming, &servers);
+    if crate::confirm::ask(app, "Usare la password anche per la rubrica?", message).await.is_err() {
+        return Ok(None);
+    }
+    let password = mail::password_for(&book, Some(&incoming), None)?;
+    let mut failure = "Questo account può usare solo la rubrica locale.".to_string();
+    for server in servers {
+        match crate::carddav::discover(&server, &username, &password).await {
+            Ok(url) => {
+                let host = reqwest::Url::parse(&url)
+                    .ok()
+                    .and_then(|u| u.host_str().map(str::to_string))
+                    .ok_or("Indirizzo della rubrica non valido.")?;
+                mail::seal_password(&key, &password, &host, None)?;
+                return Ok(Some(url));
+            }
+            Err(e) => failure = e,
+        }
+    }
+    Err(failure)
 }
 
 #[derive(Serialize)]

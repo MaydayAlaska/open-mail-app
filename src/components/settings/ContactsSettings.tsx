@@ -1,75 +1,63 @@
-import React, { useState } from 'react';
+import React from 'react';
+import type { MailAccount } from '../AddAccountModal';
 import type { MailSettings } from '../SettingsModal';
-import { forgetPhotoCache } from '../../utils/photoCache';
-import { backendAvailable, fetchContacts, storePassword } from '../../utils/mailBackend';
+import { useAddressBook } from '../../hooks/useAddressBook';
+import { bookOf, LOCAL_BOOK } from '../../utils/addressBooks';
 
-/** Rubrica CardDAV in sola lettura, per completare gli indirizzi. */
-export const ContactsSettings: React.FC<{
+interface Props {
   settings: MailSettings;
   onChange: (next: MailSettings) => void;
-}> = ({ settings, onChange }) => {
-  const [password, setPassword] = useState('');
-  const [status, setStatus] = useState('');
-  const { url, username } = settings.cardDav;
+}
 
-  const update = async () => {
-    setStatus('Scarico la rubrica…');
-    try {
-      if (password) await storePassword('carddav', password, new URL(url.trim()).hostname);
-      const contacts = await fetchContacts(url.trim(), username.trim());
-      forgetPhotoCache();
-      onChange({ ...settings, contacts });
-      setPassword('');
-      setStatus(`${contacts.length} indirizzi scaricati.`);
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : String(err));
-    }
-  };
+const addresses = (n: number) => (n === 1 ? '1 indirizzo' : `${n} indirizzi`);
+
+const AccountBook: React.FC<Props & { account: MailAccount }> = ({ settings, onChange, account }) => {
+  const { servers, enabled, status, busy, enable, refresh, disable } = useAddressBook(settings, onChange, account);
+  const count = settings.contacts.filter((c) => bookOf(c) === account.id).length;
+  const local = servers?.length === 0 && !enabled;
 
   return (
-    <div className="settings-group">
-      <div className="settings-heading gap-above">Rubrica CardDAV:</div>
+    <>
       <div className="settings-row">
-        <span className="settings-label">Indirizzo della rubrica:</span>
-        <input
-          className="mac-input"
-          placeholder="https://…"
-          value={url}
-          onChange={(e) => onChange({ ...settings, cardDav: { url: e.target.value, username } })}
-        />
+        <span className="settings-label">{account.description || account.email}:</span>
+        {local ? (
+          <span style={{ color: 'var(--text-secondary)' }}>Solo rubrica locale</span>
+        ) : (
+          <>
+            <label className="settings-check">
+              <input
+                type="checkbox"
+                checked={enabled || busy}
+                disabled={busy || !servers}
+                onChange={() => void (enabled ? disable() : enable())}
+              />
+              <span>Sincronizza i contatti</span>
+            </label>
+            {enabled && (
+              <button type="button" className="mac-btn" disabled={busy} onClick={refresh}>
+                Aggiorna
+              </button>
+            )}
+          </>
+        )}
       </div>
-      <div className="settings-row">
-        <span className="settings-label">Nome utente:</span>
-        <input
-          className="mac-input"
-          value={username}
-          onChange={(e) => onChange({ ...settings, cardDav: { url, username: e.target.value } })}
-        />
-      </div>
-      <div className="settings-row">
-        <span className="settings-label">Password:</span>
-        <input
-          className="mac-input"
-          type="password"
-          autoComplete="off"
-          placeholder="Salvata nel keyring"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </div>
-      <div className="settings-row">
-        <button
-          type="button"
-          className="mac-btn"
-          disabled={!backendAvailable() || !url.trim()}
-          onClick={update}
-        >
-          Aggiorna rubrica
-        </button>
-        <span style={{ color: 'var(--text-secondary)' }}>
-          {status || `${settings.contacts.length} indirizzi in rubrica`}
-        </span>
-      </div>
-    </div>
+      {(status || enabled) && <div className="settings-note nested">{status || addresses(count)}</div>}
+    </>
   );
 };
+
+/** La rubrica sul computer e quelle remote degli account. */
+export const ContactsSettings: React.FC<Props & { accounts: MailAccount[] }> = ({ settings, accounts, onChange }) => (
+  <div className="settings-group">
+    <div className="settings-heading gap-above">Rubriche:</div>
+    <div className="settings-row">
+      <span className="settings-label">Locale:</span>
+      <span>{addresses(settings.contacts.filter((c) => bookOf(c) === LOCAL_BOOK).length)} su questo computer</span>
+    </div>
+    {accounts
+      .filter((a) => !a.demo)
+      .map((a) => (
+        <AccountBook key={a.id} account={a} settings={settings} onChange={onChange} />
+      ))}
+  </div>
+);

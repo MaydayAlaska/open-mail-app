@@ -60,7 +60,7 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
 
   return (
     <div className="mh" ref={root}>
-      <SenderAvatar message={m} className="avatar-circle mh-avatar" />
+      <SenderAvatar message={m} className="avatar-circle mh-avatar" editable />
       <div className="mh-text">
         <div className="mh-from">
           {m.fromName || m.fromEmail}

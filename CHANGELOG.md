@@ -1,6 +1,10 @@
 ## 0.0.34b
 
 ### Novità
+- Nuova schermata **Rubrica**, dal tasto in fondo alla barra laterale; contatti con nome, cognome, azienda, telefono e note, eliminabili anche più alla volta, con modifica ed eliminazione anche sul server.
+- **Rubrica locale e rubrica dell'account**: gli account con password possono sincronizzare i contatti (Aruba riconosciuta); *Aggiungi a Contatti* chiede dove salvare. Il campo CardDAV manuale non c'è più: i contatti già scaricati restano in locale.
+- Nessuna foto sui messaggi sospetti; per sincronizzare la rubrica serve una conferma di sistema.
+- **Foto dei contatti** da file (JPEG, PNG, WebP, GIF) o da link, salvata in JPEG; clic sul cerchio nel messaggio per aggiungere il mittente.
 - **Foto dei mittenti** da rubrica CardDAV o Gravatar, a scelta in *Impostazioni › Vista*. Di serie restano le iniziali.
 - La barra delle **categorie** si adatta alle colonne strette; le schede delle Impostazioni non scorrono più.
 

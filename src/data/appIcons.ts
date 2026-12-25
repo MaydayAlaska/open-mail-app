@@ -71,6 +71,7 @@ import {
   ShoppingBag,
   Info,
   Megaphone,
+  BookUser,
 } from 'lucide-react';
 
 /**
@@ -110,6 +111,8 @@ export const APP_ICONS = {
   smartFolder: { lucide: Settings2, where: 'Barra laterale: modifica casella smart' },
   attachment: { lucide: Paperclip, where: 'Graffetta: elenco, intestazione, ricerca, composizione' },
   mailbox: { lucide: FolderClosed, where: 'Intestazione del messaggio: casella' },
+
+  addressBook: { lucide: BookUser, where: 'Barra laterale: Rubrica' },
 
   // Barra delle categorie
   categoryAll: { lucide: Mails, where: 'Categorie: Tutte' },

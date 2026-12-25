@@ -96,6 +96,12 @@ import { FavoritesBar } from './components/FavoritesBar';
 import { SmartFolders } from './components/SmartFolders';
 import type { BoxOption } from './components/QuickOpenDialog';
 import { Category, withPriority } from './utils/categories';
+import { AddressBookPanel } from './components/AddressBookPanel';
+import { useAddressBookManager } from './hooks/useAddressBookManager';
+import { ContactDialog } from './components/ContactDialog';
+import { useSaveContact } from './hooks/useSaveContact';
+import { LOCAL_BOOK, withoutAccountBook } from './utils/addressBooks';
+import type { Contact } from './utils/mailBackend';
 import { backendsOf } from './data/photoSources';
 import { SenderPhotos } from './hooks/useSenderPhoto';
 import { forgetPhotoCache } from './utils/photoCache';
@@ -213,10 +219,13 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const arrivedRef = useRef<(incoming: EmailMessage[]) => void>(() => {});
   const vip = useMemo(() => new Set(settings.vipSenders), [settings.vipSenders]);
+  const pickSender = useRef<(name: string, email: string) => void>(() => {});
+  const [editingSender, setEditingSender] = useState<Contact | null>(null);
   const senderPhotos = useMemo(
     () => ({
       backends: backendsOf(settings.photoSource),
       demoAccounts: new Set(accounts.filter((a) => a.demo).map((a) => a.id)),
+      onPick: (name: string, email: string) => pickSender.current(name, email),
     }),
     [settings.photoSource, accounts]
   );
@@ -254,12 +263,14 @@ function MailApp({ initial }: { initial: Profile }) {
     [settings.contacts, recipients, messages]
   );
 
-  const addContact = (name: string, email: string) =>
-    setSettings((s) =>
-      s.contacts.some((c) => addressKey(c.email) === addressKey(email))
-        ? s
-        : { ...s, contacts: [...s.contacts, { name, email }] }
-    );
+  const saveContact = useSaveContact(settings, setSettings, accounts);
+  const addressBookManager = useAddressBookManager(settings, setSettings, accounts);
+  // Il cerchio del mittente: se è già tra i contatti locali si modifica, altrimenti si aggiunge.
+  pickSender.current = (name, email) => {
+    const known = settings.contacts.find((c) => !c.book && addressKey(c.email) === addressKey(email));
+    if (known) setEditingSender(known);
+    else saveContact.ask(name, email);
+  };
 
   const allMessages = useMemo(
     () => [
@@ -463,8 +474,12 @@ function MailApp({ initial }: { initial: Profile }) {
   });
 
   const selectedMessage = useMemo(
-    () => shownRows.find((m) => m.id === selectedId) ?? (filterUnread ? null : shownRows[0]) ?? null,
-    [shownRows, selectedId, filterUnread]
+    // Con la Rubrica aperta i messaggi non si vedono: i comandi non devono toccarli.
+    () =>
+      addressBookManager.open
+        ? null
+        : shownRows.find((m) => m.id === selectedId) ?? (filterUnread ? null : shownRows[0]) ?? null,
+    [shownRows, selectedId, filterUnread, addressBookManager.open]
   );
 
   const effectiveSelectedIds = useMemo(() => {
@@ -473,8 +488,11 @@ function MailApp({ initial }: { initial: Profile }) {
   }, [selection.selectedIds, selectedMessage]);
 
   const activeSelection = useMemo(
-    () => resolveActionTargets(shownRows, selection.selectedIds, selectedMessage ?? undefined),
-    [shownRows, selection.selectedIds, selectedMessage]
+    () =>
+      addressBookManager.open
+        ? []
+        : resolveActionTargets(shownRows, selection.selectedIds, selectedMessage ?? undefined),
+    [shownRows, selection.selectedIds, selectedMessage, addressBookManager.open]
   );
 
   /** La conversazione in tutte le caselle, per «messaggi correlati» ed evidenziazione. */
@@ -552,7 +570,13 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const removeAccount = (id: string) => {
     const removed = accounts.find((a) => a.id === id);
-    if (removed && !removed.demo && backendAvailable()) void forgetPassword(id).catch(() => {});
+    if (removed && !removed.demo && backendAvailable()) {
+      void forgetPassword(id).catch(() => {});
+      void forgetPassword(`carddav-${id}`).catch(() => {});
+      void clearPhotos(id).catch(() => {});
+      forgetPhotoCache();
+    }
+    setSettings((s) => withoutAccountBook(s, id));
     if (!demoMode && accounts.every((a) => a.id === id)) {
       // Rimosso l'ultimo account: si riparte dalla configurazione guidata.
       setSettingsOpen(false);
@@ -579,7 +603,9 @@ function MailApp({ initial }: { initial: Profile }) {
     if (backendAvailable()) {
       accounts.filter((a) => !a.demo).forEach((a) => void forgetPassword(a.id).catch(() => {}));
       // La password della rubrica non appartiene a un account.
+      // Le password delle rubriche hanno voci a parte; "carddav" è quella delle versioni precedenti.
       void forgetPassword('carddav').catch(() => {});
+      accounts.forEach((a) => void forgetPassword(`carddav-${a.id}`).catch(() => {}));
       void clearPhotos().catch(() => {});
       forgetPhotoCache();
     }
@@ -1308,6 +1334,7 @@ function MailApp({ initial }: { initial: Profile }) {
     ...settings.smartMailboxes.map((b) => ({ id: `smart:${b.id}` as MailboxId, label: b.name })),
   ];
   const openBox = (mailbox: MailboxId) => {
+    addressBookManager.hide();
     setActiveMailbox(mailbox);
     setActiveAccountId(null);
   };
@@ -1373,7 +1400,7 @@ function MailApp({ initial }: { initial: Profile }) {
         if (!apply) return setActionError('Metti il cursore nel testo del messaggio.');
         setPrompt({ title: 'Aggiungi link', input: '', confirmLabel: 'OK', onConfirm: apply });
       },
-      addContact,
+      addContact: saveContact.ask,
       windowControl: handleWindowControl,
       quit: () => void quitApp().catch(() => {}),
       setError: setActionError,
@@ -1518,10 +1545,12 @@ function MailApp({ initial }: { initial: Profile }) {
       )}
       {sidebarOpen && (
         <Sidebar
+          onOpenAddressBook={addressBookManager.show}
           accounts={accounts}
           messages={messages}
           unreadCounts={unreadCounts}
-          activeMailbox={activeMailbox}
+          // Con la Rubrica aperta nessuna casella risulta scelta.
+          activeMailbox={addressBookManager.open ? ('' as MailboxId) : activeMailbox}
           activeAccountId={activeAccountId}
           windowControlsStyle={settings.windowControlsStyle}
           iconPack={settings.iconPack}
@@ -1529,7 +1558,9 @@ function MailApp({ initial }: { initial: Profile }) {
           activity={activity}
           onWindowControl={handleWindowControl}
           onCollapseSidebar={() => setSidebarOpen(false)}
+          addressBookOpen={addressBookManager.open}
           onSelectMailbox={(mailbox, accountId) => {
+            addressBookManager.hide();
             setActiveMailbox(mailbox);
             setActiveAccountId(accountId);
           }}
@@ -1598,6 +1629,21 @@ function MailApp({ initial }: { initial: Profile }) {
             settings.columnLayout && settings.sidePreview ? 'side' : ''
           }`}
         >
+          {addressBookManager.open ? (
+            <AddressBookPanel
+              sidebarOpen={sidebarOpen}
+              onExpandSidebar={() => setSidebarOpen(true)}
+              windowControlsStyle={settings.windowControlsStyle}
+              onWindowControl={handleWindowControl}
+              contacts={settings.contacts}
+              books={saveContact.destinations}
+              onAdd={saveContact.save}
+              onUpdate={addressBookManager.update}
+              onRemove={addressBookManager.remove}
+              onClose={addressBookManager.hide}
+            />
+          ) : (
+            <>
           <MessageList
             title={activeMailboxTitle}
             messages={shownRows}
@@ -1722,6 +1768,8 @@ function MailApp({ initial }: { initial: Profile }) {
               onSetFlagColor={(hex) => activeSelection.length > 0 && setFlagColor(activeSelection, hex)}
             />
           </SenderTrust.Provider>
+            </>
+          )}
         </div>
       </div>
 
@@ -1910,8 +1958,8 @@ function MailApp({ initial }: { initial: Profile }) {
         diagnose={diagnose}
         recipients={recipients}
         newsletters={newsletterPage}
-        isContact={(email) => settings.contacts.some((c) => addressKey(c.email) === addressKey(email))}
-        onAddContact={(r) => addContact(r.name, r.email)}
+        isContact={(email) => saveContact.destinations.every((d) => saveContact.isSaved(d.value, email))}
+        onAddContact={(r) => saveContact.ask(r.name, r.email)}
         onForgetRecipient={(r) =>
           setSettings((s) => ({
             ...s,
@@ -1932,6 +1980,32 @@ function MailApp({ initial }: { initial: Profile }) {
           y={contextMenu.y}
           items={contextMenu.items}
           onClose={() => setContextMenu(null)}
+        />
+      )}
+
+      {editingSender && (
+        <ContactDialog
+          heading="Modifica contatto"
+          initial={editingSender}
+          book={LOCAL_BOOK}
+          isSaved={saveContact.isSaved}
+          onSave={async (_book, contact, photo) => {
+            await addressBookManager.updateLocal(editingSender, contact, photo);
+            setEditingSender(null);
+          }}
+          onClose={() => setEditingSender(null)}
+        />
+      )}
+
+      {saveContact.pending && (
+        <ContactDialog
+          heading="Aggiungi a Contatti"
+          initial={saveContact.pending}
+          destinations={saveContact.destinations}
+          book={saveContact.destinations[0].value}
+          isSaved={saveContact.isSaved}
+          onSave={saveContact.save}
+          onClose={saveContact.cancel}
         />
       )}
     </div>

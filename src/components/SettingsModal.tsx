@@ -72,8 +72,9 @@ export interface MailSettings {
   closeBehavior: 'ask' | 'tray' | 'quit';
   /** Vale solo per l'avvio all'accesso; lo legge anche il backend. */
   startMinimized: boolean;
-  cardDav: { url: string; username: string };
   photoSource: PhotoSource;
+  /** Le rubriche remote attive, per id dell'account. */
+  addressBooks: Record<string, { url: string; username: string }>;
   contacts: Contact[];
   /** Destinatari tolti da «Destinatari precedenti»: indirizzo → quando. */
   forgottenRecipients: Record<string, number>;
@@ -129,7 +130,7 @@ export interface MailSettings {
   mcpServers: McpServerConfig[];
 }
 
-export const APP_VERSION = '0.0.33b';
+export const APP_VERSION = '0.0.34b';
 
 export type PrefTab =
   | 'generali'
@@ -288,7 +289,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeTab === 'composizione' && (
             <>
               <ComposeTab settings={settings} onChange={onChange} />
-              <ContactsSettings settings={settings} onChange={onChange} />
+              <ContactsSettings settings={settings} accounts={accounts} onChange={onChange} />
             </>
           )}
           {activeTab === 'modelli' && <TemplatesTab settings={settings} onChange={onChange} />}
