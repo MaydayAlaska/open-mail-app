@@ -98,7 +98,7 @@ La codebase è organizzata secondo i 5 principi **SOLID**:
 I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e colori*): da lì si sceglie quale usare o si eliminano. Ricaricarne uno con lo stesso nome lo sostituisce.
 
 ### Pacchetto Icone (`.zip`)
-- Formato richiesto: **`.zip`** (max **5 MB** per il pacchetto e **512 KB** per icona, formati supportati `.svg` e `.png`).
+- Formato richiesto: **`.zip`** (max **20 MB** per il pacchetto e **512 KB** per icona, formati supportati `.svg` e `.png`).
 - Può includere un `manifest.json` opzionale:
   ```json
   {

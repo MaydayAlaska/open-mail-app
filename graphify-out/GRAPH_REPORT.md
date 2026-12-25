@@ -7,11 +7,11 @@
 
 ## Summary
 - 2143 nodes · 5466 edges · 109 communities (99 shown, 10 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 108 edges (avg confidence: 0.8)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 108 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bc3fc888`
+- Built from commit: `106d071d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -135,18 +135,18 @@
 ## Surprising Connections (you probably didn't know these)
 - `SOLID` --references--> `ContextMenuEntry`  [INFERRED]
   AGENTS.md → src/components/ContextMenu.tsx
-- `Architettura SOLID` --references--> `EmailMessage`  [INFERRED]
-  README.md → src/types.ts
 - `Architettura SOLID` --references--> `MailAccount`  [INFERRED]
   README.md → src/components/AddAccountModal.tsx
 - `Architettura SOLID` --references--> `MacSelect()`  [INFERRED]
   README.md → src/components/MacSelect.tsx
 - `Architettura SOLID` --references--> `MailSettings`  [INFERRED]
   README.md → src/components/SettingsModal.tsx
+- `Architettura SOLID` --references--> `WindowControls()`  [INFERRED]
+  README.md → src/components/WindowControls.tsx
 
 ## Import Cycles
-- 2-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
 - 2-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/lib.rs`
+- 2-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
 - 2-file cycle: `src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs`
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/AppearanceAndComposeTabs.tsx -> src/components/SettingsModal.tsx`
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/GeneralTab.tsx -> src/components/SettingsModal.tsx`
@@ -155,16 +155,16 @@
 - 2-file cycle: `src/components/SettingsModal.tsx -> src/components/settings/UpdatesTab.tsx -> src/components/SettingsModal.tsx`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/utf7.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/lib.rs`
-- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
-- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
 - 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs -> src-tauri/src/lib.rs`
-- 4-file cycle: `src-tauri/src/html.rs -> src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/html.rs`
+- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
+- 3-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/lib.rs`
 - 4-file cycle: `src-tauri/src/html.rs -> src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/mail.rs -> src-tauri/src/html.rs`
+- 4-file cycle: `src-tauri/src/html.rs -> src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/html.rs`
 - 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/sync.rs -> src-tauri/src/utf7.rs -> src-tauri/src/lib.rs`
 - 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/lib.rs`
 - 4-file cycle: `src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/outbox.rs -> src-tauri/src/mail.rs -> src-tauri/src/lib.rs`
-- 4-file cycle: `src-tauri/src/invite.rs -> src-tauri/src/lib.rs -> src-tauri/src/store.rs -> src-tauri/src/mail.rs -> src-tauri/src/invite.rs`
+- 4-file cycle: `src-tauri/src/invite.rs -> src-tauri/src/lib.rs -> src-tauri/src/sync.rs -> src-tauri/src/mail.rs -> src-tauri/src/invite.rs`
 
 ## Communities (109 total, 10 thin omitted)
 
@@ -565,7 +565,7 @@ Cohesion: 0.17
 Nodes (13): App(), MessageWindow(), Prompt, PromptDialog(), useSafeLinks(), ThemePreference, useTheme(), Window (+5 more)
 
 ## Knowledge Gaps
-- **15 isolated node(s):** `mail-linux`, `Imitates`, `Mixed`, `SaysOther`, `NotFrom` (+10 more)
+- **15 isolated node(s):** `TAG`, `mail-linux`, `Imitates`, `Mixed`, `NotFrom` (+10 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 572 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -573,16 +573,16 @@ Nodes (13): App(), MessageWindow(), Prompt, PromptDialog(), useSafeLinks(), Them
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `package.json`, `useExtendedCommands`, `mailBackend.ts`, `AddAccountModal.tsx`, `react`, `App.tsx`, `AttachmentArea.tsx`, `SettingsModal.tsx`, `SignaturesTab.tsx`, `MailSettings`, `types.ts`, `ComposeModal.tsx`, `MessageList.tsx`, `MenuBar.tsx`, `storage.ts`, `MessageWindow.tsx`, `EmailMessage`, `@tauri-apps/api`, `FontSetting.tsx`, `McpTab.tsx`, `MessageViewer.tsx`, `FindBar.tsx`, `useBodyImage.ts`, `MailState`, `AppIcon.tsx`, `WindowControls.tsx`, `useDesktop.ts`, `App.tsx`, `MessageWindow.tsx`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
-- **What connects `mail-linux`, `Imitates`, `Mixed` to the rest of the system?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **What connects `TAG`, `mail-linux`, `Imitates` to the rest of the system?**
   _15 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.06155632984901278 - nodes in this community are weakly interconnected._
-- **Why does `AppIcon()` connect `AddAccountModal.tsx` to `useExtendedCommands`, `App.tsx`, `AttachmentArea.tsx`, `SettingsModal.tsx`, `SignaturesTab.tsx`, `types.ts`, `ComposeModal.tsx`, `MessageList.tsx`, `MenuBar.tsx`, `EmailMessage`, `FontSetting.tsx`, `McpTab.tsx`, `MessageViewer.tsx`, `FindBar.tsx`, `AppIcon.tsx`, `WindowControls.tsx`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `MailApp()` connect `MailApp` to `react`, `useExtendedCommands`, `mailBackend.ts`, `AddAccountModal.tsx`, `react`, `App.tsx`, `AttachmentArea.tsx`, `SettingsModal.tsx`, `react`, `MailSettings`, `types.ts`, `ComposeModal.tsx`, `MessageList.tsx`, `MenuBar.tsx`, `storage.ts`, `MessageWindow.tsx`, `@tauri-apps/api`, `FontSetting.tsx`, `MailState`, `AppIcon.tsx`, `WindowControls.tsx`, `useDesktop.ts`, `threadKeys`, `App.tsx`, `MessageWindow.tsx`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Should `sender_check.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.09446693657219973 - nodes in this community are weakly interconnected._
-- **Why does `MailApp()` connect `MailApp` to `react`, `useExtendedCommands`, `mailBackend.ts`, `AddAccountModal.tsx`, `react`, `App.tsx`, `AttachmentArea.tsx`, `SettingsModal.tsx`, `react`, `MailSettings`, `types.ts`, `ComposeModal.tsx`, `MessageList.tsx`, `MenuBar.tsx`, `storage.ts`, `MessageWindow.tsx`, `@tauri-apps/api`, `FontSetting.tsx`, `MailState`, `AppIcon.tsx`, `WindowControls.tsx`, `useDesktop.ts`, `threadKeys`, `App.tsx`, `MessageWindow.tsx`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `AppIcon()` connect `AddAccountModal.tsx` to `useExtendedCommands`, `App.tsx`, `AttachmentArea.tsx`, `SettingsModal.tsx`, `SignaturesTab.tsx`, `types.ts`, `ComposeModal.tsx`, `MessageList.tsx`, `MenuBar.tsx`, `EmailMessage`, `FontSetting.tsx`, `McpTab.tsx`, `MessageViewer.tsx`, `FindBar.tsx`, `AppIcon.tsx`, `WindowControls.tsx`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **Should `csp` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._

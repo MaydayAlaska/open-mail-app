@@ -39,7 +39,7 @@ Stack: Tauri v2 (Rust), React, TypeScript, Vite.
 
 ## Pacchetti personalizzati
 
-I limiti descritti nel README sono vincoli, non suggerimenti: icone `.zip` (max 5 MB, 512 KB per
+I limiti descritti nel README sono vincoli, non suggerimenti: icone `.zip` (max 20 MB, 512 KB per
 icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
 
 ## Rami e release

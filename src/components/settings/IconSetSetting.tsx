@@ -56,7 +56,7 @@ export const IconSetSetting: React.FC<IconSetSettingProps> = ({ settings, onChan
         fallbackName="Lucide"
         accept=".zip"
         uploadLabel="Carica pacchetto…"
-        uploadHint=".zip, fino a 5 MB"
+        uploadHint=".zip, fino a 20 MB"
         onUpload={upload}
         onSelectBuiltin={(id) => onChange({ ...settings, iconPack: id as IconPack })}
         onSelect={(pkg) => onChange(selectIconPackage(settings, pkg))}
