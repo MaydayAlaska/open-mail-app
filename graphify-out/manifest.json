@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798230670.343964,
-    "seen": 1798230691.076625,
-    "ast_hash": "d18d6a7d6258037ff5e470c5b31d8545",
+    "mtime": 1798235204.9804718,
+    "seen": 1798235257.610874,
+    "ast_hash": "80f140d19ef12016cc47104f20d51c1d",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1798232604.07864,
-    "seen": 1798232772.3448343,
-    "ast_hash": "9b9efdfe914e8360eb91247ab50d52f0",
+    "mtime": 1798235204.9808123,
+    "seen": 1798235257.6108916,
+    "ast_hash": "601ffb7479e63d53e9c8fad778209b57",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1798220004.7071073,
-    "seen": 1798220098.4493942,
-    "ast_hash": "7f79621a5f1579ee968a33c9d3960aff",
+    "mtime": 1798235204.9806864,
+    "seen": 1798235257.6110249,
+    "ast_hash": "e20b78f36911de95d9ee3621096abc19",
     "semantic_hash": ""
   },
   "src/App.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1798233936.2624924,
-    "seen": 1798234072.2530982,
-    "ast_hash": "c7ba47b48aa83fac9690ca8cc981a6ce",
+    "mtime": 1798235204.9811234,
+    "seen": 1798235257.611147,
+    "ast_hash": "71b56723bd0c4693fa7417587ad2e6d6",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -2178,9 +2178,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798219515.912968,
-    "seen": 1798219545.0651343,
-    "ast_hash": "12ef860ad5f2cc1465481188c4ec81ee",
+    "mtime": 1798235204.9874837,
+    "seen": 1798235257.6115236,
+    "ast_hash": "3b38bb3b7b8e091b7f540ed339ac77eb",
     "semantic_hash": ""
   },
   "src-tauri/capabilities/message.json": {
@@ -3180,9 +3180,9 @@
     "semantic_hash": ""
   },
   "src/i18n/en/changelog.md": {
-    "mtime": 1798231876.409312,
-    "seen": 1798231975.2499945,
-    "ast_hash": "8f48467155dc2b84dbbeae38b24be35f",
+    "mtime": 1798235204.988392,
+    "seen": 1798235257.611538,
+    "ast_hash": "5caab49ffeef82d6fee191fef89f6a34",
     "semantic_hash": ""
   },
   "src/i18n/en/help.md": {

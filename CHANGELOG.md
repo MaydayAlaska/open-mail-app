@@ -1,3 +1,14 @@
+## 0.0.35b
+
+### Novità
+- **Lingue**: l’interfaccia è disponibile in italiano e in inglese. Di serie segue la lingua del sistema; si cambia in *Impostazioni › Generali* e si sceglie anche al primo avvio. Date, numeri, guida e posta demo seguono la scelta.
+- **Correttore ortografico** nella lingua in cui scrivi: la riconosce da sé, la indica nella finestra di composizione e permette di sceglierne un’altra. Se manca il dizionario lo segnala.
+- **Da destra a sinistra**: l’interfaccia è pronta per lingue come arabo ed ebraico, e il testo di messaggi e composizione segue già il verso di quello che c’è scritto.
+- Cartelle speciali, codici di accesso, mittenti sospetti e categorie si riconoscono anche in spagnolo, francese, tedesco e portoghese.
+
+### Correzioni
+- Le cartelle del server con lettere accentate nel nome ora sono riconosciute.
+
 ## 0.0.34b
 
 ### Novità

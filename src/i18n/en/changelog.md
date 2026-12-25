@@ -1,3 +1,14 @@
+## 0.0.35b
+
+### New
+- **Languages**: the interface is available in Italian and English. By default it follows the system language; change it in *Settings › General* or choose it at first launch. Dates, numbers, help and demo mail follow your choice.
+- **Spell checker** in the language you are writing: it recognizes it on its own, shows it in the compose window and lets you pick another one. It tells you when the dictionary is missing.
+- **Right-to-left**: the interface is ready for languages such as Arabic and Hebrew, and the text of messages and drafts already follows the direction of what is written.
+- Special folders, sign-in codes, suspicious senders and categories are also recognized in Spanish, French, German and Portuguese.
+
+### Fixes
+- Server folders with accented letters in their names are now recognized.
+
 ## 0.0.34b
 
 ### New
