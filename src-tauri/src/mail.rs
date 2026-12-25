@@ -23,7 +23,7 @@ use tokio_rustls::rustls::pki_types::ServerName;
 use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 use tokio_rustls::{client::TlsStream, TlsConnector};
 
-use crate::{html, invite, pgp};
+use crate::{html, invite, pgp, sender_check};
 
 const KEYRING_SERVICE: &str = "open-mail-app";
 const NET_TIMEOUT: Duration = Duration::from_secs(20);
@@ -55,6 +55,9 @@ pub struct RemoteMessage {
     pub pgp: Option<String>,
     #[serde(default)]
     pub unsubscribe: Option<String>,
+    /// Il servizio di posta non ha confermato il dominio del mittente (DMARC).
+    #[serde(default)]
+    pub unproven: bool,
     pub id: String,
     pub account_id: String,
     pub mailbox: String,
@@ -590,6 +593,15 @@ pub fn parse_message(
 
     let unsubscribe = msg.header_raw("List-Unsubscribe").and_then(unsubscribe_target);
 
+    // Vale solo la prima intestazione, aggiunta dal proprio server: le successive può averle scritte
+    // chi spedisce. `header_raw` darebbe l'ultima.
+    let unproven = msg.parts[0]
+        .headers
+        .iter()
+        .find(|h| h.name().eq_ignore_ascii_case("Authentication-Results"))
+        .and_then(|h| std::str::from_utf8(&msg.raw_message[h.offset_start as usize..h.offset_end as usize]).ok())
+        .is_some_and(|results| sender_check::failed(results, msg.header_raw("List-Id").is_some()));
+
     let date = msg.date().map(|d| d.to_rfc3339()).or(fallback_date).unwrap_or_default();
     let priority = priority_of(msg.header_raw("X-Priority"), msg.header_raw("Importance"));
 
@@ -598,6 +610,7 @@ pub fn parse_message(
         category: None,
         size: raw.len(),
         unsubscribe,
+        unproven,
         invite,
         pgp: protected,
         id: format!("{account_id}:{mailbox}:{uid}"),

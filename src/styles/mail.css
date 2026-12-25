@@ -3205,7 +3205,10 @@ body,
 .mh { display: flex; width: 100%; align-items: flex-start; gap: 12px; }
 .mh-avatar { width: 32px; height: 32px; margin-top: 4px; font-size: 13px; }
 .mh-text { flex: 1; min-width: 200px; }
-.mh-from { font-size: 14px; font-weight: 600; line-height: 20px; user-select: text; }
+.mh-from { font-size: 14px; font-weight: 600; line-height: 20px; user-select: text; overflow-wrap: anywhere; }
+.mh-address { font-size: 12.5px; font-weight: 400; color: var(--text-secondary); }
+.sender-warning { display: flex; flex-direction: column; gap: 2px; margin: 8px 16px; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(255, 159, 10, 0.55); background: rgba(255, 159, 10, 0.14); font-size: 12.5px; line-height: 18px; color: var(--text-primary); user-select: text; overflow-wrap: anywhere; }
+.sender-warning.strong { border-color: rgba(255, 69, 58, 0.6); background: rgba(255, 69, 58, 0.16); }
 .mh-subject { font-size: 13px; font-weight: 600; line-height: 18px; margin-top: 1px; user-select: text; }
 .mh-fields { font-size: 12.5px; color: var(--text-secondary); margin-top: 5px; line-height: 20px; user-select: text; }
 .mh-label { color: var(--text-primary); }

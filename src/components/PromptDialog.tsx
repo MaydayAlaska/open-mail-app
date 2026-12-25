@@ -9,6 +9,8 @@ export interface Prompt {
   onConfirm: (value: string) => void;
   /** Una seconda strada, al posto di «Annulla». */
   alternative?: { label: string; run: () => void };
+  /** Azione rischiosa: Invio annulla invece di confermare. */
+  cautious?: boolean;
 }
 
 /** Richiesta di un nome o di una conferma, con lo stile dell'assistente account. */
@@ -20,6 +22,7 @@ export const PromptDialog: React.FC<Prompt & { onClose: () => void }> = ({
   onConfirm,
   onClose,
   alternative,
+  cautious,
 }) => {
   const [value, setValue] = useState(input ?? '');
   const asks = input !== undefined;
@@ -40,7 +43,7 @@ export const PromptDialog: React.FC<Prompt & { onClose: () => void }> = ({
         <div className="assistant-body">
           <div className="assistant-heading">{title}</div>
           {message && (
-            <div style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5 }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
               {message}
             </div>
           )}
@@ -58,6 +61,7 @@ export const PromptDialog: React.FC<Prompt & { onClose: () => void }> = ({
               <button
                 type="button"
                 className="mac-btn"
+                autoFocus={cautious}
                 onClick={() => {
                   onClose();
                   alternative?.run();
@@ -65,7 +69,7 @@ export const PromptDialog: React.FC<Prompt & { onClose: () => void }> = ({
               >
                 {alternative?.label ?? 'Annulla'}
               </button>
-              <button type="submit" className="mac-btn primary" autoFocus={!asks}>
+              <button type="submit" className="mac-btn primary" autoFocus={!asks && !cautious}>
                 {confirmLabel}
               </button>
             </div>

@@ -5,6 +5,8 @@ import { openAttachment, openLink } from '../utils/mailBackend';
 import type { MailAccount } from './AddAccountModal';
 import type { MailSettings } from './SettingsModal';
 import { ThreadMessage } from './ThreadMessage';
+import { Prompt, PromptDialog } from './PromptDialog';
+import { useSafeLinks } from '../hooks/useSafeLinks';
 
 export interface OpenedWindow {
   message: EmailMessage;
@@ -25,6 +27,8 @@ export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
   const link = (url: string) => {
     if (/^https?:/i.test(url)) openLink(url).catch(fail);
   };
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
+  const follow = useSafeLinks(link, setPrompt);
   return (
     <div className="mail-shell message-window" data-theme={theme}>
       <div className="viewer-scroll">
@@ -33,7 +37,7 @@ export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
           message={message}
           open
           showSubject
-          onLink={link}
+          onLink={follow}
           onUnsubscribe={link}
           onAttachment={
             account && message.folder
@@ -42,6 +46,7 @@ export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
           }
         />
       </div>
+      {prompt && <PromptDialog {...prompt} onClose={() => setPrompt(null)} />}
     </div>
   );
 };

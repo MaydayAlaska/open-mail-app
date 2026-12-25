@@ -14,6 +14,7 @@ mod demo;
 mod external;
 mod updater;
 mod save_as;
+mod sender_check;
 mod local;
 mod mail;
 mod mcp;
@@ -740,6 +741,8 @@ pub fn run() {
             updater::update_install,
             updater::update_restart,
             mail_test_connection,
+            sender_check::check_sender,
+            sender_check::inspect_link,
             mail_store_password,
             mail_forget_password,
             mail_store_warning,

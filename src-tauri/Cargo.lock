@@ -2555,6 +2555,7 @@ dependencies = [
  "encoding_rs",
  "futures",
  "gtk",
+ "idna",
  "keyring",
  "ksni",
  "lettre",

@@ -4,6 +4,9 @@ import type { OpenedMessage } from '../utils/mailBackend';
 import { MessageHeader } from './MessageHeader';
 import { EmailMessage } from '../types';
 import { HtmlBody } from './HtmlBody';
+import { SenderWarning } from './SenderWarning';
+import { useSenderCheck } from '../hooks/useSenderCheck';
+import type { FollowLink } from '../hooks/useSafeLinks';
 import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
 import { ContentSchemeButton } from './ContentSchemeButton';
 import { useDarkMessages, useDarkTheme } from '../hooks/useDarkMessages';
@@ -21,7 +24,7 @@ interface Props {
   mailboxLabel?: string;
   onToggle?: () => void;
   onAttachment?: (index: number, save: boolean) => void;
-  onLink: (url: string) => void;
+  onLink: FollowLink;
   onUnsubscribe: (url: string) => void;
   services?: MessageServices;
   /** Manca dove gli allegati non si possono scaricare. */
@@ -43,6 +46,7 @@ export const ThreadMessage: React.FC<Props> = ({
   pdf,
 }) => {
   const [result, setResult] = useState<OpenedMessage | null>(null);
+  const warning = useSenderCheck(m);
   // Lo sfondo del solo contenuto: sceglie l'utente per questo messaggio, altrimenti vale l'impostazione generale.
   const appDark = useDarkMessages();
   const [localScheme, setLocalScheme] = useState<ContentScheme | undefined>();
@@ -84,6 +88,7 @@ export const ThreadMessage: React.FC<Props> = ({
         </button>
       )}
     </div>
+    {open && warning && <SenderWarning warning={warning} />}
     {open && m.invite && <InviteCard message={m} services={services} />}
     {open && m.pgp && services && (
       <ProtectedBar
@@ -103,7 +108,7 @@ export const ThreadMessage: React.FC<Props> = ({
           <HtmlBody
             key={`${m.id}-${Boolean(shown)}`}
             html={html}
-            onLink={onLink}
+            onLink={(url, shown) => onLink(url, shown, warning)}
             offline={Boolean(shown)}
             scheme={scheme}
           />

@@ -1,0 +1,417 @@
+//! Controllo del mittente e dei collegamenti di un messaggio: tutto in locale, nessun dato esce.
+//! Si avvisa solo con un buon motivo, perché un avviso frequente non viene più letto.
+//!
+//! Adattato da mailwoot (https://github.com/blackshrub/mailwoot, `engine/src/doubt.rs` e
+//! `guard.rs`), GPL-3.0.
+
+use serde::Serialize;
+
+/// Nomi spesso abusati, con i domini che gli appartengono oltre a quelli che ne portano il nome.
+const COMPANIES: &[(&str, &[&str])] = &[
+    ("PayPal", &[]),
+    ("Microsoft", &["microsoftonline.com", "office.com", "office365.com", "outlook.com", "live.com", "sharepointonline.com", "azure.com"]),
+    ("Google", &["youtube.com", "googlemail.com", "android.com"]),
+    ("Apple", &["icloud.com", "itunes.com", "me.com"]),
+    ("Amazon", &["amazonaws.com", "aws.com"]),
+    ("Netflix", &[]),
+    ("Facebook", &["facebookmail.com", "fb.com", "meta.com", "metamail.com"]),
+    ("Instagram", &["facebookmail.com", "meta.com"]),
+    ("WhatsApp", &["facebookmail.com", "meta.com"]),
+    ("LinkedIn", &[]),
+    ("Dropbox", &["dropboxmail.com"]),
+    ("Docusign", &["docusign.net"]),
+    ("Adobe", &["adobesign.com"]),
+    ("eBay", &[]),
+    ("Spotify", &[]),
+    ("Vinted", &[]),
+    ("Coinbase", &[]),
+    ("Binance", &[]),
+    ("Booking.com", &["booking.com"]),
+    ("Revolut", &[]),
+    ("N26", &[]),
+    ("Poste Italiane", &["posteitaliane.it", "poste.it", "postepay.it"]),
+    ("Poste", &["poste.it", "posteitaliane.it", "postepay.it"]),
+    ("PostePay", &["poste.it", "posteitaliane.it"]),
+    ("Intesa Sanpaolo", &["intesasanpaolo.com"]),
+    ("UniCredit", &["unicredit.it", "unicredit.eu", "unicreditgroup.eu"]),
+    ("Fineco", &["finecobank.com", "fineco.it"]),
+    ("BNL", &["bnl.it"]),
+    ("BPER", &["bper.it"]),
+    ("Nexi", &[]),
+    ("Findomestic", &[]),
+    ("Agenzia delle Entrate", &["agenziaentrate.gov.it", "agenziaentrate.it", "agenziaentrateriscossione.gov.it"]),
+    ("Agenzia Entrate", &["agenziaentrate.gov.it", "agenziaentrate.it", "agenziaentrateriscossione.gov.it"]),
+    ("INPS", &["inps.gov.it"]),
+    ("Aruba", &["arubapec.it", "aruba.cloud"]),
+    ("BRT", &[]),
+    ("Bartolini", &["brt.it"]),
+    ("GLS", &["gls-italy.com", "gls-group.eu", "gls-group.com"]),
+    ("SDA", &["sda.it", "poste.it"]),
+    ("DHL", &[]),
+    ("FedEx", &[]),
+    ("UPS", &["upsemail.com"]),
+    ("Enel", &[]),
+    ("Telepass", &[]),
+    ("Vodafone", &[]),
+    ("Fastweb", &[]),
+];
+
+/// Parole che possono stare accanto al nome di un'azienda in un messaggio che vuole sembrare ufficiale.
+const OFFICIAL: &[&str] = &[
+    "account", "admin", "alert", "alerts", "billing", "care", "center", "centre", "customer", "help", "id", "info",
+    "notification", "notifications", "official", "payment", "payments", "security", "service", "services", "support",
+    "team", "update", "verification", "no", "reply", "noreply", "inc", "ltd", "llc", "corp", "group", "the", "contact",
+    "online", "secure", "helpdesk", "express", "promo", "it", "com", "italia", "italy", "europe", "spa", "srl", "s", "p",
+    "a", "assistenza", "cliente", "clienti", "servizio", "servizi", "sicurezza", "notifica", "notifiche", "avviso",
+    "avvisi", "supporto", "area", "di", "il", "ufficiale", "verifica", "pagamenti", "banca",
+];
+
+/// Parole con cui un nome si presenta come una banca o un ufficio.
+const CLAIMS: &[&str] = &[
+    "bank", "banca", "security", "sicurezza", "billing", "official", "ufficiale", "verification", "verifica", "helpdesk",
+    "refund", "rimborso",
+];
+
+/// Domini dove chiunque può avere un indirizzo.
+const FREE: &[&str] = &[
+    "gmail.com", "googlemail.com", "outlook.com", "outlook.it", "hotmail.com", "hotmail.it", "live.com", "live.it",
+    "msn.com", "yahoo.com", "yahoo.it", "icloud.com", "me.com", "aol.com", "gmx.com", "gmx.net", "mail.com", "mail.ru",
+    "yandex.com", "proton.me", "protonmail.com", "libero.it", "virgilio.it", "tiscali.it", "alice.it", "tin.it",
+    "email.it", "fastwebnet.it",
+];
+
+/// Parametri dei collegamenti che servono solo a seguire chi clicca.
+const FOLLOW: &[&str] = &[
+    "fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid", "yclid", "igshid", "mc_eid", "mkt_tok", "_hsenc",
+    "_hsmi", "vero_id", "oly_anon_id", "oly_enc_id", "ck_subscriber_id",
+];
+
+/// Servizi di invio attraverso cui passano i collegamenti di mittenti veri.
+const COUNTERS: &[&str] = &[
+    "sendgrid.net", "list-manage.com", "mandrillapp.com", "mailgun.org", "sparkpostmail.com", "awstrack.me",
+    "klaviyomail.com", "exct.net", "exacttarget.com", "rs6.net", "hubspotemail.net", "hubspotlinks.com",
+    "customeriomail.com", "sendinblue.com", "brevo.com", "mailchimp.com", "createsend.com", "cmail19.com",
+    "cmail20.com", "safelinks.protection.outlook.com", "urldefense.com", "urldefense.proofpoint.com", "google.com",
+    "mimecast.com", "mailup.com",
+];
+
+#[derive(Debug, PartialEq)]
+enum Doubt {
+    Imitates { place: String, real: &'static str },
+    Mixed { place: String },
+    SaysOther { said: String, from: String },
+    NotFrom { company: &'static str, place: String },
+    Private { name: String, place: String },
+    Unproven { place: String },
+}
+
+#[derive(Serialize, Debug)]
+pub struct Warning {
+    title: String,
+    text: String,
+    /// Forte: anche i collegamenti del messaggio chiedono conferma.
+    strong: bool,
+}
+
+#[derive(Serialize, Debug)]
+pub struct LinkReport {
+    /// Il collegamento senza ciò che serve solo a seguire chi clicca.
+    url: String,
+    /// Il sito scritto nel testo, quando il collegamento porta altrove.
+    said: Option<String>,
+    /// Il sito dove porta davvero.
+    real: Option<String>,
+}
+
+/// La parte di un nome che ha un proprietario: `shop.example.co.uk` è di `example.co.uk`.
+fn owned(host: &str) -> &str {
+    let dots: Vec<usize> = host.rmatch_indices('.').map(|(at, _)| at).collect();
+    // "co.uk", "gov.it" e simili non sono di nessuno.
+    let shared = dots.len() > 1 && host.len() - dots[0] == 3 && dots[0] - dots[1] <= 4;
+    dots.get(if shared { 2 } else { 1 }).map_or(host, |at| &host[at + 1..])
+}
+
+/// La lettera latina a cui questa somiglia.
+fn like(c: char) -> char {
+    match c {
+        'а' | 'α' | 'ɑ' | 'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'в' | 'ь' => 'b',
+        'с' | 'ϲ' | 'ç' => 'c',
+        'ԁ' => 'd',
+        'е' | 'ҽ' | 'є' | 'è' | 'é' | 'ê' | 'ë' | '3' => 'e',
+        'ɡ' => 'g',
+        'һ' | 'н' => 'h',
+        'і' | 'ι' | 'ı' | 'ӏ' | 'ì' | 'í' | 'î' | 'ï' | 'l' | 'i' | '1' | '|' => 'l',
+        'ј' => 'j',
+        'к' | 'κ' => 'k',
+        'м' => 'm',
+        'п' | 'ո' | 'η' | 'ñ' => 'n',
+        'о' | 'ο' | 'σ' | 'ò' | 'ó' | 'ô' | 'ö' | 'õ' | '0' => 'o',
+        'р' | 'ρ' => 'p',
+        'ԛ' => 'q',
+        'г' => 'r',
+        'ѕ' | '5' => 's',
+        'т' | 'τ' => 't',
+        'υ' | 'ս' | 'ù' | 'ú' | 'û' | 'ü' => 'u',
+        'ν' | 'ѵ' => 'v',
+        'ԝ' | 'ω' => 'w',
+        'х' | 'χ' => 'x',
+        'у' | 'γ' => 'y',
+        c => c,
+    }
+}
+
+/// Due nomi con la stessa forma sembrano uguali a chi ha fretta.
+fn shape(name: &str) -> String {
+    let plain: String = name.to_lowercase().chars().map(like).collect();
+    let mut out = String::new();
+    for c in plain.replace("rn", "m").replace("vv", "w").chars() {
+        // "gooogle" e "amazzon"
+        if !out.ends_with(c) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn words(name: &str) -> Vec<String> {
+    name.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
+}
+
+/// Il nome di un'azienda come sta in un indirizzo.
+fn plain(name: &str) -> String {
+    name.replace(' ', "").to_lowercase()
+}
+
+/// Vero se il nome è quello dell'azienda, con accanto solo parole che suonano ufficiali.
+fn is_named(name: &[String], company: &str) -> bool {
+    let its: Vec<String> = words(company).iter().map(|w| shape(w)).collect();
+    let form: Vec<String> = name.iter().map(|w| shape(w)).collect();
+    let official = |word: &String| OFFICIAL.iter().any(|o| shape(o) == *word);
+    form.windows(its.len())
+        .position(|w| w == its)
+        .is_some_and(|at| form[..at].iter().chain(&form[at + its.len()..]).all(official))
+}
+
+/// Lettere di due alfabeti nella stessa parola.
+fn is_mixed(label: &str) -> bool {
+    label.chars().any(|c| c.is_ascii_alphabetic()) && label.chars().any(|c| matches!(c, '\u{370}'..='\u{58f}'))
+}
+
+fn doubt(name: &str, address: &str, unproven: bool) -> Option<Doubt> {
+    let address = address.trim().to_lowercase();
+    let (local, host) = address.rsplit_once('@')?;
+    let place = owned(host.trim_end_matches('.'));
+    let shown = idna::domain_to_unicode(place).0;
+    looks(name, local, &address, place, &shown).or_else(|| unproven.then(|| Doubt::Unproven { place: shown }))
+}
+
+fn looks(name: &str, local: &str, address: &str, place: &str, shown: &str) -> Option<Doubt> {
+    let label = shown.split('.').next()?;
+    let listed = |(company, places): &(&str, &[&str])| plain(company) == label || places.contains(&place);
+    let trusted = COMPANIES.iter().any(listed) || FREE.contains(&place);
+    if !trusted {
+        if is_mixed(label) {
+            return Some(Doubt::Mixed { place: shown.into() });
+        }
+        let form = shape(label);
+        // Un nome corto ha troppi vicini che non vogliono imitare nessuno.
+        let real = COMPANIES.iter().map(|(n, _)| *n).find(|n| n.len() > 4 && shape(&plain(n)) == form);
+        if let Some(real) = real {
+            return Some(Doubt::Imitates { place: shown.into(), real });
+        }
+    }
+
+    // La posta certificata scrive "Per conto di: indirizzo" e spedisce dal gestore.
+    let certified = local == "posta-certificata" && name.to_lowercase().contains("per conto di");
+    let said = name
+        .split([' ', '<', '>', '(', ')', '[', ']', '"', '\'', ',', ';', ':'])
+        .find(|w| w.split_once('@').is_some_and(|(front, end)| !front.is_empty() && end.contains('.')));
+    if let Some(said) = said.filter(|_| !certified) {
+        let said = said.trim_matches('.').to_lowercase();
+        if owned(said.rsplit('@').next().unwrap_or_default()) != place {
+            return Some(Doubt::SaysOther { said, from: address.into() });
+        }
+    }
+
+    let form = words(name);
+    let owns = |places: &[&str], company: &str| plain(company) == label || places.contains(&place);
+    let named = COMPANIES.iter().filter(|(company, _)| is_named(&form, company)).collect::<Vec<_>>();
+    if let Some((company, _)) = named.first() {
+        if !named.iter().any(|(company, places)| owns(places, company)) {
+            return Some(Doubt::NotFrom { company, place: shown.into() });
+        }
+    }
+
+    let claims = FREE.contains(&place) && form.iter().any(|w| CLAIMS.contains(&w.as_str()));
+    claims.then(|| Doubt::Private { name: name.into(), place: place.into() })
+}
+
+fn explain(doubt: Doubt) -> Warning {
+    const FAKE: &str = "Il mittente sembra falso";
+    let strong = !matches!(doubt, Doubt::Private { .. } | Doubt::Unproven { .. });
+    let (title, text) = match doubt {
+        Doubt::Imitates { place, real } => (FAKE.into(), format!("L’indirizzo termina con {place}. Somiglia a {real}, ma è di qualcun altro.")),
+        Doubt::Mixed { place } => (FAKE.into(), format!("L’indirizzo termina con {place}, che mescola lettere di alfabeti diversi ma dall’aspetto uguale.")),
+        Doubt::SaysOther { said, from } => (FAKE.into(), format!("Il nome mostra {said}, ma il messaggio arriva da {from}.")),
+        Doubt::NotFrom { company, place } => (format!("Probabilmente non è {company}"), format!("Il nome dice {company}, ma l’indirizzo termina con {place}.")),
+        Doubt::Private { name, place } => ("Indirizzo privato".into(), format!("Chiunque può creare un indirizzo su {place} e chiamarlo «{name}». Banche e aziende scrivono dal proprio dominio.")),
+        Doubt::Unproven { place } => ("Mittente non confermato".into(), format!("Il tuo servizio di posta non ha potuto confermare che il messaggio arrivi da {place}. Attenzione a collegamenti e richieste di denaro.")),
+    };
+    Warning { title, text, strong }
+}
+
+/// Vero se il servizio di posta ha stabilito che il messaggio non arriva dal dominio che dichiara.
+/// Liste e inoltri falliscono per motivi onesti, e ciò scusa solo chi non chiede un controllo severo.
+pub fn failed(results: &str, mailing_list: bool) -> bool {
+    let small = results.to_ascii_lowercase();
+    let has = |wanted: &str| small.split([' ', ';', '\t', '\r', '\n', '(', ')']).any(|w| w == wanted);
+    let strict = ["p=quarantine", "p=reject", "action=quarantine", "action=oreject", "action=reject"].into_iter().any(has);
+    has("dmarc=fail") && (strict || !mailing_list && !has("arc=pass"))
+}
+
+/// Il nome del computer in un collegamento, o in parole che ne hanno l'aspetto.
+fn host(text: &str) -> Option<String> {
+    let text = text.trim();
+    let rest = text.split_once("://").map_or(text, |(_, rest)| rest);
+    let host = rest.split(['/', '?', '#', '\\']).next()?;
+    let host = host.rsplit('@').next()?.split(':').next()?.trim_end_matches('.').to_lowercase();
+    let end = host.rsplit('.').next()?;
+    let is_name = host.contains('.') && !host.contains(char::is_whitespace) && !host.contains("..") && end.chars().count() >= 2 && end.chars().all(char::is_alphabetic);
+    is_name.then_some(host)
+}
+
+/// Il sito di un collegamento, anche quando è un numero.
+fn target(link: &str) -> Option<String> {
+    let rest = link.split_once("://")?.1;
+    let place = rest.split(['/', '?', '#', '\\']).next()?.rsplit('@').next()?;
+    host(link).or_else(|| (!place.is_empty()).then(|| place.to_string()))
+}
+
+/// Toglie dal collegamento solo ciò che serve a seguire chi clicca; il resto resta lettera per lettera.
+fn clean(link: &str) -> String {
+    let (front, mark) = link.split_once('#').map_or((link, None), |(f, m)| (f, Some(m)));
+    let Some((place, asked)) = front.split_once('?') else { return link.into() };
+    let follows = |part: &&str| {
+        let name = part.split('=').next().unwrap_or_default().to_ascii_lowercase();
+        name.starts_with("utm_") || FOLLOW.contains(&name.as_str())
+    };
+    if !asked.split('&').any(|part| follows(&part)) {
+        return link.into();
+    }
+    let kept = asked.split('&').filter(|part| !follows(part)).collect::<Vec<_>>().join("&");
+    let mut whole = place.to_string();
+    if !kept.is_empty() {
+        whole.push('?');
+        whole.push_str(&kept);
+    }
+    if let Some(mark) = mark {
+        whole.push('#');
+        whole.push_str(mark);
+    }
+    whole
+}
+
+/// Quando il testo del collegamento è un sito e il collegamento porta a un altro: il sito scritto.
+fn lies(shown: &str, link: &str) -> Option<String> {
+    let shown = shown.trim();
+    // Solo un testo che è un indirizzo promette una destinazione: «Paga ora» o «Node.js» no.
+    let promises = shown.contains("://") || shown.to_ascii_lowercase().starts_with("www.") || shown.contains('/');
+    if !promises || shown.contains(char::is_whitespace) || shown.contains('@') {
+        return None;
+    }
+    let said = host(shown)?;
+    let real = target(link)?;
+    let counts = COUNTERS.iter().any(|one| real == *one || real.strip_suffix(one).is_some_and(|front| front.ends_with('.')));
+    (owned(&said) != owned(&real) && !counts).then_some(said)
+}
+
+#[tauri::command]
+pub fn check_sender(name: String, address: String, unproven: bool) -> Option<Warning> {
+    doubt(&name, &address, unproven).map(explain)
+}
+
+#[tauri::command]
+pub fn inspect_link(url: String, shown: String) -> LinkReport {
+    LinkReport { said: lies(&shown, &url), real: target(&url), url: clean(&url) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn of(name: &str, address: &str) -> Option<Doubt> {
+        doubt(name, address, false)
+    }
+
+    #[test]
+    fn sees_names_that_only_look_right() {
+        for place in ["paypa1.com", "rnicrosoft.com", "gooogle.com", "arnazon.it", "xn--pypal-4ve.com"] {
+            let found = of("", &format!("help@mail.{place}"));
+            assert!(matches!(found, Some(Doubt::Imitates { .. } | Doubt::Mixed { .. })), "{place}: {found:?}");
+        }
+        assert!(matches!(of("ceo@banca.example", "x@gmail.com"), Some(Doubt::SaysOther { .. })));
+        for name in ["PayPal", "PayPal Assistenza Clienti", "Poste Italiane S.p.A.", "Agenzia delle Entrate", "INPS", "Pаypal"] {
+            assert!(matches!(of(name, "kq81x@secure-login.example"), Some(Doubt::NotFrom { .. })), "{name}");
+        }
+        assert!(matches!(of("Banca Sicura", "x@libero.it"), Some(Doubt::Private { .. })));
+        assert!(matches!(doubt("Anna", "anna@ditta.example", true), Some(Doubt::Unproven { .. })));
+    }
+
+    #[test]
+    fn leaves_honest_mail_alone() {
+        for (name, address) in [
+            ("PayPal", "service@intl.paypal.com"),
+            ("PayPal", "service@paypal.it"),
+            ("Google", "no-reply@accounts.google.com"),
+            ("Poste Italiane", "no-reply@posteitaliane.it"),
+            ("Agenzia delle Entrate", "no-reply@agenziaentrate.gov.it"),
+            ("INPS", "noreply@postacert.inps.gov.it"),
+            ("Amazon.it", "conferma@amazon.it"),
+            ("Per conto di: info@ditta.it", "posta-certificata@pec.aruba.it"),
+            ("Apple Orchard Farm", "hello@orchard.example"),
+            ("Mario Rossi", "mario@libero.it"),
+            ("Ups and Downs", "hello@podcast.example"),
+            ("", "a@b.example"),
+            ("", "non un indirizzo"),
+        ] {
+            assert_eq!(of(name, address), None, "{name} {address}");
+        }
+    }
+
+    #[test]
+    fn reads_what_the_mail_service_found() {
+        let results = |how: &str| format!("mx.example;\r\n dkim=pass;\r\n dmarc={how} (p=NONE) header.from=b.example");
+        assert!(failed(&results("fail"), false));
+        assert!(!failed(&results("pass"), false) && !failed(&results("fail"), true) && !failed("", false));
+        assert!(!failed(&format!("{}; arc=pass", results("fail")), false));
+        assert!(failed(&results("fail").replace("p=NONE", "p=REJECT"), true));
+    }
+
+    #[test]
+    fn links_lose_what_follows_people() {
+        assert_eq!(clean("https://a.com/x?id=5&utm_source=m&fbclid=9#top"), "https://a.com/x?id=5#top");
+        assert_eq!(clean("https://a.com/x?UTM_Medium=m"), "https://a.com/x");
+        assert_eq!(clean("https://a.com/x?id=5&&b"), "https://a.com/x?id=5&&b");
+    }
+
+    #[test]
+    fn a_link_that_names_another_place_is_seen() {
+        for (shown, link) in [
+            ("https://www.banca.it/login", "https://banca.it.evil.ru/login"),
+            ("www.banca.it", "http://203.0.113.9/a"),
+            ("https://banca.it", "https://banca.it@evil.ru/"),
+        ] {
+            assert!(lies(shown, link).is_some(), "{shown}");
+        }
+        for (shown, link) in [
+            ("www.banca.it", "https://login.banca.it/a"),
+            ("Paga ora", "https://evil.ru"),
+            ("Node.js", "https://nodejs.org"),
+            ("https://a.com/x", "https://u1.ct.sendgrid.net/ls/click"),
+            ("24/7", "https://a.com"),
+        ] {
+            assert_eq!(lies(shown, link), None, "{shown}");
+        }
+    }
+}

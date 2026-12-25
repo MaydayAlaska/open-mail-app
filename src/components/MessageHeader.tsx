@@ -63,6 +63,10 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
       <div className="mh-text">
         <div className="mh-from">
           {m.fromName || m.fromEmail}
+          {/* L'indirizzo è sempre in vista: il nome lo sceglie chi spedisce e può essere falso. */}
+          {m.fromName && m.fromEmail && m.fromName !== m.fromEmail && (
+            <span className="mh-address"> &lt;{m.fromEmail}&gt;</span>
+          )}
         </div>
         {showSubject && <div className="mh-subject">{m.subject}</div>}
         <div ref={line} className={expanded ? 'mh-fields' : 'mh-fields mh-collapsed'}>

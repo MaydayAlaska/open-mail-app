@@ -248,6 +248,20 @@ export const sizeLimit = (a: MailAccount): Promise<{ bytes: number; declared: bo
     : Promise.resolve({ bytes: 10 * 1024 * 1024, declared: false });
 export const openLink = (url: string) => call<void>('open_link', { url });
 
+export interface SenderWarningInfo {
+  title: string;
+  text: string;
+  /** Forte: anche i collegamenti del messaggio chiedono conferma. */
+  strong: boolean;
+}
+
+export const checkSender = (name: string, address: string, unproven: boolean) =>
+  call<SenderWarningInfo | null>('check_sender', { name, address, unproven });
+
+/** `url` senza tracciamento; `said` è il sito scritto nel testo, se il collegamento porta altrove. */
+export const inspectLink = (url: string, shown: string) =>
+  call<{ url: string; said: string | null; real: string | null }>('inspect_link', { url, shown });
+
 export async function listenOutbox(
   onChange: () => void,
   onWarning: (message: string) => void

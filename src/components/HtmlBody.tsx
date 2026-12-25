@@ -104,7 +104,8 @@ const page = (html: string, remote: boolean, dark: boolean) =>
  */
 export const HtmlBody: React.FC<{
   html: string;
-  onLink: (url: string) => void;
+  /** `shown` è il testo del collegamento. */
+  onLink: (url: string, shown: string) => void;
   /** Per il testo decifrato: una richiesta di rete potrebbe rivelarne il contenuto. */
   offline?: boolean;
   /** Sfondo scelto per questo messaggio; senza, vale l'impostazione generale. */
@@ -137,7 +138,7 @@ export const HtmlBody: React.FC<{
       const link = (e.target as Element).closest?.('a[href]');
       if (!link) return;
       e.preventDefault();
-      if (e.type === 'click') onLinkRef.current(link.getAttribute('href')!);
+      if (e.type === 'click') onLinkRef.current(link.getAttribute('href')!, link.textContent ?? '');
     };
     doc.addEventListener('click', follow);
     doc.addEventListener('auxclick', follow);
