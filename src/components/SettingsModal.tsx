@@ -169,7 +169,7 @@ const tabs = (): { id: PrefTab; label: string; icon: React.ReactNode }[] => [
   { id: 'modelli', label: t('settings.templates'), icon: <AppIcon id="settingsTemplates" size={24} strokeWidth={1.5} /> },
   { id: 'regole', label: t('settings.rules'), icon: <AppIcon id="settingsRules" size={24} strokeWidth={1.5} /> },
   { id: 'privacy', label: t('settings.privacy'), icon: <AppIcon id="settingsPrivacy" size={24} strokeWidth={1.5} /> },
-  { id: 'mcp', label: 'IA / MCP', icon: <AppIcon id="settingsMcp" size={24} strokeWidth={1.5} /> },
+  { id: 'mcp', label: t('settings.aiMcp'), icon: <AppIcon id="settingsMcp" size={24} strokeWidth={1.5} /> },
   { id: 'aggiornamenti', label: t('settings.updates'), icon: <AppIcon id="settingsUpdates" size={24} strokeWidth={1.5} /> },
 ];
 

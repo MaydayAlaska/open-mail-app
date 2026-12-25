@@ -99,8 +99,8 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
     >
       <div className="pane-topbar" data-tauri-drag-region>
         {!props.sidebarOpen && (
-          <div className="toolbar-group" style={{ marginRight: 8 }}>
-            {side === 'left' && <div style={{ marginRight: 6 }}>{controls}</div>}
+          <div className="toolbar-group" style={{ marginInlineEnd: 8 }}>
+            {side === 'left' && <div style={{ marginInlineEnd: 6 }}>{controls}</div>}
             <button type="button" className="glass-circle-btn" onClick={props.onExpandSidebar} title={t('account.showSidebar')}>
               <AppIcon id="sidebar" size={15} />
             </button>
@@ -118,7 +118,7 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
         >
           {t('account.newContact')}
         </button>
-        {side === 'right' && <div style={{ marginLeft: 10 }}>{controls}</div>}
+        {side === 'right' && <div style={{ marginInlineStart: 10 }}>{controls}</div>}
       </div>
       <div className="addressbook-body">
           <div className="addressbook-bar">

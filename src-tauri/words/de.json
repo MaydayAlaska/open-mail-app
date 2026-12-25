@@ -1,8 +1,123 @@
 {
+  "folders": {
+    "sent": [
+      "gesendet",
+      "gesendete elemente",
+      "gesendete objekte"
+    ],
+    "drafts": [
+      "entwürfe"
+    ],
+    "trash": [
+      "papierkorb",
+      "gelöschte elemente",
+      "gelöschte objekte"
+    ],
+    "junk": [
+      "junk-e-mail",
+      "spamverdacht"
+    ],
+    "archive": [
+      "archiv"
+    ]
+  },
+  "code": {
+    "called": [
+      "code",
+      "bestätigungscode",
+      "sicherheitscode",
+      "anmeldecode",
+      "verifizierungscode",
+      "einmalcode",
+      "einmalkennwort",
+      "tan"
+    ],
+    "lets_in": [
+      "bestätig",
+      "anmeld",
+      "einlogg",
+      "verifizier",
+      "authentifizier",
+      "autorisier",
+      "sicherheit",
+      "einmal",
+      "registrier"
+    ],
+    "other": [
+      "bestellung",
+      "bestellnummer",
+      "rabatt",
+      "gutschein",
+      "sendung",
+      "sendungsnummer",
+      "rechnung",
+      "kunde",
+      "kundennummer",
+      "postleitzahl",
+      "plz",
+      "steuer",
+      "telefon",
+      "iban"
+    ]
+  },
   "sender": {
+    "official": [
+      "deutschland",
+      "gmbh",
+      "ag",
+      "kunde",
+      "kunden",
+      "kundenservice",
+      "dienst",
+      "sicherheit",
+      "benachrichtigung",
+      "hinweis",
+      "hilfe",
+      "bereich",
+      "der",
+      "die",
+      "das",
+      "offiziell",
+      "verifizierung",
+      "zahlung",
+      "zahlungen",
+      "bank",
+      "konto"
+    ],
+    "claims": [
+      "sicherheit",
+      "offiziell",
+      "verifizierung",
+      "rückerstattung"
+    ],
     "passed_on": [
       "aw:",
       "wg:"
+    ]
+  },
+  "categories": {
+    "transaction": [
+      "\\brechnung\\w*",
+      "\\bquittung\\b",
+      "\\bbestellung\\w*",
+      "\\bzahlung\\w*",
+      "\\bversand\\w*",
+      "\\bversendet\\b",
+      "\\blieferung\\b",
+      "\\bkontoauszug\\b"
+    ],
+    "promotion": [
+      "\\brabatt\\w*",
+      "\\bangebot\\w*",
+      "\\bgutschein\\w*",
+      "\\bschlussverkauf\\b"
+    ],
+    "urgent": [
+      "\\bdringend\\w*",
+      "\\bfrist\\b",
+      "\\bläuft ab\\b",
+      "\\bhandlung erforderlich\\b",
+      "\\bwichtig\\w*"
     ]
   }
 }

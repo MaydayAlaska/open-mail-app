@@ -338,8 +338,8 @@ pub(crate) fn classify_mailbox(name: &str, attrs: &[NameAttribute<'_>]) -> Optio
     if name.eq_ignore_ascii_case("INBOX") {
         return Some("inbox");
     }
-    let lower = name.to_lowercase();
-    let leaf = lower.rsplit(['/', '.']).next().unwrap_or(&lower);
+    // Il server manda i nomi in UTF-7 modificato; si decodifica prima di toccare le maiuscole.
+    let leaf = crate::utf7::decode(name.rsplit(['/', '.']).next().unwrap_or(name)).to_lowercase();
     let folders = &crate::words::words().folders;
     [
         ("sent", &folders.sent),
@@ -349,7 +349,7 @@ pub(crate) fn classify_mailbox(name: &str, attrs: &[NameAttribute<'_>]) -> Optio
         ("archive", &folders.archive),
     ]
     .into_iter()
-    .find(|(_, names)| names.iter().any(|n| n == leaf))
+    .find(|(_, names)| names.iter().any(|n| *n == leaf))
     .map(|(mailbox, _)| mailbox)
 }
 
@@ -1177,6 +1177,19 @@ mod tests {
     fn classifies_folders_by_name() {
         assert_eq!(classify_mailbox("INBOX", &[]), Some("inbox"));
         assert_eq!(classify_mailbox("Posta inviata", &[]), Some("sent"));
+        for (name, mailbox) in [
+            ("Elementos enviados", "sent"),
+            ("Brouillons", "drafts"),
+            ("INBOX.Papierkorb", "trash"),
+            ("Courrier indésirable", "junk"),
+            ("ENTWÜRFE", "drafts"),
+            // Com'è sul filo, in UTF-7 modificato.
+            ("INBOX/Entw&APw-rfe", "drafts"),
+            ("Envoy&AOk-s", "sent"),
+            ("Lixeira", "trash"),
+        ] {
+            assert_eq!(classify_mailbox(name, &[]), Some(mailbox), "{name}");
+        }
         assert_eq!(classify_mailbox("INBOX.Trash", &[]), Some("trash"));
         assert_eq!(classify_mailbox("[Gmail]/Spam", &[]), Some("junk"));
         assert_eq!(classify_mailbox("Lavoro", &[]), None);

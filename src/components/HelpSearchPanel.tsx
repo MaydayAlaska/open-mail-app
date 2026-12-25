@@ -4,6 +4,7 @@ import type { MenuNode } from '../data/menus';
 import type { Commands } from '../utils/menu';
 import { t } from '../i18n';
 import { MenuHit, searchMenus } from '../utils/menuSearch';
+import { isRtl } from '../utils/direction';
 
 const WIDTH = 340;
 
@@ -124,7 +125,7 @@ export const HelpSearchPanel: React.FC<HelpSearchPanelProps> = ({
       className="ctx-menu menubar-panel menu-help"
       style={{
         width: WIDTH,
-        left: Math.max(4, Math.min(x, window.innerWidth - WIDTH - 4)),
+        left: Math.max(4, Math.min(isRtl() ? x - WIDTH : x, window.innerWidth - WIDTH - 4)),
         top: y,
         maxHeight: `calc(100vh - ${y + 6}px)`,
       }}

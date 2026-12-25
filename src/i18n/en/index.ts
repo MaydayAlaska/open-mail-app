@@ -19,9 +19,4 @@ export const language: LanguageDefinition = {
   dictionary,
   demo,
   docs: { changelog, help },
-  keywords: {
-    transaction: [String.raw`\breceipt\b`, String.raw`\binvoice\b`, String.raw`\border\b`, String.raw`\bpayment\b`, String.raw`\bshipped\b`],
-    promotion: [String.raw`\bpromo\w*`, String.raw`\bcoupon\b`, String.raw`\bsale\b`, String.raw`\bdeals?\b`],
-    urgent: [String.raw`\burgent\w*`, String.raw`\basap\b`, String.raw`\baction required\b`, String.raw`\bimportant\b`],
-  },
 };

@@ -269,4 +269,6 @@ export const settings: Record<keyof typeof reference, Message> = {
   'settings.newRuleName': 'Rule {count}',
   'settings.spellingLanguage': 'Spelling language:',
   'settings.sameAsApp': 'Same as the app',
+  'settings.zipUpTo20Mb': '.zip, up to 20 MB',
+  'settings.aiMcp': 'AI / MCP',
 };

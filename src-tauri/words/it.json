@@ -92,5 +92,32 @@
     "on_behalf": [
       "per conto di"
     ]
+  },
+  "categories": {
+    "transaction": [
+      "\\bfattur\\w*",
+      "\\bricevut\\w*",
+      "\\bordine\\b",
+      "\\bpagamento\\b",
+      "\\bspedizione\\b",
+      "\\bspedit\\w*",
+      "\\bbonifico\\b",
+      "\\bestratto conto\\b",
+      "\\bscontrino\\b"
+    ],
+    "promotion": [
+      "\\bscont\\w*",
+      "\\boffert\\w*",
+      "\\bpromo\\w*",
+      "\\bsaldi\\b"
+    ],
+    "urgent": [
+      "\\burgent\\w*",
+      "\\bscadenza\\b",
+      "\\bscade\\b",
+      "\\bentro (oggi|domani)\\b",
+      "\\bazione richiesta\\b",
+      "\\bimportante\\b"
+    ]
   }
 }

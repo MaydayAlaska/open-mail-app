@@ -85,25 +85,27 @@ import {
 export interface AppIconDef {
   lucide: LucideIcon | null;
   fallback?: string;
+  /** Indica un verso: si specchia nelle lingue scritte da destra a sinistra. */
+  mirrored?: true;
   /** Dove compare, per le regole del pacchetto. */
   where: string;
 }
 
 export const APP_ICONS = {
   // Barra dei pulsanti del messaggio
-  reply: { lucide: Reply, where: 'Barra: Rispondi; modalità risposta nella composizione' },
-  replyAll: { lucide: ReplyAll, where: 'Barra: Rispondi a tutti' },
-  forward: { lucide: Forward, where: 'Barra: Inoltra' },
+  reply: { lucide: Reply, mirrored: true, where: 'Barra: Rispondi; modalità risposta nella composizione' },
+  replyAll: { lucide: ReplyAll, mirrored: true, where: 'Barra: Rispondi a tutti' },
+  forward: { lucide: Forward, mirrored: true, where: 'Barra: Inoltra' },
   archive: { lucide: Archive, where: 'Barra: Archivia (e casella Archivio)' },
   trash: { lucide: Trash2, where: 'Barra: Elimina; elenco dei pacchetti (e casella Cestino)' },
   junk: { lucide: XOctagon, where: 'Barra: Indesiderata (e casella Indesiderata)' },
-  move: { lucide: FolderInput, where: 'Barra: Sposta in…' },
+  move: { lucide: FolderInput, mirrored: true, where: 'Barra: Sposta in…' },
   flag: { lucide: Flag, fallback: 'flagged', where: 'Contrassegno: barra, menu, elenco, ricerca' },
 
   // Elenco dei messaggi e barra laterale
   filter: { lucide: ListFilter, where: 'Elenco: filtra non letti' },
   more: { lucide: MoreHorizontal, where: 'Elenco e barra laterale: altre azioni' },
-  sidebar: { lucide: PanelLeft, where: 'Mostra/nascondi la barra laterale' },
+  sidebar: { lucide: PanelLeft, mirrored: true, where: 'Mostra/nascondi la barra laterale' },
   refresh: { lucide: RefreshCw, where: 'Elenco: Ricevi nuovi messaggi' },
   compose: { lucide: SquarePen, where: 'Elenco: Nuovo messaggio' },
   outbox: { lucide: Send, where: 'Barra laterale: Posta in uscita' },
@@ -129,7 +131,7 @@ export const APP_ICONS = {
   // Frecce e segni comuni
   chevronDown: { lucide: ChevronDown, where: 'Menu a tendina, sezioni chiuse, allegati' },
   chevronUp: { lucide: ChevronUp, where: 'Cerca nel messaggio: precedente' },
-  chevronRight: { lucide: ChevronRight, where: 'Sottomenu, sezioni, allegati' },
+  chevronRight: { lucide: ChevronRight, mirrored: true, where: 'Sottomenu, sezioni, allegati' },
   chevronsUpDown: { lucide: ChevronsUpDown, where: 'Menu a scelta (MacSelect)' },
   check: { lucide: Check, where: 'Voce selezionata nei menu e nelle liste' },
   plus: { lucide: Plus, where: 'Pulsante «+»' },
@@ -165,7 +167,7 @@ export const APP_ICONS = {
   alignLeft: { lucide: AlignLeft, where: 'Formato: allinea a sinistra' },
   alignCenter: { lucide: AlignCenter, where: 'Formato: centra' },
   alignRight: { lucide: AlignRight, where: 'Formato: allinea a destra' },
-  list: { lucide: List, where: 'Formato: elenco puntato' },
+  list: { lucide: List, mirrored: true, where: 'Formato: elenco puntato' },
   clearFormat: { lucide: RemoveFormatting, where: 'Formato: cancella formattazione' },
 
   // Impostazioni e aiuto

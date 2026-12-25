@@ -25,6 +25,7 @@ import { useWritingLanguage } from '../hooks/useWritingLanguage';
 import { useQuoteLanguage } from '../hooks/useQuoteLanguage';
 import { SpellLanguageMenu } from './compose/SpellLanguageMenu';
 import type { Quote } from '../utils/quoting';
+import { keepDirection } from '../utils/direction';
 
 interface ComposeModalProps {
   accounts: MailAccount[];
@@ -257,7 +258,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   };
 
   /** La versione HTML, solo se c'è una formattazione da conservare. */
-  const bodyHtml = () => {
+  const formattedHtml = () => {
     if (!richText) return undefined;
     const source = markdownMode
       ? renderMarkdownToHtml(markdownText)
@@ -273,6 +274,11 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     const signature = document.createElement('div');
     signature.innerText = activeSignature.content;
     return `${source}<br><br>${signature.innerHTML}`;
+  };
+
+  const bodyHtml = () => {
+    const html = formattedHtml();
+    return html === undefined ? undefined : keepDirection(html, bodyText());
   };
 
   const payload = () => ({
@@ -702,7 +708,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 <AppIcon id="chevronDown" size={11} />
               </button>
               {openPopover === 'sendLater' && (
-                <div className="mac-select-menu" style={{ right: 0 }}>
+                <div className="mac-select-menu" style={{ insetInlineEnd: 0 }}>
                   {laterOptions().map((opt) => (
                     <button
                       key={opt.label}
@@ -796,7 +802,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               <AppIcon id="plus" size={12} />
             </button>
             {openPopover === 'contacts' && (
-              <div className="mac-select-menu" style={{ right: 0, minWidth: 210 }}>
+              <div className="mac-select-menu" style={{ insetInlineEnd: 0, minWidth: 210 }}>
                 {contacts.length === 0 && (
                   <button type="button" className="mac-select-option" disabled>
                     <span className="mac-select-check" />

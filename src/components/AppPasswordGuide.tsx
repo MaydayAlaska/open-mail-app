@@ -32,8 +32,8 @@ export const AppPasswordGuide: React.FC<AppPasswordGuideProps> = ({
     >
       {guide.summary}
     </summary>
-    <div style={{ marginTop: 8, paddingLeft: 4 }}>
-      <ol style={{ margin: '0 0 8px 0', paddingLeft: 18 }}>
+    <div style={{ marginTop: 8, paddingInlineStart: 4 }}>
+      <ol style={{ margin: '0 0 8px 0', paddingInlineStart: 18 }}>
         {guide.steps.map((step, index) => (
           <li key={index} style={{ marginBottom: 4 }}>
             {step}

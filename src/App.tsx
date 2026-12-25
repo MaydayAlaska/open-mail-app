@@ -4,6 +4,7 @@ import { mailboxes } from './data/mailboxes';
 import { withContentScheme } from './utils/contentSchemes';
 import { AppIconsProvider } from './components/AppIcon';
 import { WindowControlsSideProvider } from './components/WindowControls';
+import { isRtl } from './utils/direction';
 import { replyAllRecipients } from './utils/replyRecipients';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { attachmentKey, toggleKey } from './utils/collapsedAttachments';
@@ -1700,9 +1701,9 @@ function MailApp({ initial }: { initial: Profile }) {
             onViewOptions={(e) => {
               // Senza, il clic arriverebbe a window e chiuderebbe subito il menu.
               e.stopPropagation();
-              const { left, bottom } = e.currentTarget.getBoundingClientRect();
+              const { left, right, bottom } = e.currentTarget.getBoundingClientRect();
               const items = buildViewOptionsMenu(commands, checked);
-              setContextMenu((open) => (open ? null : { x: left, y: bottom + 6, items }));
+              setContextMenu((open) => (open ? null : { x: isRtl() ? right : left, y: bottom + 6, items }));
             }}
             hasAccounts={accounts.length > 0}
             syncError={banner}

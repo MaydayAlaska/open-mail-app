@@ -131,7 +131,8 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
         </button>
       </div>
 
-      <div className="tb-segmented">
+      {/* Sinistra e destra qui sono quelle vere: l'ordine non si specchia. */}
+      <div className="tb-segmented" dir="ltr">
         <button
           type="button"
           className={`tb-btn ${alignment === 'left' ? 'active' : ''}`}

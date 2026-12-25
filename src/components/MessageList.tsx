@@ -95,9 +95,9 @@ export const MessageList: React.FC<MessageListProps> = ({
     <section className="message-list-pane">
       <div className="pane-topbar" data-tauri-drag-region>
         {!sidebarOpen && (
-          <div className="toolbar-group" style={{ marginRight: 8 }}>
+          <div className="toolbar-group" style={{ marginInlineEnd: 8 }}>
             {side === 'left' && (
-              <div style={{ marginRight: 6 }}>
+              <div style={{ marginInlineEnd: 6 }}>
                 <WindowControls variant={windowControlsStyle} onAction={onWindowControl} />
               </div>
             )}

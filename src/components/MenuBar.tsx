@@ -4,6 +4,7 @@ import type { MenuNode } from '../data/menus';
 import type { MenuHit } from '../utils/menuSearch';
 import { HelpSearchPanel } from './HelpSearchPanel';
 import { Commands, shortcutLabel } from '../utils/menu';
+import { isRtl } from '../utils/direction';
 
 interface MenuBarProps {
   menus: MenuNode[];
@@ -52,7 +53,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
         if (menu === '-') return null;
         const show = (el: HTMLElement) => {
           const rect = el.getBoundingClientRect();
-          setAnchor({ x: rect.left, y: rect.bottom + 4 });
+          setAnchor({ x: isRtl() ? rect.right : rect.left, y: rect.bottom + 4 });
           onOpenMenu(i);
         };
         return (
@@ -106,7 +107,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           key={target.label}
           items={target.items}
           path={found.path}
-          x={titles.current[found.menu]?.getBoundingClientRect().left ?? 0}
+          x={titles.current[found.menu]?.getBoundingClientRect()[isRtl() ? 'right' : 'left'] ?? 0}
           y={anchor.y}
           commands={commands}
           checked={checked}
@@ -132,7 +133,7 @@ interface PanelProps {
   items: MenuNode[];
   x: number;
   y: number;
-  /** Il bordo sinistro da usare se a destra non c'è posto. */
+  /** Il bordo da usare se dal lato di apertura non c'è posto. */
   flipX?: number;
   commands: Commands;
   checked: Set<string>;
@@ -150,9 +151,13 @@ const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked
     const box = ref.current;
     if (!box) return;
     const { offsetWidth: w, scrollHeight: h } = box;
-    const fits = x + w <= window.innerWidth - 4;
+    // Da destra a sinistra `x` è il bordo destro del pannello, e si cambia lato dall'altra parte.
+    const rtl = isRtl();
+    const start = rtl ? x - w : x;
+    const fits = rtl ? start >= 4 : start + w <= window.innerWidth - 4;
+    const flipped = flipX === undefined ? window.innerWidth - w - 4 : rtl ? flipX : flipX - w;
     setAt({
-      left: Math.max(4, fits ? x : flipX !== undefined ? flipX - w : window.innerWidth - w - 4),
+      left: Math.max(4, Math.min(fits ? start : flipped, window.innerWidth - w - 4)),
       top: Math.max(30, Math.min(y, window.innerHeight - h - 8)),
     });
     setSub(null);
@@ -172,7 +177,7 @@ const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked
     if (path && path.length > 1) setSub({ index: marked!, rect });
     else {
       setSub(null);
-      setArrow({ left: rect.right - 4, top: rect.top + rect.height / 2 });
+      setArrow({ left: isRtl() ? rect.left - 60 : rect.right - 4, top: rect.top + rect.height / 2 });
     }
   }, [at, path?.join('-')]);
 
@@ -226,9 +231,9 @@ const MenuPanel: React.FC<PanelProps> = ({ items, x, y, flipX, commands, checked
       {sub && child && child !== '-' && child.items && (
         <MenuPanel
           items={child.items}
-          x={sub.rect.right + 2}
+          x={isRtl() ? sub.rect.left - 2 : sub.rect.right + 2}
           y={sub.rect.top - 5}
-          flipX={sub.rect.left - 2}
+          flipX={isRtl() ? sub.rect.right + 2 : sub.rect.left - 2}
           commands={commands}
           checked={checked}
           onClose={onClose}

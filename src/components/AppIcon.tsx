@@ -21,13 +21,14 @@ interface AppIconProps extends Omit<LucideProps, 'ref'> {
 export const AppIcon: React.FC<AppIconProps> = ({ id, children, size = 24, color, style, className, ...rest }) => {
   const custom = useContext(CustomIcons);
   const def: AppIconDef = APP_ICONS[id];
+  const classes = [className, def.mirrored && 'icon-mirrored'].filter(Boolean).join(' ') || undefined;
   const src = custom[id] ?? (def.fallback ? custom[def.fallback] : undefined);
 
   if (src) {
     const px = typeof size === 'number' ? `${size}px` : size;
     return (
       <span
-        className={`app-icon-mask${className ? ` ${className}` : ''}`}
+        className={`app-icon-mask${classes ? ` ${classes}` : ''}`}
         style={{ width: px, height: px, WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, color, ...style }}
         aria-hidden="true"
         onAnimationIteration={rest.onAnimationIteration as unknown as React.AnimationEventHandler<HTMLSpanElement>}
@@ -36,5 +37,5 @@ export const AppIcon: React.FC<AppIconProps> = ({ id, children, size = 24, color
   }
   if (!def.lucide) return <>{children}</>;
   const Icon = def.lucide;
-  return <Icon size={size} color={color} style={style} className={className} {...rest} />;
+  return <Icon size={size} color={color} style={style} className={classes} {...rest} />;
 };

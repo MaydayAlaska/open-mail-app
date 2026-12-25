@@ -92,7 +92,10 @@ body,
   display: flex;
   flex-direction: column;
   /* WebKit non ritaglia questo livello (ha il backdrop-filter) sugli angoli della finestra. */
-  border-radius: 13px 0 0 13px;
+  border-start-start-radius: 13px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  border-end-start-radius: 13px;
 }
 
 .sidebar-titlebar {
@@ -172,7 +175,8 @@ body,
   align-items: center;
   gap: 8px;
   height: 28px;
-  padding: 0 8px 0 13px;
+  padding-block: 0;
+  padding-inline: 13px 8px;
   border-radius: 6px;
   cursor: pointer;
   color: var(--text-primary);
@@ -345,8 +349,8 @@ body,
   width: 336px;
   min-width: 260px;
   background: var(--bg-list);
-  border-left: 1px solid var(--border-strong);
-  border-right: 1px solid var(--border-strong);
+  border-inline-start: 1px solid var(--border-strong);
+  border-inline-end: 1px solid var(--border-strong);
   display: flex;
   flex-direction: column;
 }
@@ -378,7 +382,8 @@ body,
 
 .msg-row {
   position: relative;
-  padding: 9px 12px 9px 20px;
+  padding-block: 9px;
+  padding-inline: 20px 12px;
   border-radius: 7px;
   cursor: pointer;
   margin-bottom: 2px;
@@ -387,8 +392,8 @@ body,
 .msg-row::after {
   content: '';
   position: absolute;
-  left: 20px;
-  right: 12px;
+  inset-inline-start: 20px;
+  inset-inline-end: 12px;
   bottom: -1px;
   height: 1px;
   background: var(--border-subtle);
@@ -415,7 +420,7 @@ body,
 
 .unread-dot {
   position: absolute;
-  left: 7px;
+  inset-inline-start: 7px;
   top: 14px;
   width: 8px;
   height: 8px;
@@ -677,7 +682,7 @@ body,
 
 .recipient-suggestions {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: calc(100% + 6px);
   z-index: 120;
   width: max-content;
@@ -762,7 +767,8 @@ body,
   flex-shrink: 0;
   height: 28px;
   background: var(--bg-toolbar);
-  padding: 0 8px 0 9px;
+  padding-block: 0;
+  padding-inline: 9px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -850,12 +856,12 @@ body,
   justify-items: start;
   min-height: 20px;
 }
-.settings-body .settings-label { justify-self: end; text-align: right; }
-.settings-body .settings-check { gap: 7px; min-height: 16px; margin: -2px 0 -2px 20px; cursor: default; }
+.settings-body .settings-label { justify-self: end; text-align: end; }
+.settings-body .settings-check { gap: 7px; min-height: 16px; margin-block: -2px; margin-inline: 20px 0; cursor: default; }
 .settings-body .settings-check input { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); }
-.settings-body .in-col { margin-left: calc(var(--label) + 9px); }
+.settings-body .in-col { margin-inline-start: calc(var(--label) + 9px); }
 .settings-body .gap-above { margin-top: 14px; }
-.settings-body .settings-heading { margin-left: 18px; }
+.settings-body .settings-heading { margin-inline-start: 18px; }
 .settings-note { color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
 /* Elenco di set di icone e font: riquadro come gli altri elenchi, una sola voce in uso. */
 .settings-body .settings-row.top { align-items: start; }
@@ -870,11 +876,11 @@ body,
   border-radius: 8px;
   background: var(--bg-list);
 }
-.package-list li { display: flex; align-items: center; gap: 4px; min-height: 40px; padding-right: 4px; border-radius: 6px; }
+.package-list li { display: flex; align-items: center; gap: 4px; min-height: 40px; padding-inline-end: 4px; border-radius: 6px; }
 .package-list li:hover { background: var(--bg-control); }
 .package-list li.active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .package-list li:has(input:focus-visible) { background: var(--bg-control-hover); }
-.package-choice { display: flex; flex: 1; min-width: 0; align-self: stretch; align-items: center; gap: 8px; padding-left: 6px; }
+.package-choice { display: flex; flex: 1; min-width: 0; align-self: stretch; align-items: center; gap: 8px; padding-inline-start: 6px; }
 .package-choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
 .package-check { display: inline-flex; flex-shrink: 0; width: 13px; color: var(--accent); }
 .package-text { display: flex; flex: 1; min-width: 0; flex-direction: column; line-height: 1.3; }
@@ -886,7 +892,7 @@ body,
 .package-icons .sidebar-icon-mask { background-color: currentColor; }
 .package-icons .sidebar-icon-vector { display: inline-flex; color: inherit; }
 .package-list li.active .package-icons { color: var(--accent); }
-.package-icons { margin-right: 4px; }
+.package-icons { margin-inline-end: 4px; }
 .package-sample { flex-shrink: 0; font-size: 15px; white-space: nowrap; }
 /* La colonna c'è anche per le voci incluse, così le anteprime restano allineate. */
 .package-action { flex-shrink: 0; width: 26px; height: 26px; }
@@ -902,12 +908,12 @@ body,
   cursor: pointer;
 }
 .package-delete:hover, .package-delete:focus-visible { background: var(--bg-control-hover); color: #ff453a; }
-.package-list li.package-confirm { gap: 6px; padding-left: 27px; background: color-mix(in srgb, #ff453a 12%, transparent); }
+.package-list li.package-confirm { gap: 6px; padding-inline-start: 27px; background: color-mix(in srgb, #ff453a 12%, transparent); }
 .package-confirm .mac-btn { height: 24px; padding: 0 10px; }
 .package-confirm .mac-btn.danger { border-color: #d70015; background: #d70015; color: #ffffff; }
 .package-footer { display: flex; align-items: center; gap: 10px; }
 .package-error { color: #ff453a; }
-.settings-body .settings-note.nested { margin: -6px 0 0 53px; }
+.settings-body .settings-note.nested { margin-block: -6px 0; margin-inline: 53px 0; }
 .settings-hit { background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 3px; }
 
 .settings-body .mac-select-btn { height: 20px; }
@@ -922,27 +928,27 @@ body,
 
 /* Vista: etichette a sinistra (x 38), caselle rientrate (x 51). */
 .pane-vista { --label: 130px; }
-.pane-vista .settings-row { margin-left: 18px; }
+.pane-vista .settings-row { margin-inline-start: 18px; }
 .pane-vista .settings-label { justify-self: start; }
-.pane-vista .settings-check { margin-left: 31px; }
+.pane-vista .settings-check { margin-inline-start: 31px; }
 
 /* Scrittura: titolo di sezione (x 38), voci rientrate (x 73). */
 .pane-composizione { --label: 190px; }
-.pane-composizione .settings-row { margin-left: 53px; }
+.pane-composizione .settings-row { margin-inline-start: 53px; }
 .pane-composizione .settings-label { justify-self: start; }
-.pane-composizione .settings-check { margin-left: 53px; }
+.pane-composizione .settings-check { margin-inline-start: 53px; }
 
 .pane-font { --label: 215px; }
 .pane-font .settings-label { justify-self: start; }
-.pane-font .settings-check { margin-left: 0; }
+.pane-font .settings-check { margin-inline-start: 0; }
 
 .pane-firme { --label: 100px; }
 .pane-firme .signatures-3col { height: 330px; }
 
-.pane-sicurezza .settings-check { margin-left: 0; }
+.pane-sicurezza .settings-check { margin-inline-start: 0; }
 
-.pane-indesiderata .settings-check { margin-left: 18px; }
-.pane-indesiderata .settings-note { margin-left: 38px; }
+.pane-indesiderata .settings-check { margin-inline-start: 18px; }
+.pane-indesiderata .settings-note { margin-inline-start: 38px; }
 .pane-indesiderata .settings-group + .settings-group { margin: 14px 18px 0; }
 
 .pane-account,
@@ -1029,7 +1035,7 @@ body,
 }
 
 .ctx-item {
-  text-align: left;
+  text-align: start;
   padding: 5px 10px;
   border: none;
   border-radius: 5px;
@@ -1127,7 +1133,8 @@ body,
   gap: 8px;
   height: 24px;
   min-width: 150px;
-  padding: 0 4px 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 4px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-control);
@@ -1160,7 +1167,7 @@ body,
 
 .mac-select-menu {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 4px);
   z-index: 120;
   min-width: 100%;
@@ -1179,8 +1186,9 @@ body,
   align-items: center;
   gap: 6px;
   width: 100%;
-  text-align: left;
-  padding: 4px 10px 4px 6px;
+  text-align: start;
+  padding-block: 4px;
+  padding-inline: 6px 10px;
   border: none;
   border-radius: 5px;
   background: transparent;
@@ -1221,7 +1229,7 @@ body,
   width: 12px;
   display: flex;
   flex-shrink: 0;
-  margin-right: -6px;
+  margin-inline-end: -6px;
 }
 
 .ctx-label {
@@ -1235,7 +1243,7 @@ body,
 
 .ctx-submenu {
   position: absolute;
-  left: calc(100% + 2px);
+  inset-inline-start: calc(100% + 2px);
   top: -4px;
   min-width: 170px;
 }
@@ -1293,7 +1301,8 @@ body,
 /* Mail2.app Liquid Glass Seamless Topbar & Floating Pills */
 .pane-topbar {
   height: 52px;
-  padding: 0 12px 0 14px;
+  padding-block: 0;
+  padding-inline: 14px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1424,8 +1433,8 @@ body,
 }
 
 .message-list-pane {
-  border-left: 1px solid var(--border-subtle);
-  border-right: 1px solid var(--border-subtle);
+  border-inline-start: 1px solid var(--border-subtle);
+  border-inline-end: 1px solid var(--border-subtle);
 }
 
 /* Mail2.app Sidebar Activity Progress Bar */
@@ -1481,7 +1490,8 @@ body,
   width: 245px;
   min-height: 30px;
   height: auto;
-  padding: 3px 8px 3px 10px;
+  padding-block: 3px;
+  padding-inline: 10px 8px;
   gap: 6px;
 }
 
@@ -1549,7 +1559,7 @@ body,
 
 .search-popover {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 6px);
   width: 310px;
   z-index: 120;
@@ -1576,7 +1586,7 @@ body,
   align-items: center;
   gap: 8px;
   width: 100%;
-  text-align: left;
+  text-align: start;
   padding: 5px 8px;
   border: none;
   border-radius: 6px;
@@ -1596,7 +1606,7 @@ body,
   display: flex;
   flex-direction: column;
   width: 100%;
-  text-align: left;
+  text-align: start;
   padding: 5px 8px;
   border: none;
   border-radius: 6px;
@@ -1829,7 +1839,7 @@ body,
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 12.5px;
-  text-align: left;
+  text-align: start;
 }
 
 .recipients-row span {
@@ -1933,7 +1943,7 @@ body,
   width: 28px;
   height: 24px;
   border: none;
-  border-right: 1px solid var(--border-subtle);
+  border-inline-end: 1px solid var(--border-subtle);
   background: transparent;
   color: var(--text-primary);
   display: inline-flex;
@@ -1964,7 +1974,8 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 6px 4px 8px;
+  padding-block: 8px 4px;
+  padding-inline: 8px 6px;
   cursor: pointer;
 }
 
@@ -2005,7 +2016,7 @@ body,
 
 .sidebar-disclosure-btn {
   position: absolute;
-  left: 1px;
+  inset-inline-start: 1px;
   width: 10px;
   height: 14px;
   border: none;
@@ -2050,7 +2061,7 @@ body,
 }
 
 .sidebar-subitem {
-  padding-left: 24px;
+  padding-inline-start: 24px;
 }
 
 .sidebar-icon-vector {
@@ -2068,8 +2079,8 @@ body,
 }
 
 .toolbar-dropdown-menu {
-  left: 0;
-  right: auto;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
   min-width: 175px;
 }
 
@@ -2078,7 +2089,7 @@ body,
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
-  margin-left: 10px;
+  margin-inline-start: 10px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2118,7 +2129,7 @@ body,
 }
 
 .compose-emoji-pop {
-  right: 0;
+  inset-inline-end: 0;
   width: 196px;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -2175,8 +2186,8 @@ body,
 }
 
 .compose-toolbar .toolbar-dropdown-menu {
-  left: auto;
-  right: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
   min-width: 210px;
 }
 
@@ -2199,10 +2210,10 @@ body,
 .compose-md-preview h2 { font-size: 17px; margin-bottom: 6px; }
 .compose-md-preview h3 { font-size: 15px; margin-bottom: 4px; }
 .compose-md-preview p { margin-bottom: 6px; }
-.compose-md-preview ul { padding-left: 20px; margin-bottom: 8px; }
+.compose-md-preview ul { padding-inline-start: 20px; margin-bottom: 8px; }
 .compose-md-preview blockquote {
-  border-left: 3px solid var(--accent);
-  padding-left: 10px;
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 10px;
   color: var(--text-secondary);
   margin: 6px 0;
 }
@@ -2281,8 +2292,8 @@ body,
 }
 
 .compose-color-pop {
-  left: 0;
-  right: auto;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
   display: flex;
   flex-direction: row;
   gap: 6px;
@@ -2350,7 +2361,7 @@ body,
 }
 .demo-badge {
   position: fixed;
-  right: 14px;
+  inset-inline-end: 14px;
   bottom: 12px;
   display: flex;
   align-items: center;
@@ -2658,7 +2669,7 @@ body,
    e il bordo superiore (con gli angoli tondi) sale fino in cima. */
 .mail-shell.menu-grow {
   position: fixed;
-  left: 0;
+  inset-inline-start: 0;
   bottom: 0;
   margin-top: 0;
   height: var(--menu-base);
@@ -2695,19 +2706,19 @@ body,
 /* Con la barra dei menu aperta l'angolo è il suo: sotto, la barra laterale resta squadrata. */
 .mail-shell.menu-grow > .sidebar,
 .mail-shell.menu-push > .sidebar {
-  transition: border-top-left-radius var(--menu-motion);
+  transition: border-start-start-radius var(--menu-motion);
 }
 
 .mail-shell.menu-in > .sidebar {
-  border-top-left-radius: 0;
+  border-start-start-radius: 0;
 }
 
 /* Dentro la cornice della finestra, così ne segue gli angoli arrotondati. */
 .menubar {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   /* Sempre alta 30px e scoperta dall'alto: se fosse bassa pochi pixel perderebbe gli angoli tondi
      e sporgerebbe dalla finestra come una linea. */
   height: 30px;
@@ -2751,7 +2762,7 @@ body,
 }
 
 .mail-shell.menu-fixed > .sidebar {
-  border-top-left-radius: 0;
+  border-start-start-radius: 0;
 }
 
 .menu-fixed .menubar {
@@ -2816,7 +2827,8 @@ body,
 .menubar-panel .ctx-item {
   cursor: default;
   white-space: nowrap;
-  padding: 4px 10px 4px 4px;
+  padding-block: 4px;
+  padding-inline: 4px 10px;
 }
 
 .menubar-panel .ctx-item.open {
@@ -2844,7 +2856,7 @@ body,
 
 .menubar-key {
   opacity: 0.6;
-  padding-left: 16px;
+  padding-inline-start: 16px;
   font-size: 11.5px;
 }
 
@@ -2925,7 +2937,10 @@ body,
   margin-top: -12px;
   background: var(--accent);
   clip-path: polygon(0 50%, 16px 0, 100% 0, 100% 100%, 16px 100%);
-  border-radius: 0 6px 6px 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+  border-end-start-radius: 0;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
   pointer-events: none;
   animation: menu-arrow 0.7s ease-in-out infinite alternate;
@@ -2933,9 +2948,11 @@ body,
 
 @keyframes menu-arrow {
   to {
-    transform: translateX(8px);
+    transform: translateX(var(--arrow-step, 8px));
   }
 }
+
+[dir='rtl'] { --arrow-step: -8px; }
 
 .doc-window {
   width: 560px;
@@ -2972,23 +2989,23 @@ body,
 
 .doc-item {
   position: relative;
-  padding-left: 14px;
+  padding-inline-start: 14px;
   margin-bottom: 3px;
 }
 
 .doc-item::before {
   content: '•';
   position: absolute;
-  left: 2px;
+  inset-inline-start: 2px;
 }
 
 /* Dettagli facoltativi delle righe dell'elenco. */
 .msg-row.with-photo {
-  padding-left: 54px;
+  padding-inline-start: 54px;
 }
 
 .msg-row.with-photo::after {
-  left: 54px;
+  inset-inline-start: 54px;
 }
 
 .sender-avatar { overflow: hidden; }
@@ -2996,7 +3013,7 @@ body,
 
 .msg-photo {
   position: absolute;
-  left: 20px;
+  inset-inline-start: 20px;
   top: 10px;
   width: 26px;
   height: 26px;
@@ -3011,7 +3028,7 @@ body,
 }
 
 .msg-tag {
-  margin-left: 5px;
+  margin-inline-start: 5px;
   padding: 0 4px;
   border-radius: 4px;
   background: var(--bg-control-hover);
@@ -3078,7 +3095,7 @@ body,
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 .pick-row.active,
@@ -3170,7 +3187,7 @@ body,
 }
 
 .smart-folders .smart-child {
-  padding-left: 30px;
+  padding-inline-start: 30px;
 }
 
 .message-window {
@@ -3259,7 +3276,7 @@ body,
 /* Avviso di aggiornamento, in basso a destra. */
 .update-card {
   position: fixed;
-  right: 14px;
+  inset-inline-end: 14px;
   bottom: 14px;
   width: 280px;
   display: flex;
@@ -3353,7 +3370,7 @@ body,
 .mh-collapsed { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mh-inline { display: inline; }
 .mh-inline + .mh-inline::before { content: '\00a0\00a0\00a0\00a0'; }
-.mh-side { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; margin-left: 17px; padding-top: 3px; flex-shrink: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.mh-side { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; margin-inline-start: 17px; padding-top: 3px; flex-shrink: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
 .mh-when { display: flex; align-items: center; gap: 17px; }
 .mh-mailbox { display: inline-flex; align-items: center; gap: 5px; }
 .mh-details { background: none; border: 0; padding: 0; font-size: 12px; line-height: 16px; color: #0a84ff; cursor: pointer; }
@@ -3377,7 +3394,7 @@ body,
 .content-scheme-btn {
   position: absolute;
   top: 8px;
-  right: 14px;
+  inset-inline-end: 14px;
   z-index: 2;
   width: 28px;
   height: 28px;
@@ -3404,7 +3421,7 @@ body,
 .viewer-body.content-dark { background: #1f1f1f; color: #e8e8ea; }
 .viewer-body.content-light { background: #fff; color: #1d1d1f; }
 /* La barra dei contenuti remoti lascia posto al pulsante dello sfondo. */
-.content-scheme-wrap .remote-content-bar { padding-right: 54px; }
+.content-scheme-wrap .remote-content-bar { padding-inline-end: 54px; }
 
 /* Pulsanti della finestra a destra: la sidebar tiene solo il suo pulsante, a destra del titolo. */
 [data-controls='right'] .sidebar-titlebar {
@@ -3424,20 +3441,20 @@ body,
 .onboarding-controls {
   position: absolute;
   top: 14px;
-  left: 14px;
+  inset-inline-start: 14px;
 }
 
 [data-controls='right'] .onboarding-controls {
-  left: auto;
-  right: 14px;
+  inset-inline-start: auto;
+  inset-inline-end: 14px;
 }
 
 /* Schermata Rubrica e il tasto in fondo alla barra laterale. */
 .sidebar-footer { flex: none; padding: 8px 10px 10px; border-top: 1px solid var(--border-strong); }
-.sidebar-footer button { width: 100%; border: 0; font: inherit; text-align: left; }
+.sidebar-footer button { width: 100%; border: 0; font: inherit; text-align: start; }
 .sidebar-footer button:not(.active) { background: transparent; color: inherit; }
 
-.addressbook-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-viewer); border-left: 1px solid var(--border-subtle); }
+.addressbook-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-viewer); border-inline-start: 1px solid var(--border-subtle); }
 .addressbook-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 8px 16px 16px; }
 .addressbook-bar { display: flex; gap: 8px; align-items: center; }
 .addressbook-bar .mac-input { flex: 1; min-width: 0; }
@@ -3452,11 +3469,11 @@ body,
   border-bottom: 1px solid var(--border-strong);
 }
 .addressbook-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
-.addressbook-bar > input[type='checkbox'] { margin-left: 9px; }
+.addressbook-bar > input[type='checkbox'] { margin-inline-start: 9px; }
 .addressbook-count { flex: 1; }
 .addressbook-actions { display: flex; gap: 4px; justify-content: flex-end; min-width: 150px; }
 
-.required-mark { color: var(--accent); font-weight: 600; margin-left: 2px; }
+.required-mark { color: var(--accent); font-weight: 600; margin-inline-start: 2px; }
 
 .contact-photo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .contact-photo-preview { width: 72px; height: 72px; font-size: 28px; }
@@ -3464,3 +3481,42 @@ body,
 .contact-photo-link { align-self: stretch; }
 .contact-photo-link .mac-input { flex: 1; min-width: 0; }
 button.sender-avatar.editable { border: 0; padding: 0; cursor: pointer; flex: none; }
+
+/* Da destra a sinistra. */
+[dir='rtl'] .icon-mirrored { scale: -1 1; }
+[dir='rtl'] .menu-arrow { scale: -1 1; }
+
+/* Quello che ha scritto qualcuno ha il suo verso, qualunque sia quello dell'interfaccia. */
+.viewer-body,
+.compose-editor,
+.compose-editor div,
+.compose-editor p,
+.compose-editor li,
+.compose-editor blockquote,
+.compose-textarea,
+.compose-signature-preview,
+.msg-sender,
+.msg-subject,
+.msg-preview,
+.mh-from,
+.mh-subject,
+.mh-address,
+.mac-select-btn span,
+.mac-select-option span,
+input,
+textarea {
+  unicode-bidi: plaintext;
+}
+
+/* Nell'interfaccia da destra, elenco e intestazione restano allineati a destra in ogni lingua. */
+[dir='rtl'] .msg-subject,
+[dir='rtl'] .msg-preview,
+[dir='rtl'] .mh-subject {
+  text-align: right;
+}
+
+/* Le scorciatoie si leggono sempre nello stesso ordine: Ctrl+Alt+J. */
+.menubar-key {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

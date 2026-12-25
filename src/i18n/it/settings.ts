@@ -266,4 +266,6 @@ export const settings = {
   'settings.newRuleName': 'Regola {count}',
   'settings.spellingLanguage': 'Lingua del correttore:',
   'settings.sameAsApp': 'Come l’app',
+  'settings.zipUpTo20Mb': '.zip, fino a 20 MB',
+  'settings.aiMcp': 'IA / MCP',
 } as const;

@@ -12,19 +12,19 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/principale-chiaro.webp" alt="Main window: sidebar, message list and reader with a PDF attachment preview">
+  <img src="docs/screenshots/en/principale-chiaro.webp" alt="Main window: sidebar, message list and reader with a PDF attachment preview">
 </p>
 
 ## Screenshots
-Taken in demo mode, with sample data. The interface shown is the Italian one.
+Taken in demo mode, with sample data.
 
 ### Dark theme
-![Main window with the dark theme](docs/screenshots/principale-scuro.webp)
+![Main window with the dark theme](docs/screenshots/en/principale-scuro.webp)
 
 ### Composing and settings
 | Composing | Settings |
 |---|---|
-| ![New message with format bar and signature](docs/screenshots/composizione.webp) | ![Settings, General tab](docs/screenshots/impostazioni.webp) |
+| ![New message with format bar and signature](docs/screenshots/en/composizione.webp) | ![Settings, General tab](docs/screenshots/en/impostazioni.webp) |
 
 ## Main features
 

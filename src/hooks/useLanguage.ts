@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Language, LanguagePreference, resolveLanguage, setActiveLanguage } from '../i18n';
+import { Language, LanguagePreference, resolveLanguage, setActiveLanguage, textDirection } from '../i18n';
 import { setBackendLanguage } from '../utils/mailBackend';
 
 /** La lingua effettiva: la applica all'interfaccia, al documento e al backend. */
@@ -18,6 +18,7 @@ export function useLanguage(preference: LanguagePreference): Language {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    document.documentElement.dir = textDirection();
     void setBackendLanguage(language).catch((err) => console.error('Lingua del backend', err));
   }, [language]);
 

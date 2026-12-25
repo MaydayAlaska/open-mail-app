@@ -22,10 +22,10 @@ export interface LanguageDefinition {
   name: string;
   /** Codice per date, numeri, plurali e correttore, ad esempio `pt-BR`. */
   locale: string;
+  /** Da indicare per le lingue scritte da destra a sinistra (arabo, ebraico…). */
+  direction?: 'rtl';
   dictionary: Dictionary;
   demo: DemoTexts;
   /** Markdown per «Novità» e aiuto. `topics` sceglie le sezioni, se il file ne ha altre. */
   docs: { changelog: string; help: string; topics?: string[] };
-  /** Parole (espressioni regolari) che riconoscono i messaggi scritti in questa lingua. */
-  keywords: { transaction: string[]; promotion: string[]; urgent: string[] };
 }

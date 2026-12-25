@@ -1,8 +1,7 @@
 /** Categorie e urgenza dei messaggi, decise qui da intestazioni e parole chiave: nessun dato esce. */
 import type { EmailMessage } from '../types';
 import { addressKey, reminderKey } from './rules';
-import { LANGUAGES, type MessageKey } from '../i18n';
-import type { LanguageDefinition } from '../i18n/types';
+import type { MessageKey } from '../i18n';
 
 export type Category = 'primary' | 'social' | 'transactions' | 'updates' | 'promotions';
 
@@ -16,9 +15,16 @@ export const CATEGORIES: { id: Category; label: MessageKey }[] = [
 
 const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.id));
 
+type Kind = 'transaction' | 'promotion' | 'urgent';
+
+/** Le stesse parole che legge il Rust: un file per lingua in `src-tauri/words/`. */
+const WORDS = Object.values(
+  import.meta.glob<Record<Kind, string[]> | undefined>('../../src-tauri/words/*.json', { eager: true, import: 'categories' })
+);
+
 /** La posta arriva in qualsiasi lingua: si cercano le parole di tutte quelle che ci sono. */
-const anyOf = (kind: keyof LanguageDefinition['keywords'], ...more: string[]) =>
-  new RegExp([...Object.values(LANGUAGES).flatMap((l) => l.keywords[kind]), ...more].join('|'), 'i');
+const anyOf = (kind: Kind, ...more: string[]) =>
+  new RegExp([...WORDS.flatMap((words) => words?.[kind] ?? []), ...more].join('|'), 'i');
 
 const TRANSACTION = anyOf('transaction');
 const PROMOTION = anyOf('promotion', String.raw`\d+\s?%`);

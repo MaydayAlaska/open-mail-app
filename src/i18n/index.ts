@@ -46,6 +46,9 @@ export const setActiveLanguage = (language: Language) => {
 
 export const activeLanguage = () => active;
 
+/** Il verso di scrittura dell'interfaccia. */
+export const textDirection = (): 'ltr' | 'rtl' => LANGUAGES[active].direction ?? 'ltr';
+
 /** Il codice per date, numeri, ordinamenti e maiuscole nella lingua attiva. */
 export const locale = () => LANGUAGES[active].locale;
 

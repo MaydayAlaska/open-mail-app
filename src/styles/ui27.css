@@ -16,7 +16,8 @@
 
 /* Barra laterale come pannello che galleggia. */
 [data-ui='27.2'] .mail-shell > .sidebar {
-  margin: 8px 0 8px 8px;
+  margin-block: 8px;
+  margin-inline: 8px 0;
   border: 1px solid var(--border-subtle);
   border-radius: 17px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
@@ -25,7 +26,10 @@
 /* Su macOS il materiale di sistema copre il fondo: un margine lascerebbe vedere il desktop. */
 [data-ui='27.2'].vibrant .mail-shell > .sidebar {
   margin: 0;
-  border-radius: 23px 0 0 23px;
+  border-start-start-radius: 23px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  border-end-start-radius: 23px;
   box-shadow: none;
 }
 
@@ -84,13 +88,13 @@
 }
 
 [data-ui='27.2'] .msg-row.selected.selected-prev {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
 [data-ui='27.2'] .msg-row.selected.selected-next {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 
 [data-ui='27.2'] .package-list {

@@ -1,13 +1,121 @@
 {
+  "folders": {
+    "sent": [
+      "enviados",
+      "elementos enviados",
+      "correo enviado"
+    ],
+    "drafts": [
+      "borradores"
+    ],
+    "trash": [
+      "papelera",
+      "elementos eliminados"
+    ],
+    "junk": [
+      "correo no deseado",
+      "no deseado"
+    ],
+    "archive": [
+      "archivo",
+      "archivados"
+    ]
+  },
   "code": {
     "called": [
       "código",
-      "codigo"
+      "codigo",
+      "clave de un solo uso",
+      "contraseña de un solo uso"
+    ],
+    "lets_in": [
+      "verific",
+      "acceso",
+      "acceder",
+      "inicio de sesión",
+      "inicia sesión",
+      "iniciar sesión",
+      "confirm",
+      "autentic",
+      "autoriz",
+      "seguridad",
+      "un solo uso",
+      "temporal",
+      "registro"
+    ],
+    "other": [
+      "pedido",
+      "descuento",
+      "envío",
+      "envio",
+      "factura",
+      "cliente",
+      "postal",
+      "fiscal",
+      "teléfono",
+      "telefono",
+      "cupón",
+      "cupon"
     ]
   },
   "sender": {
+    "official": [
+      "españa",
+      "cliente",
+      "clientes",
+      "servicio",
+      "servicios",
+      "seguridad",
+      "notificación",
+      "notificaciones",
+      "aviso",
+      "avisos",
+      "soporte",
+      "atención",
+      "área",
+      "el",
+      "la",
+      "de",
+      "oficial",
+      "verificación",
+      "pagos",
+      "banco"
+    ],
+    "claims": [
+      "banco",
+      "seguridad",
+      "oficial",
+      "verificación",
+      "reembolso"
+    ],
     "passed_on": [
-      "rv:"
+      "rv:",
+      "reenv:"
+    ]
+  },
+  "categories": {
+    "transaction": [
+      "\\bfactura\\w*",
+      "\\brecibo\\b",
+      "\\bpedido\\b",
+      "\\bpago\\b",
+      "\\benvío\\b",
+      "\\benviado\\b",
+      "\\btransferencia\\b",
+      "\\bextracto\\b"
+    ],
+    "promotion": [
+      "\\bdescuento\\w*",
+      "\\boferta\\w*",
+      "\\brebajas\\b",
+      "\\bcupón"
+    ],
+    "urgent": [
+      "\\burgente\\b",
+      "\\bvence\\b",
+      "\\bvencimiento\\b",
+      "\\bacción requerida\\b",
+      "\\bimportante\\b"
     ]
   }
 }

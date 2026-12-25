@@ -1,7 +1,118 @@
 {
+  "folders": {
+    "sent": [
+      "envoyés",
+      "éléments envoyés",
+      "messages envoyés"
+    ],
+    "drafts": [
+      "brouillons"
+    ],
+    "trash": [
+      "corbeille",
+      "éléments supprimés"
+    ],
+    "junk": [
+      "indésirables",
+      "courrier indésirable",
+      "pourriel"
+    ],
+    "archive": [
+      "archives"
+    ]
+  },
+  "code": {
+    "called": [
+      "code",
+      "code de vérification",
+      "code à usage unique"
+    ],
+    "lets_in": [
+      "vérifi",
+      "verifi",
+      "connexion",
+      "connecter",
+      "connectez",
+      "confirm",
+      "authentifi",
+      "autoris",
+      "sécurité",
+      "usage unique",
+      "temporaire",
+      "inscription"
+    ],
+    "other": [
+      "commande",
+      "remise",
+      "promo",
+      "réduction",
+      "livraison",
+      "facture",
+      "client",
+      "postal",
+      "fiscal",
+      "téléphone"
+    ]
+  },
   "sender": {
+    "official": [
+      "france",
+      "client",
+      "clients",
+      "service",
+      "services",
+      "sécurité",
+      "notification",
+      "notifications",
+      "alerte",
+      "assistance",
+      "espace",
+      "le",
+      "la",
+      "les",
+      "de",
+      "officiel",
+      "vérification",
+      "paiement",
+      "paiements",
+      "banque"
+    ],
+    "claims": [
+      "banque",
+      "sécurité",
+      "officiel",
+      "vérification",
+      "remboursement"
+    ],
     "passed_on": [
-      "tr:"
+      "tr:",
+      "réf:"
+    ]
+  },
+  "categories": {
+    "transaction": [
+      "\\bfacture\\w*",
+      "\\breçu\\b",
+      "\\bcommande\\b",
+      "\\bpaiement\\b",
+      "\\blivraison\\b",
+      "\\bexpédi\\w*",
+      "\\bvirement\\b",
+      "\\brelevé de compte\\b"
+    ],
+    "promotion": [
+      "\\bsoldes\\b",
+      "\\bremise\\b",
+      "\\boffre\\w*",
+      "\\bréduction\\w*",
+      "\\bpromo\\w*"
+    ],
+    "urgent": [
+      "\\burgent\\w*",
+      "échéance\\b",
+      "\\bexpire\\b",
+      "\\baction requise\\b",
+      "\\bimportant\\w*"
     ]
   }
 }

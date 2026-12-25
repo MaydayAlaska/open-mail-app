@@ -119,5 +119,26 @@
       "fw:",
       "re:"
     ]
+  },
+  "categories": {
+    "transaction": [
+      "\\breceipt\\b",
+      "\\binvoice\\b",
+      "\\border\\b",
+      "\\bpayment\\b",
+      "\\bshipped\\b"
+    ],
+    "promotion": [
+      "\\bpromo\\w*",
+      "\\bcoupon\\b",
+      "\\bsale\\b",
+      "\\bdeals?\\b"
+    ],
+    "urgent": [
+      "\\burgent\\w*",
+      "\\basap\\b",
+      "\\baction required\\b",
+      "\\bimportant\\b"
+    ]
   }
 }

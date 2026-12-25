@@ -3,7 +3,7 @@
 
 use std::sync::OnceLock;
 
-use serde::Deserialize;
+use serde::{de::IgnoredAny, Deserialize};
 
 include!(concat!(env!("OUT_DIR"), "/words.rs"));
 
@@ -13,6 +13,8 @@ pub struct Words {
     pub folders: Folders,
     pub code: Code,
     pub sender: Sender,
+    /// Categorie e urgenza: le usa il frontend.
+    pub categories: IgnoredAny,
 }
 
 /// Nomi di cartella, in minuscolo, per i server che non dicono a che servono.

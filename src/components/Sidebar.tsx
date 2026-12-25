@@ -244,7 +244,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div
                   key={folder.mailbox}
                   className={`sidebar-item ${activeMailbox === folder.mailbox ? 'active' : ''}`}
-                  style={{ paddingLeft: 13 + depth * 12 }}
+                  style={{ paddingInlineStart: 13 + depth * 12 }}
                   title={folder.path}
                   onClick={() => onSelectMailbox(folder.mailbox, accountId)}
                   onContextMenu={(e) => onMailboxContextMenu(e, folder.mailbox, accountId)}

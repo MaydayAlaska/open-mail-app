@@ -127,6 +127,18 @@ mod tests {
     }
 
     #[test]
+    fn finds_the_code_in_other_languages() {
+        for (subject, body) in [
+            ("Tu código de verificación", "Usa 482913 para continuar."),
+            ("Votre code de connexion", "Saisissez le code 482913 pour vous connecter."),
+            ("Ihr Bestätigungscode", "Zur Anmeldung: 482913"),
+            ("O seu código de acesso", "Utilize 482913 para iniciar sessão."),
+        ] {
+            assert_eq!(find(subject, body).as_deref(), Some("482913"), "{subject} {body}");
+        }
+    }
+
+    #[test]
     fn leaves_other_numbers_alone() {
         for (subject, body) in [
             ("Il tuo ordine 123456", "Grazie per l'acquisto. Codice cliente 99881."),

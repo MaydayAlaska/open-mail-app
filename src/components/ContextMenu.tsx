@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { MessageKey, t } from '../i18n';
+import { isRtl } from '../utils/direction';
 
 export const FLAG_COLORS: { id: string; label: MessageKey; hex: string }[] = [
   { id: 'Orange', label: 'flag.orange', hex: '#ff9f0a' },
@@ -51,13 +52,15 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
 
   const checkable = items.some((item) => item.checked !== undefined);
   const estimatedHeight = items.length * 29 + 30;
-  const clampedX = Math.min(x, window.innerWidth - 250);
+  // Da destra a sinistra il menu si apre verso sinistra: stessi conti, misurati dal bordo destro.
+  const rtl = isRtl();
+  const clampedX = Math.min(rtl ? window.innerWidth - x : x, window.innerWidth - 250);
   const clampedY = Math.max(8, Math.min(y, window.innerHeight - estimatedHeight));
 
   return (
     <div
       className="ctx-menu"
-      style={{ left: clampedX, top: clampedY }}
+      style={{ [rtl ? 'right' : 'left']: clampedX, top: clampedY }}
       onClick={(e) => e.stopPropagation()}
     >
       {items.map((item, idx) => {

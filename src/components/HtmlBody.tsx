@@ -125,6 +125,8 @@ export const HtmlBody: React.FC<{
     const el = frame.current;
     const doc = el?.contentDocument;
     if (!el || !doc?.body) return;
+    // La mail che non dice il suo verso lo prende da come comincia.
+    if (!doc.body.hasAttribute('dir')) doc.body.dir = 'auto';
     if (dark) darken(doc);
     // Certe mail impongono `height: 100% !important`, che ferma il riquadro alla sua altezza iniziale:
     // solo uno stile sull'elemento vince su quello del messaggio.

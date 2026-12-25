@@ -110,7 +110,7 @@ export const OAuthWaitingView: React.FC<OAuthWaitingViewProps> = ({
             <button
               type="button"
               className="mac-btn"
-              style={{ textAlign: 'left', color: 'var(--accent, #0a84ff)' }}
+              style={{ textAlign: 'start', color: 'var(--accent, #0a84ff)' }}
               onClick={() => onOpenUrl(guide.adminConsent!.buildConsentUrl(clientId))}
             >
               {guide.adminConsent.approveLabel}
@@ -118,7 +118,7 @@ export const OAuthWaitingView: React.FC<OAuthWaitingViewProps> = ({
             <button
               type="button"
               className="mac-btn"
-              style={{ textAlign: 'left', color: 'var(--accent, #0a84ff)' }}
+              style={{ textAlign: 'start', color: 'var(--accent, #0a84ff)' }}
               onClick={handleCopyMessage}
             >
               {copied ? guide.adminConsent.copiedLabel : guide.adminConsent.copyLabel}
