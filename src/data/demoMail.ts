@@ -1,4 +1,5 @@
 import { EmailMessage } from '../types';
+import { DEMO_SUSPICIOUS_MESSAGES } from './demoSuspicious';
 import type { MailAccount } from '../components/AddAccountModal';
 import type { MailSignature } from '../components/SettingsModal';
 
@@ -186,6 +187,7 @@ Chi si occupa delle bevande?`,
     unread: false,
     flagged: false,
   },
+  ...DEMO_SUSPICIOUS_MESSAGES,
 ];
 
 /** I file di esempio stanno in `public/demo/`: l'anteprima li legge senza bisogno di un account. */

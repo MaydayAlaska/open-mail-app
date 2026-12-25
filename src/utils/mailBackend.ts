@@ -275,9 +275,30 @@ export const checkSender = (message: {
   trusted: boolean;
 }) => call<SenderWarningInfo | null>('check_sender', message);
 
+export interface BlocklistStatus {
+  id: string;
+  name: string;
+  description: string;
+  terms: string;
+  termsUrl: string;
+  needsKey: boolean;
+  hasKey: boolean;
+  entries: number;
+  /** Secondi dal 1970; `null` se non è mai stato scaricato. */
+  updated: number | null;
+  error: string | null;
+}
+
+export const blocklistStatus = () => call<BlocklistStatus[]>('blocklist_status', {});
+
+export const blocklistSync = (enabled: string[], force?: string) =>
+  call<BlocklistStatus[]>('blocklist_sync', { enabled, force: force ?? null });
+
+export const blocklistSetKey = (id: string, key: string) => call<void>('blocklist_set_key', { id, key });
+
 /** `url` senza tracciamento; `said` è il sito scritto nel testo, se il collegamento porta altrove. */
 export const inspectLink = (url: string, shown: string) =>
-  call<{ url: string; said: string | null; real: string | null }>('inspect_link', { url, shown });
+  call<{ url: string; said: string | null; real: string | null; listed: string | null }>('inspect_link', { url, shown });
 
 export async function listenOutbox(
   onChange: () => void,

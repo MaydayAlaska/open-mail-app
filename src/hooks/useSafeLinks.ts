@@ -15,7 +15,12 @@ export function useSafeLinks(open: (url: string) => void, ask: (prompt: Prompt) 
         const go = () => open(link.url);
         const confirm = (title: string, message: string) =>
           ask({ title, message, confirmLabel: `Apri ${link.real ?? 'il collegamento'}`, onConfirm: go, cautious: true });
-        if (link.said) {
+        if (link.listed) {
+          confirm(
+            'Sito segnalato come pericoloso',
+            `${link.real} compare nell’elenco ${link.listed}. Aprilo solo se sei certo che sia un errore.`
+          );
+        } else if (link.said) {
           confirm(
             'Questo collegamento porta altrove',
             `Il testo dice ${link.said}, ma il collegamento porta a ${link.real}. È un trucco comune per rubare le password.`

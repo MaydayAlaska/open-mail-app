@@ -1,3 +1,10 @@
+## 0.0.33b
+
+### Sicurezza
+- In *Impostazioni › Sicurezza* puoi attivare uno o più **elenchi di siti malevoli** (Phishing.Database, Phishing Army, OpenPhish, URLhaus). Sono spenti finché non li scegli, e il confronto avviene sul tuo computer.
+- Un mittente o un collegamento in elenco è segnalato con un avviso; al clic su un sito segnalato l'app chiede conferma, anche se ti fidi del mittente.
+- La **modalità demo** ha messaggi di esempio per ogni avviso, compreso un elenco dimostrativo.
+
 ## 0.0.32b
 
 ### Composizione

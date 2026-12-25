@@ -938,6 +938,8 @@ body,
 .pane-firme { --label: 100px; }
 .pane-firme .signatures-3col { height: 330px; }
 
+.pane-sicurezza .settings-check { margin-left: 0; }
+
 .pane-indesiderata .settings-check { margin-left: 18px; }
 .pane-indesiderata .settings-note { margin-left: 38px; }
 .pane-indesiderata .settings-group + .settings-group { margin: 14px 18px 0; }

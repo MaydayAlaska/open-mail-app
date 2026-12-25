@@ -20,6 +20,8 @@ import { UpdatesTab } from './settings/UpdatesTab';
 import { ComposeTab, FontsTab, ViewerTab } from './settings/AppearanceAndComposeTabs';
 
 import { JunkTab, RulesTab } from './settings/RulesTab';
+import { SecurityTab } from './settings/SecurityTab';
+import type { Blocklists } from '../hooks/useBlocklists';
 import { ContactsSettings } from './settings/ContactsSettings';
 import type { Contact } from '../utils/mailBackend';
 import type { MailRule, Reminder, SmartMailbox } from '../utils/rules';
@@ -62,6 +64,8 @@ export interface MailSettings {
   autoReadSenders: string[];
   templates: MailTemplate[];
   junkFilter: boolean;
+  /** Elenchi di siti malevoli attivi. */
+  blocklists: string[];
   notifications: boolean;
   /** Cosa fa la chiusura della finestra; `ask` finché non si è scelto. */
   closeBehavior: 'ask' | 'tray' | 'quit';
@@ -129,6 +133,7 @@ export type PrefTab =
   | 'generali'
   | 'account'
   | 'indesiderata'
+  | 'sicurezza'
   | 'font'
   | 'vista'
   | 'composizione'
@@ -143,6 +148,7 @@ const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
   { id: 'generali', label: 'Generali', icon: <AppIcon id="settingsGeneral" size={24} strokeWidth={1.5} /> },
   { id: 'account', label: 'Account', icon: <AppIcon id="settingsAccounts" size={24} strokeWidth={1.5} /> },
   { id: 'indesiderata', label: 'Indesiderata', icon: <AppIcon id="settingsJunk" size={24} strokeWidth={1.5} /> },
+  { id: 'sicurezza', label: 'Sicurezza', icon: <AppIcon id="settingsSecurity" size={24} strokeWidth={1.5} /> },
   { id: 'font', label: 'Font e Colori', icon: (
       <AppIcon id="settingsFonts" size={24} strokeWidth={1.5}>
         <span className="settings-tab-aa">Aa</span>
@@ -164,6 +170,7 @@ const KEYWORDS: Record<PrefTab, string> = {
   generali: 'nuovi messaggi notifiche aspetto tema chiaro scuro versione interfaccia vetro pulsanti finestra barra dei menu icone mail drop ricontattare ripristina dati',
   account: 'e-mail indirizzo server in entrata in uscita password imap smtp',
   indesiderata: 'spam posta indesiderata mittenti bloccati filtro',
+  sicurezza: 'phishing malware truffa siti malevoli pericolosi elenchi blocklist openphish urlhaus phishing army database chiave',
   font: 'font messaggio spaziatura fissa colora testo citato pacchetto caratteri',
   vista: 'sfondi scuri tema messaggi conversazione non letti grassetto indirizzi smart anteprima elenco recente',
   composizione: 'formato messaggio rtf solo testo annullamento invio anteprime link rubrica contatti carddav',
@@ -195,6 +202,7 @@ interface SettingsModalProps {
   syncStatus?: Record<string, SyncStatus>;
   onClose: () => void;
   updater: Updater;
+  blocklists: Blocklists;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -212,6 +220,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   syncStatus,
   onClose,
   updater,
+  blocklists,
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>(initialTab);
   const currentTab = TABS.find((t) => t.id === activeTab)!;
@@ -285,6 +294,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeTab === 'mcp' && <McpTab settings={settings} onChange={onChange} />}
           {activeTab === 'aggiornamenti' && <UpdatesTab settings={settings} onChange={onChange} updater={updater} />}
           {activeTab === 'indesiderata' && <JunkTab settings={settings} onChange={onChange} />}
+          {activeTab === 'sicurezza' && <SecurityTab lists={blocklists} />}
           {activeTab === 'regole' && (
             <RulesTab settings={settings} onChange={onChange} targets={moveTargets} messages={messages} onApply={onApplyRule} />
           )}

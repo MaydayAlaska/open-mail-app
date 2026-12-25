@@ -42,8 +42,9 @@ Catturate in modalità demo, con dati di esempio.
 - **Newsletter** (menu *Finestra*): l'elenco di chi le manda, con disiscrizione, archiviazione e «sempre letta»
 - **Disiscrizione**: dove il mittente lo permette (RFC 8058) basta un clic, dopo conferma, senza aprire il browser
 - **Messaggi sospetti**: un avviso segnala i mittenti che imitano un’azienda o un dominio che conosci (imparato dalla tua posta), anche solo nel marchio mostrato, e quelli non confermati dal servizio di posta (DMARC); i collegamenti che portano altrove chiedono conferma e perdono il tracciamento. Dall’avviso si può bloccare il mittente o fidarsi (l’elenco è in *Impostazioni → Indesiderata*). Tutto avviene in locale
+- **Elenchi di siti malevoli** (*Impostazioni → Sicurezza*, spenti di default): Phishing.Database, Phishing Army, OpenPhish e URLhaus, anche più di uno insieme. L’app scarica l’elenco intero e confronta sul computer mittenti e collegamenti; un sito segnalato dà un avviso e chiede conferma al clic. Ogni servizio ha le sue condizioni d’uso, che spetta a chi lo attiva rispettare. URLhaus richiede una chiave personale, conservata nel portachiavi
 - **Suggerimenti dei destinatari**: rubrica e persone a cui hai già scritto, ordinate per frequenza e recenza, cercate per nome o indirizzo
-- **Impostazioni** (`Ctrl+,`): Generali, Account, Indesiderata, Font e colori, Vista, Composizione, Firme, Regole, Privacy, IA / MCP, Aggiornamenti. Da *Generali* si può ripristinare l'app
+- **Impostazioni** (`Ctrl+,`): Generali, Account, Indesiderata, Sicurezza, Font e colori, Vista, Composizione, Firme, Regole, Privacy, IA / MCP, Aggiornamenti. Da *Generali* si può ripristinare l'app
 - **Primo avvio**: l'app parte vuota; la procedura guidata si può completare o saltare, e la **modalità demo** usa dati di esempio senza salvarli
 - **Aggiornamenti**: all'avvio l'app controlla se c'è una nuova versione e la propone in una card in basso a destra; AppImage, tar.gz, Windows e macOS la installano con un clic (il file viene verificato con l'impronta SHA-256 di GitHub), deb, rpm e Flatpak aprono la pagina per scaricarla
 
@@ -207,6 +208,7 @@ I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e col
 | `settingsSignatures` | Impostazioni: Firme |
 | `settingsTemplates` | Impostazioni: Modelli |
 | `settingsRules` | Impostazioni: Regole |
+| `settingsSecurity` | Impostazioni: Sicurezza |
 | `settingsPrivacy` | Impostazioni: Privacy |
 | `settingsMcp` | Impostazioni: IA / MCP |
 | `settingsUpdates` | Impostazioni: Aggiornamenti |

@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   autoReadSenders: [],
   templates: [],
   junkFilter: false,
+  blocklists: [],
   notifications: true,
   closeBehavior: 'ask',
   startMinimized: false,

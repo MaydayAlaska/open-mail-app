@@ -9,6 +9,8 @@ use std::sync::RwLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::blocklist::Blocklists;
+
 /// Nomi spesso abusati, con i domini che gli appartengono oltre a quelli che ne portano il nome.
 const COMPANIES: &[(&str, &[&str])] = &[
     ("PayPal", &[]),
@@ -88,6 +90,23 @@ const FREE: &[&str] = &[
     "yandex.com", "proton.me", "protonmail.com", "libero.it", "virgilio.it", "tiscali.it", "alice.it", "tin.it",
     "email.it", "fastwebnet.it",
 ];
+
+/// Siti dove chiunque pubblica o condivide: un abuso non li rende malevoli per intero.
+const SHARED: &[&str] = &[
+    "google.com", "sites.google.com", "docs.google.com", "drive.google.com", "forms.gle", "storage.googleapis.com",
+    "github.com", "github.io", "raw.githubusercontent.com", "gitlab.com", "pages.dev", "workers.dev", "r2.dev",
+    "vercel.app", "netlify.app", "web.app", "firebaseapp.com", "weebly.com", "wixsite.com", "wordpress.com",
+    "blogspot.com", "dropbox.com", "onedrive.live.com", "1drv.ms", "sharepoint.com", "bit.ly", "t.co", "tinyurl.com",
+    "amazonaws.com", "blob.core.windows.net", "web.core.windows.net", "azurewebsites.net", "discordapp.com", "t.me",
+];
+
+/// Vero per i grandi servizi comuni, che un elenco non può segnalare per intero.
+pub(crate) fn is_shared(host: &str) -> bool {
+    FREE.contains(&host)
+        || SHARED.contains(&host)
+        || COUNTERS.contains(&host)
+        || COMPANIES.iter().any(|(name, places)| places.contains(&host) || host == format!("{}.com", plain(name)))
+}
 
 /// Parametri dei collegamenti che servono solo a seguire chi clicca.
 const FOLLOW: &[&str] = &[
@@ -221,10 +240,12 @@ pub struct LinkReport {
     said: Option<String>,
     /// Il sito dove porta davvero.
     real: Option<String>,
+    /// L'elenco di siti malevoli che lo segnala.
+    listed: Option<&'static str>,
 }
 
 /// La parte di un nome che ha un proprietario: `shop.example.co.uk` è di `example.co.uk`.
-fn owned(host: &str) -> &str {
+pub(crate) fn owned(host: &str) -> &str {
     let dots: Vec<usize> = host.rmatch_indices('.').map(|(at, _)| at).collect();
     // "co.uk", "gov.it" e simili non sono di nessuno.
     let shared = dots.len() > 1 && host.len() - dots[0] == 3 && dots[0] - dots[1] <= 4;
@@ -434,6 +455,23 @@ pub fn failed(results: &str, mailing_list: bool) -> bool {
     has("dmarc=fail") && (strict || !mailing_list && !has("arc=pass"))
 }
 
+/// I collegamenti di un messaggio già ripulito, dove gli attributi stanno tra virgolette doppie.
+fn links(html: &str) -> impl Iterator<Item = String> + '_ {
+    html.split("href=\"").skip(1).filter_map(|rest| rest.split('"').next()).map(|link| link.replace("&amp;", "&"))
+}
+
+/// L'avviso per un mittente o un collegamento presente in un elenco scelto dall'utente.
+fn listed(lists: &Blocklists, address: &str, html: &str) -> Option<Warning> {
+    let sender = lists.sender(address).map(|by| (by, "Il dominio del mittente"));
+    let (by, what) = sender.or_else(|| links(html).find_map(|l| lists.link(&l)).map(|by| (by, "Un collegamento del messaggio")))?;
+    Some(Warning {
+        title: "Sito segnalato come pericoloso".into(),
+        text: format!("{what} compare nell’elenco {by}. Non aprire collegamenti o allegati se hai dubbi."),
+        strong: true,
+        excused: true,
+    })
+}
+
 /// Il nome del computer in un collegamento, o in parole che ne hanno l'aspetto.
 fn host(text: &str) -> Option<String> {
     let text = text.trim();
@@ -497,14 +535,18 @@ pub fn learn_senders(learned: tauri::State<'_, Learned>, contacts: Vec<Contact>,
 }
 
 #[tauri::command]
-pub fn check_sender(learned: tauri::State<'_, Learned>, name: String, address: String, subject: String, html: Option<String>, unproven: bool, trusted: bool) -> Option<Warning> {
+pub fn check_sender(learned: tauri::State<'_, Learned>, lists: tauri::State<'_, Blocklists>, name: String, address: String, subject: String, html: Option<String>, unproven: bool, trusted: bool) -> Option<Warning> {
     let known = learned.0.read().unwrap_or_else(|p| p.into_inner());
-    judge(&known, &name, &address, &subject, html.as_deref().unwrap_or_default(), unproven, trusted).map(explain)
+    let html = html.as_deref().unwrap_or_default();
+    let flagged = if trusted { None } else { listed(&lists, &address, html) };
+    flagged.or_else(|| judge(&known, &name, &address, &subject, html, unproven, trusted).map(explain))
 }
 
 #[tauri::command]
-pub fn inspect_link(url: String, shown: String) -> LinkReport {
-    LinkReport { said: lies(&shown, &url), real: target(&url), url: clean(&url) }
+pub fn inspect_link(lists: tauri::State<'_, Blocklists>, url: String, shown: String) -> LinkReport {
+    let cleaned = clean(&url);
+    let listed = lists.link(&url).or_else(|| lists.link(&cleaned));
+    LinkReport { said: lies(&shown, &url), real: target(&url), url: cleaned, listed }
 }
 
 #[cfg(test)]

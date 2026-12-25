@@ -1,3 +1,4 @@
+mod blocklist;
 mod code;
 mod confirm;
 mod contacts;
@@ -725,6 +726,7 @@ pub fn run() {
             app.state::<MailState>().store.recover_outbox()?;
             app.manage(desktop::Launch::default());
             app.manage(sender_check::Learned::default());
+            app.manage(blocklist::Blocklists::default());
             if let Some(window) = app.get_webview_window("main") {
                 desktop_extras::enable_spell_checking(&window);
             }
@@ -749,6 +751,9 @@ pub fn run() {
             unsubscribe::unsubscribe,
             code::find_code,
             sender_check::inspect_link,
+            blocklist::blocklist_sync,
+            blocklist::blocklist_status,
+            blocklist::blocklist_set_key,
             mail_store_password,
             mail_forget_password,
             mail_store_warning,

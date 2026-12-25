@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from './data/defaults';
 import { attachmentKey, toggleKey } from './utils/collapsedAttachments';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoFile } from './data/demoMail';
+import { DEMO_BLOCKED_SENDERS, DEMO_SUSPICIOUS_MESSAGES } from './data/demoSuspicious';
 import { loadProfile, Profile, saveProfile, SCHEMA_VERSION } from './utils/storage';
 import { clearPackages } from './utils/packageStore';
 import { useCustomPackages } from './hooks/useCustomPackages';
@@ -48,6 +49,7 @@ import { threadKeys } from './utils/threads';
 import { addressKey, matches, reminderKey, SmartMailbox } from './utils/rules';
 import { junkClassifier } from './utils/spam';
 import { useSafeLinks } from './hooks/useSafeLinks';
+import { useBlocklists } from './hooks/useBlocklists';
 import { useUnsubscribe } from './hooks/useUnsubscribe';
 import { useApplyRule } from './hooks/useApplyRule';
 import { useNewsletters } from './hooks/useNewsletters';
@@ -526,9 +528,10 @@ function MailApp({ initial }: { initial: Profile }) {
     setDemoMode(true);
     setAccounts(DEMO_ACCOUNTS);
     setMessages(DEMO_MESSAGES);
-    setSelectedId(DEMO_MESSAGES[0]?.id ?? null);
+    setSelectedId(DEMO_SUSPICIOUS_MESSAGES[0].id);
     setSettings((s) => ({
       ...s,
+      blockedSenders: DEMO_BLOCKED_SENDERS,
       signatures: DEMO_SIGNATURES,
       defaultSignatureMode: DEMO_SIGNATURES[0].id,
     }));
@@ -766,6 +769,12 @@ function MailApp({ initial }: { initial: Profile }) {
   const unsubscribe = useUnsubscribe(handleLink, setPrompt);
   const newsletterPage = useNewsletters(messages, settings, setSettings, { setRead, moveMessages, unsubscribe });
   const lesson = useSenderLearning(messages, accounts.map((a) => a.email));
+  const blocklists = useBlocklists(
+    settings.blocklists,
+    (next) => setSettings((s) => ({ ...s, blocklists: next })),
+    setPrompt,
+    handleLink
+  );
 
   const [openedFile, setOpenedFile] = useState<EmailMessage | null>(null);
   const [savedPath, setSavedPath] = useState<string | null>(null);
@@ -1642,7 +1651,8 @@ function MailApp({ initial }: { initial: Profile }) {
           <SenderTrust.Provider
             value={{
               ...senderTrust(settings, setSettings, (m) => moveRow(m, 'junk', 'Sposto in Indesiderati')),
-              lesson,
+              // Entrambi solo crescono: la somma cambia quando cambia uno dei due.
+              lesson: lesson + blocklists.revision,
             }}
           >
             <MessageViewer
@@ -1748,6 +1758,7 @@ function MailApp({ initial }: { initial: Profile }) {
       {settingsOpen && (
         <SettingsModal
           settings={settings}
+          blocklists={blocklists}
           initialTab={settingsTab}
           onChange={setSettings}
           accounts={accounts}
