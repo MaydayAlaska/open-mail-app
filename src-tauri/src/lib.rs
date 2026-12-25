@@ -1,3 +1,4 @@
+mod code;
 mod confirm;
 mod contacts;
 mod desktop_extras;
@@ -746,6 +747,7 @@ pub fn run() {
             sender_check::check_sender,
             sender_check::learn_senders,
             unsubscribe::unsubscribe,
+            code::find_code,
             sender_check::inspect_link,
             mail_store_password,
             mail_forget_password,

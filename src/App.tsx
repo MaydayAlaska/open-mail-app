@@ -97,6 +97,7 @@ import { HELP_TOPICS } from './data/help';
 import { useMenuCommands } from './hooks/useMenuCommands';
 import { emlAttachment } from './utils/forward';
 import { previousRecipients } from './utils/recipients';
+import { recipientCandidates } from './utils/recipientSuggestions';
 import { canBeFavorite, favoriteBoxes } from './utils/favorites';
 import { useFixedMenu, useHoverMenu, useNativeMenu } from './hooks/useMenuBar';
 import { MenuBar } from './components/MenuBar';
@@ -230,18 +231,11 @@ function MailApp({ initial }: { initial: Profile }) {
     [messages, settings.forgottenRecipients]
   );
 
-  /** Rubrica e persone con cui si è già scritto, senza doppioni. */
-  const contacts = useMemo(() => {
-    const found = new Map<string, { name: string; email: string }>();
-    const add = (name: string, email: string) => {
-      const key = addressKey(email);
-      if (key.includes('@') && !found.has(key)) found.set(key, { name, email });
-    };
-    settings.contacts.forEach((c) => add(c.name, c.email));
-    // Solo chi si è scelto di contattare, non ogni mittente.
-    recipients.forEach((r) => add(r.name, r.email));
-    return [...found.values()];
-  }, [recipients, settings.contacts]);
+  /** Rubrica e persone a cui si è già scritto, dalla più vicina. */
+  const contacts = useMemo(
+    () => recipientCandidates(settings.contacts, recipients, messages, Date.now()),
+    [settings.contacts, recipients, messages]
+  );
 
   const addContact = (name: string, email: string) =>
     setSettings((s) =>

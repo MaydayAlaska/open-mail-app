@@ -14,8 +14,10 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **OpenPGP** (tramite `gpg`), risposta agli inviti di calendario, rubrica CardDAV, importazione ed esportazione `.eml` / `.mbox`, collegamenti `mailto:`
 - **In background**: chiudendo la finestra l'app può restare attiva nell'area di notifica e avvisare della nuova posta (lo chiede la prima volta; si cambia in *Generali*). Sempre da *Generali* si può avviarla all'accesso, anche ridotta a icona (non nel Flatpak)
 - **Privacy**: l'HTML dei messaggi è ripulito e isolato, i contenuti remoti sono bloccati finché non li carichi
+- **Codici di accesso**: il codice di verifica di un messaggio si copia con un clic
 - **Disiscrizione**: dove il mittente lo permette (RFC 8058) basta un clic, dopo conferma, senza aprire il browser
 - **Messaggi sospetti**: un avviso segnala i mittenti che imitano un’azienda o un dominio che conosci (imparato dalla tua posta), anche solo nel marchio mostrato, e quelli non confermati dal servizio di posta (DMARC); i collegamenti che portano altrove chiedono conferma e perdono il tracciamento. Dall’avviso si può bloccare il mittente o fidarsi (l’elenco è in *Impostazioni → Indesiderata*). Tutto avviene in locale (controlli adattati da [mailwoot](https://github.com/blackshrub/mailwoot), GPL-3.0)
+- **Suggerimenti dei destinatari**: rubrica e persone a cui hai già scritto, ordinate per frequenza e recenza, cercate per nome o indirizzo (punteggio adattato da [mailwoot](https://github.com/blackshrub/mailwoot), GPL-3.0)
 - **Impostazioni** (`Ctrl+,`): Generali, Account, Indesiderata, Font e colori, Vista, Composizione, Firme, Regole, Privacy, IA / MCP, Aggiornamenti. Da *Generali* si può ripristinare l'app
 - **Primo avvio**: l'app parte vuota; la procedura guidata si può completare o saltare, e la **modalità demo** usa dati di esempio senza salvarli
 - **Aggiornamenti**: all'avvio l'app controlla se c'è una nuova versione e la propone in una card in basso a destra; AppImage, tar.gz, Windows e macOS la installano con un clic (il file viene verificato con l'impronta SHA-256 di GitHub), deb, rpm e Flatpak aprono la pagina per scaricarla

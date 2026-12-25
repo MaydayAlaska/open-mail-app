@@ -9,7 +9,7 @@ export interface Recipient {
 }
 
 /** "Anna Verdi <anna@example.com>" → nome e indirizzo. */
-const parse = (address: string) => {
+export const parseAddress = (address: string) => {
   const found = address.match(/^\s*(.*?)\s*<([^>]*)>\s*$/);
   return found
     ? { name: found[1].replace(/^"|"$/g, ''), email: found[2] }
@@ -29,7 +29,7 @@ export function previousRecipients(
     if (m.mailbox !== 'sent') continue;
     const date = Date.parse(m.date) || 0;
     for (const address of [...m.to, ...(m.cc ?? []), ...(m.bcc ?? [])]) {
-      const { name, email } = parse(address);
+      const { name, email } = parseAddress(address);
       if (!email) continue;
       const key = addressKey(email);
       const known = found.get(key);

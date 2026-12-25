@@ -669,6 +669,57 @@ body,
   font-size: 13px;
 }
 
+.recipient-input {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+
+.recipient-suggestions {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 120;
+  width: max-content;
+  min-width: 260px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--bg-toolbar);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(24px);
+}
+
+.recipient-suggestion {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.recipient-suggestion span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recipient-suggestion-email {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.recipient-suggestion.active,
+.recipient-suggestion.active .recipient-suggestion-email {
+  color: #ffffff;
+}
+
+.recipient-suggestion.active {
+  background: var(--accent);
+}
+
 .compose-textarea {
   flex: 1;
   padding: 16px;

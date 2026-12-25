@@ -5,6 +5,8 @@ import { MessageHeader } from './MessageHeader';
 import { EmailMessage } from '../types';
 import { HtmlBody } from './HtmlBody';
 import { SenderWarning } from './SenderWarning';
+import { CopyCodeButton } from './CopyCodeButton';
+import { useLoginCode } from '../hooks/useLoginCode';
 import { useSenderCheck } from '../hooks/useSenderCheck';
 import { SenderTrust } from '../hooks/useSenderTrust';
 import { addressKey } from '../utils/rules';
@@ -65,6 +67,7 @@ export const ThreadMessage: React.FC<Props> = ({
   const attachments = shown ? shown.attachments : m.attachments;
   const html = shown ? shown.html : m.html;
   const body = shown ? shown.body : m.body;
+  const code = useLoginCode(m.subject, body, m.mailbox);
 
   return (
   <article className="thread-message">
@@ -82,6 +85,7 @@ export const ThreadMessage: React.FC<Props> = ({
           mailboxLabel={mailboxLabel}
         />
       </div>
+      {open && code && !warning?.strong && <CopyCodeButton key={code} code={code} />}
       {open && m.unsubscribe && (
         <button
           type="button"

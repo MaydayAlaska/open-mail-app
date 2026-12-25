@@ -6,6 +6,8 @@ import { estimateMessageBytes, sizeProblem } from '../utils/messageSize';
 import { AppIcon } from './AppIcon';
 import { Attachment } from '../types';
 import { ComposeFormatBar } from './compose/ComposeFormatBar';
+import { RecipientInput } from './compose/RecipientInput';
+import type { Candidate } from '../utils/recipientSuggestions';
 import { MailAccount } from './AddAccountModal';
 import { MacSelect } from './MacSelect';
 import { WindowControls } from './WindowControls';
@@ -40,7 +42,7 @@ interface ComposeModalProps {
   /** Si inoltra un messaggio che era cifrato. */
   fromEncrypted?: boolean;
   /** Indirizzi proposti mentre si scrive. */
-  contacts: { name: string; email: string }[];
+  contacts: Candidate[];
   initialBcc?: string;
   /** Correttore e sostituzioni mentre si scrive. */
   typing: TypingPrefs;
@@ -726,34 +728,15 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           </div>
         )}
 
-        {(
-          [
-            ['contacts-to', to],
-            ['contacts-cc', cc],
-            ['contacts-bcc', bcc],
-          ] as const
-        ).map(([id, value]) => {
-          // Si completa l'ultimo indirizzo, tenendo quelli già scritti.
-          const prefix = value.slice(0, value.lastIndexOf(',') + 1);
-          return (
-            <datalist id={id} key={id}>
-              {contacts.map((c) => (
-                <option key={c.email} value={`${prefix}${prefix ? ' ' : ''}${c.email}`}>
-                  {c.name}
-                </option>
-              ))}
-            </datalist>
-          );
-        })}
-
         {/* Header Fields */}
         <div className="compose-field" style={{ justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
             <label>A:</label>
-            <input
+            <RecipientInput
               value={to}
-              list="contacts-to"
-              onChange={(e) => setTo(e.target.value)}
+              onChange={setTo}
+              candidates={contacts}
+              otherFields={[cc, bcc]}
               placeholder="nome@esempio.com"
               autoFocus
             />
@@ -788,7 +771,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                     }}
                   >
                     <span className="mac-select-check" />
-                    <span>{c.name}</span>
+                    <span>{c.name || c.email}</span>
                   </button>
                 ))}
               </div>
@@ -798,13 +781,23 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
         {showCc && (
           <div className="compose-field">
             <label>Cc:</label>
-            <input value={cc} list="contacts-cc" onChange={(e) => setCc(e.target.value)} />
+            <RecipientInput
+              value={cc}
+              onChange={setCc}
+              candidates={contacts}
+              otherFields={[to, bcc]}
+            />
           </div>
         )}
         {showBcc && (
           <div className="compose-field">
             <label>Ccn:</label>
-            <input value={bcc} list="contacts-bcc" onChange={(e) => setBcc(e.target.value)} />
+            <RecipientInput
+              value={bcc}
+              onChange={setBcc}
+              candidates={contacts}
+              otherFields={[to, cc]}
+            />
           </div>
         )}
         {showReplyTo && (
