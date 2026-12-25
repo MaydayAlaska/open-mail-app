@@ -722,6 +722,7 @@ pub fn run() {
             });
             app.state::<MailState>().store.recover_outbox()?;
             app.manage(desktop::Launch::default());
+            app.manage(sender_check::Learned::default());
             if let Some(window) = app.get_webview_window("main") {
                 desktop_extras::enable_spell_checking(&window);
             }
@@ -742,6 +743,7 @@ pub fn run() {
             updater::update_restart,
             mail_test_connection,
             sender_check::check_sender,
+            sender_check::learn_senders,
             sender_check::inspect_link,
             mail_store_password,
             mail_forget_password,

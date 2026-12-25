@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1798195098.2294204,
-    "seen": 1798195143.9055917,
-    "ast_hash": "93c56fab9ad6647c00123e855a3d45b9",
+    "mtime": 1798195435.6928742,
+    "seen": 1798195473.5833793,
+    "ast_hash": "0ddb0bed2cdcfff1f67279a7d1421f7c",
     "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1798195318.9426744,
-    "seen": 1798195379.0290468,
-    "ast_hash": "54fbd0577970ad474132e633a7160b07",
+    "mtime": 1798195435.696429,
+    "seen": 1798195473.5834103,
+    "ast_hash": "d65f26781f39d663952b2745a82faa28",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798195374.466769,
-    "seen": 1798195379.0292056,
-    "ast_hash": "c44633267d71f1397a438db481fb9865",
+    "mtime": 1798195468.909889,
+    "seen": 1798195473.583572,
+    "ast_hash": "375767d54f07a4b53550286c1c4e92dc",
     "semantic_hash": ""
   },
   "index.html": {
@@ -1746,9 +1746,9 @@
     "semantic_hash": ""
   },
   "src/utils/mailBackend.ts": {
-    "mtime": 1798195318.9366465,
-    "seen": 1798195379.0291703,
-    "ast_hash": "c3374c36445a11e09eab195405f3fbe9",
+    "mtime": 1798195435.693596,
+    "seen": 1798195473.5835352,
+    "ast_hash": "2e7f8384ed9fc72064c61c91ca3e2ca7",
     "semantic_hash": ""
   },
   "src/utils/storage.ts": {
@@ -2682,9 +2682,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/sender_check.rs": {
-    "mtime": 1798195318.9400494,
-    "seen": 1798195379.0290313,
-    "ast_hash": "35ab6a754470af8e842066d634416915",
+    "mtime": 1798195435.6920536,
+    "seen": 1798195473.5833943,
+    "ast_hash": "f07586be4a6464fb61b5b08ebd5e92cd",
     "semantic_hash": ""
   },
   "src/components/SenderWarning.tsx": {
@@ -2700,15 +2700,27 @@
     "semantic_hash": ""
   },
   "src/hooks/useSenderCheck.ts": {
-    "mtime": 1798195374.4615746,
-    "seen": 1798195379.029141,
-    "ast_hash": "64a407c3c5e58ca004561f2851a15264",
+    "mtime": 1798195435.6940556,
+    "seen": 1798195473.5835054,
+    "ast_hash": "e02d18979532d6f8516a62e8686c3f82",
     "semantic_hash": ""
   },
   "src/hooks/useSenderTrust.ts": {
-    "mtime": 1798195318.9357412,
-    "seen": 1798195379.029143,
-    "ast_hash": "024cc3de3af705561a7bb04857080385",
+    "mtime": 1798195435.6937478,
+    "seen": 1798195473.5835087,
+    "ast_hash": "062111ca1eadc1df1d8b2b891e2a1f94",
+    "semantic_hash": ""
+  },
+  "src/hooks/useSenderLearning.ts": {
+    "mtime": 1798195435.6932585,
+    "seen": 1798195473.5835078,
+    "ast_hash": "9291fdc65531ac4c9d155a96857811ed",
+    "semantic_hash": ""
+  },
+  "src/utils/senderContacts.ts": {
+    "mtime": 1798195435.6931531,
+    "seen": 1798195473.5835528,
+    "ast_hash": "401cd033fc229fa1fd46c94553443b28",
     "semantic_hash": ""
   },
   "package-lock.json": {

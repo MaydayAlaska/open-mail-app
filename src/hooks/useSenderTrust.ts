@@ -6,6 +6,8 @@ import { addressKey } from '../utils/rules';
 export interface SenderTrustValue {
   trusted: string[];
   blocked: string[];
+  /** Cambia quando il controllo impara dall'archivio: va rifatto. */
+  lesson?: number;
   /** Mancano dove le impostazioni non si possono cambiare. */
   trust?: (message: EmailMessage) => void;
   block?: (message: EmailMessage) => void;

@@ -1,3 +1,4 @@
+import type { SenderContact } from './senderContacts';
 import type { MailAccount } from '../components/AddAccountModal';
 import type { SignatureInfo } from './protected';
 import { sanitizeSignatureHtml } from './signatureHtml';
@@ -256,6 +257,9 @@ export interface SenderWarningInfo {
   /** Fidandosi del mittente l'avviso sparisce. */
   excused: boolean;
 }
+
+export const learnSenders = (contacts: SenderContact[], own: string[]) =>
+  call<void>('learn_senders', { contacts, own });
 
 export const checkSender = (name: string, address: string, unproven: boolean, trusted: boolean) =>
   call<SenderWarningInfo | null>('check_sender', { name, address, unproven, trusted });

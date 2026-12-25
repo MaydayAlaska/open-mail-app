@@ -4,7 +4,10 @@
 //! Adattato da mailwoot (https://github.com/blackshrub/mailwoot, `engine/src/doubt.rs` e
 //! `guard.rs`), GPL-3.0.
 
-use serde::Serialize;
+use std::collections::{HashMap, HashSet};
+use std::sync::RwLock;
+
+use serde::{Deserialize, Serialize};
 
 /// Nomi spesso abusati, con i domini che gli appartengono oltre a quelli che ne portano il nome.
 const COMPANIES: &[(&str, &[&str])] = &[
@@ -95,12 +98,100 @@ const COUNTERS: &[&str] = &[
     "mimecast.com", "mailup.com",
 ];
 
+/// Da quanti messaggi in su un dominio a cui non si è mai scritto è comunque noto.
+const REGULAR: u32 = 10;
+
+/// Inizio degli indirizzi che scrivono da soli: non sono persone.
+const MACHINES: &[&str] = &["noreply", "no-reply", "no_reply", "donotreply", "do-not-reply", "notification", "notifications", "notify", "mailer-daemon", "newsletter"];
+
+/// Una persona o un mittente dell'archivio.
+#[derive(Deserialize, Debug)]
+pub struct Contact {
+    name: String,
+    address: String,
+    /// Messaggi che le sono stati scritti, e ricevuti da lei.
+    sent: u32,
+    received: u32,
+}
+
+/// Ciò che la propria posta dice su chi è chi. Vuoto finché non si impara.
+#[derive(Default)]
+struct Known {
+    /// Domini noti e indirizzi a cui si scrive.
+    own: HashSet<String>,
+    /// Domini noti, per la forma del nome che portano.
+    places: HashMap<String, String>,
+    /// Indirizzi a cui si scrive, per la forma del nome della persona.
+    people: HashMap<String, String>,
+    /// Aziende che scrivono spesso: nome e dominio.
+    companies: Vec<(String, String)>,
+}
+
+#[derive(Default)]
+pub struct Learned(RwLock<Known>);
+
+fn place_of(address: &str) -> String {
+    let address = address.trim().to_lowercase();
+    owned(address.rsplit('@').next().unwrap_or_default().trim_end_matches('.')).to_string()
+}
+
+/// La parte di un dominio che porta il nome, come la si legge.
+fn label_of(place: &str) -> String {
+    idna::domain_to_unicode(place).0.split('.').next().unwrap_or_default().to_string()
+}
+
+impl Known {
+    fn new(contacts: &[Contact], own: &[String]) -> Self {
+        let mut known = Self::default();
+        let mut places: HashMap<String, (u32, u32)> = own.iter().map(|a| (place_of(a), (u32::MAX, 0))).collect();
+        for c in contacts {
+            let count = places.entry(place_of(&c.address)).or_default();
+            *count = (count.0.saturating_add(c.sent), count.1.saturating_add(c.received));
+        }
+        let mut places: Vec<_> = places.into_iter().filter(|(_, (sent, received))| *sent > 0 || *received >= REGULAR).collect();
+        places.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        for (place, (sent, _)) in places {
+            let label = label_of(&place);
+            let form = shape(&label);
+            let taken = COMPANIES.iter().any(|(n, _)| n.len() > 4 && plain(n) != label && shape(&plain(n)) == form)
+                || known.places.get(&form).is_some_and(|other| label_of(other) != label);
+            // Scrivere spesso non rende vero un dominio falso: serve che gli si sia risposto.
+            if sent == 0 && taken {
+                continue;
+            }
+            if label.chars().count() > 4 {
+                known.places.entry(form).or_insert_with(|| place.clone());
+            }
+            known.own.insert(place);
+        }
+        known.own.extend(own.iter().map(|a| a.trim().to_lowercase()));
+        for c in contacts {
+            let (all, address, place) = (words(&c.name), c.address.trim().to_lowercase(), place_of(&c.address));
+            if c.sent > 0 {
+                // Una sola parola come «Marco» è il nome di molti.
+                if all.len() > 1 {
+                    known.people.insert(shape(&c.name), address.clone());
+                }
+                known.own.insert(address);
+            }
+            // Il nome di un'azienda sta anche nel suo dominio; quello di chi scrive tramite un servizio no.
+            let label = label_of(&place);
+            if c.received >= REGULAR && label.chars().count() > 2 && all.concat().contains(&label) && known.own.contains(&place) && !FREE.contains(&place.as_str()) {
+                known.companies.push((c.name.clone(), place));
+            }
+        }
+        known
+    }
+}
+
 #[derive(Debug, PartialEq)]
 enum Doubt {
-    Imitates { place: String, real: &'static str },
+    Imitates { place: String, real: String },
     Mixed { place: String },
     SaysOther { said: String, from: String },
     NotFrom { company: &'static str, place: String },
+    OtherAddress { name: String, known: String, from: String },
+    OtherPlace { name: String, known: String, place: String },
     Private { name: String, place: String },
     Unproven { place: String },
 }
@@ -200,27 +291,32 @@ fn is_mixed(label: &str) -> bool {
     label.chars().any(|c| c.is_ascii_alphabetic()) && label.chars().any(|c| matches!(c, '\u{370}'..='\u{58f}'))
 }
 
-fn doubt(name: &str, address: &str, unproven: bool, trusted: bool) -> Option<Doubt> {
+fn doubt(known: &Known, name: &str, address: &str, unproven: bool, trusted: bool) -> Option<Doubt> {
     let address = address.trim().to_lowercase();
     let (local, host) = address.rsplit_once('@')?;
     let place = owned(host.trim_end_matches('.'));
     let shown = idna::domain_to_unicode(place).0;
-    let found = if trusted { None } else { looks(name, local, &address, place, &shown) };
+    let found = if trusted { None } else { looks(known, name, local, &address, place, &shown) };
     found.or_else(|| unproven.then(|| Doubt::Unproven { place: shown }))
 }
 
-fn looks(name: &str, local: &str, address: &str, place: &str, shown: &str) -> Option<Doubt> {
+fn looks(known: &Known, name: &str, local: &str, address: &str, place: &str, shown: &str) -> Option<Doubt> {
+    // A chi si è già scritto non si guarda altro.
+    if known.own.contains(address) {
+        return None;
+    }
     let label = shown.split('.').next()?;
     let listed = |(company, places): &(&str, &[&str])| plain(company) == label || places.contains(&place);
-    let trusted = COMPANIES.iter().any(listed) || FREE.contains(&place);
+    let trusted = known.own.contains(place) || COMPANIES.iter().any(listed) || FREE.contains(&place);
     if !trusted {
         if is_mixed(label) {
             return Some(Doubt::Mixed { place: shown.into() });
         }
         let form = shape(label);
         // Un nome corto ha troppi vicini che non vogliono imitare nessuno.
-        let real = COMPANIES.iter().map(|(n, _)| *n).find(|n| n.len() > 4 && shape(&plain(n)) == form);
-        if let Some(real) = real {
+        let company = COMPANIES.iter().map(|(n, _)| *n).find(|n| n.len() > 4 && shape(&plain(n)) == form).map(str::to_string);
+        let learned = || known.places.get(&form).filter(|other| label_of(other) != label).cloned();
+        if let Some(real) = company.or_else(learned) {
             return Some(Doubt::Imitates { place: shown.into(), real });
         }
     }
@@ -246,19 +342,33 @@ fn looks(name: &str, local: &str, address: &str, place: &str, shown: &str) -> Op
         }
     }
 
+    if !known.own.contains(place) {
+        let usual = known.companies.iter().find(|(company, its)| is_named(&form, company) && label_of(its) != label);
+        if let Some((company, its)) = usual {
+            return Some(Doubt::OtherPlace { name: company.clone(), known: its.clone(), place: shown.into() });
+        }
+    }
+
+    let machine = MACHINES.iter().any(|m| local.starts_with(m));
+    if let Some(usual) = known.people.get(&shape(name)).filter(|_| FREE.contains(&place) && !machine) {
+        return Some(Doubt::OtherAddress { name: name.into(), known: usual.clone(), from: address.into() });
+    }
+
     let claims = FREE.contains(&place) && form.iter().any(|w| CLAIMS.contains(&w.as_str()));
     claims.then(|| Doubt::Private { name: name.into(), place: place.into() })
 }
 
 fn explain(doubt: Doubt) -> Warning {
     const FAKE: &str = "Il mittente sembra falso";
-    let strong = !matches!(doubt, Doubt::Private { .. } | Doubt::Unproven { .. });
+    let strong = !matches!(doubt, Doubt::Private { .. } | Doubt::Unproven { .. } | Doubt::OtherAddress { .. } | Doubt::OtherPlace { .. });
     let excused = !matches!(doubt, Doubt::Unproven { .. });
     let (title, text) = match doubt {
         Doubt::Imitates { place, real } => (FAKE.into(), format!("L’indirizzo termina con {place}. Somiglia a {real}, ma è di qualcun altro.")),
         Doubt::Mixed { place } => (FAKE.into(), format!("L’indirizzo termina con {place}, che mescola lettere di alfabeti diversi ma dall’aspetto uguale.")),
         Doubt::SaysOther { said, from } => (FAKE.into(), format!("Il nome mostra {said}, ma il messaggio arriva da {from}.")),
         Doubt::NotFrom { company, place } => (format!("Probabilmente non è {company}"), format!("Il nome dice {company}, ma l’indirizzo termina con {place}.")),
+        Doubt::OtherAddress { name, known, from } => (format!("Conosci {name} con un altro indirizzo"), format!("Di solito scrivi a {known}. Questo messaggio arriva da {from}.")),
+        Doubt::OtherPlace { name, known, place } => (format!("{name} di solito scrive da un altro dominio"), format!("Finora i suoi messaggi arrivavano da {known}, questo da {place}. Attenzione se non lo aspettavi.")),
         Doubt::Private { name, place } => ("Indirizzo privato".into(), format!("Chiunque può creare un indirizzo su {place} e chiamarlo «{name}». Banche e aziende scrivono dal proprio dominio.")),
         Doubt::Unproven { place } => ("Mittente non confermato".into(), format!("Il tuo servizio di posta non ha potuto confermare che il messaggio arrivi da {place}. Attenzione a collegamenti e richieste di denaro.")),
     };
@@ -331,8 +441,15 @@ fn lies(shown: &str, link: &str) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn check_sender(name: String, address: String, unproven: bool, trusted: bool) -> Option<Warning> {
-    doubt(&name, &address, unproven, trusted).map(explain)
+pub fn learn_senders(learned: tauri::State<'_, Learned>, contacts: Vec<Contact>, own: Vec<String>) {
+    let known = Known::new(&contacts, &own);
+    *learned.0.write().unwrap_or_else(|p| p.into_inner()) = known;
+}
+
+#[tauri::command]
+pub fn check_sender(learned: tauri::State<'_, Learned>, name: String, address: String, unproven: bool, trusted: bool) -> Option<Warning> {
+    let known = learned.0.read().unwrap_or_else(|p| p.into_inner());
+    doubt(&known, &name, &address, unproven, trusted).map(explain)
 }
 
 #[tauri::command]
@@ -345,7 +462,7 @@ mod tests {
     use super::*;
 
     fn of(name: &str, address: &str) -> Option<Doubt> {
-        doubt(name, address, false, false)
+        doubt(&Known::default(), name, address, false, false)
     }
 
     #[test]
@@ -359,7 +476,7 @@ mod tests {
             assert!(matches!(of(name, "kq81x@secure-login.example"), Some(Doubt::NotFrom { .. })), "{name}");
         }
         assert!(matches!(of("Banca Sicura", "x@libero.it"), Some(Doubt::Private { .. })));
-        assert!(matches!(doubt("Anna", "anna@ditta.example", true, false), Some(Doubt::Unproven { .. })));
+        assert!(matches!(doubt(&Known::default(), "Anna", "anna@ditta.example", true, false), Some(Doubt::Unproven { .. })));
     }
 
     #[test]
@@ -383,10 +500,56 @@ mod tests {
         }
     }
 
+    fn archive() -> Known {
+        let one = |name: &str, address: &str, sent, received| Contact { name: name.into(), address: address.into(), sent, received };
+        Known::new(
+            &[
+                one("Anna Verdi", "anna@studionorte.example", 4, 3),
+                one("Marco", "marco@gmail.com", 2, 3),
+                one("Lumenbank", "no-reply@mail.lumenbank.example", 0, 40),
+                one("Lumenbank", "no-reply@lumenbamk.example", 0, 12),
+                one("", "a@1umenbank.example", 0, 15),
+                one("Negozio", "news@negozio.example", 0, 3),
+            ],
+            &["io@casamia.example".into()],
+        )
+    }
+
+    fn learned(name: &str, address: &str) -> Option<Doubt> {
+        doubt(&archive(), name, address, false, false)
+    }
+
+    #[test]
+    fn learns_from_the_archive() {
+        assert!(matches!(learned("Anna", "anna@studi0norte.example"), Some(Doubt::Imitates { .. })));
+        assert!(matches!(learned("", "a@casam1a.example"), Some(Doubt::Imitates { .. })));
+        assert!(matches!(learned("Anna Verdi", "anna.verdi.lavoro@gmail.com"), Some(Doubt::OtherAddress { .. })));
+        // Molti messaggi da un dominio falso non lo rendono vero.
+        for place in ["lurnenbank.example", "1umenbank.example", "lumenbank-login.example"] {
+            let found = learned("Lumenbank", &format!("a@{place}"));
+            assert!(matches!(found, Some(Doubt::Imitates { .. } | Doubt::OtherPlace { .. })), "{place}: {found:?}");
+        }
+    }
+
+    #[test]
+    fn leaves_known_senders_alone() {
+        for (name, address) in [
+            ("Anna Verdi", "anna@studionorte.example"),
+            ("Anna Verdi", "notifications@social.example"),
+            ("Anna Verdi", "noreply@gmail.com"),
+            ("Marco", "marco.altro@gmail.com"),
+            ("Lumenbank", "info@lumenbank.example"),
+            ("Ufficio", "x@studionorte.example"),
+            ("Negozio", "news@altronegozio.example"),
+        ] {
+            assert_eq!(learned(name, address), None, "{name} {address}");
+        }
+    }
+
     #[test]
     fn trust_silences_all_but_a_failed_check() {
-        assert_eq!(doubt("PayPal", "x@secure.example", false, true), None);
-        assert!(matches!(doubt("PayPal", "x@secure.example", true, true), Some(Doubt::Unproven { .. })));
+        assert_eq!(doubt(&Known::default(), "PayPal", "x@secure.example", false, true), None);
+        assert!(matches!(doubt(&Known::default(), "PayPal", "x@secure.example", true, true), Some(Doubt::Unproven { .. })));
     }
 
     #[test]

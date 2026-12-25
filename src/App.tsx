@@ -49,6 +49,7 @@ import { addressKey, matches, reminderKey, SmartMailbox } from './utils/rules';
 import { junkClassifier } from './utils/spam';
 import { useSafeLinks } from './hooks/useSafeLinks';
 import { SenderTrust, senderTrust } from './hooks/useSenderTrust';
+import { useSenderLearning } from './hooks/useSenderLearning';
 import { SmartMailboxDialog } from './components/SmartMailboxDialog';
 import { fromFile, fromRemote } from './utils/attachments';
 import { Prompt, PromptDialog } from './components/PromptDialog';
@@ -762,6 +763,7 @@ function MailApp({ initial }: { initial: Profile }) {
   };
 
   const followLink = useSafeLinks(handleLink, setPrompt);
+  const lesson = useSenderLearning(messages, accounts.map((a) => a.email));
 
   const [openedFile, setOpenedFile] = useState<EmailMessage | null>(null);
   const [savedPath, setSavedPath] = useState<string | null>(null);
@@ -1630,7 +1632,10 @@ function MailApp({ initial }: { initial: Profile }) {
           />
 
           <SenderTrust.Provider
-            value={senderTrust(settings, setSettings, (m) => moveRow(m, 'junk', 'Sposto in Indesiderati'))}
+            value={{
+              ...senderTrust(settings, setSettings, (m) => moveRow(m, 'junk', 'Sposto in Indesiderati')),
+              lesson,
+            }}
           >
             <MessageViewer
               windowControlsStyle={settings.windowControlsStyle}
