@@ -22,7 +22,7 @@ export type IconMap = Record<string, string>;
 
 const MAX_ICON_BYTES = 512 * 1024;
 const MAX_FONT_BYTES = 15 * 1024 * 1024;
-const MAX_ICON_ZIP_BYTES = 5 * 1024 * 1024;
+const MAX_ICON_ZIP_BYTES = 20 * 1024 * 1024;
 const MAX_FONT_ZIP_BYTES = 20 * 1024 * 1024;
 const MAX_MANIFEST_BYTES = 64 * 1024;
 
@@ -104,7 +104,7 @@ export async function parseIconPackZip(file: File): Promise<{
     throw new Error('Il pacchetto icone deve essere un file .zip.');
   }
   if (file.size > MAX_ICON_ZIP_BYTES) {
-    throw new Error('Il pacchetto icone supera il limite di 5 MB.');
+    throw new Error('Il pacchetto icone supera il limite di 20 MB.');
   }
 
   const zip = await JSZip.loadAsync(file);
