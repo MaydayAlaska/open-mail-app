@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1798195818.039399,
-    "seen": 1798195863.387688,
-    "ast_hash": "ecfbf7cb12f8640111e94854f160e30e",
+    "mtime": 1798195930.7443466,
+    "seen": 1798195969.5510592,
+    "ast_hash": "6aa0b5b0f59d1e016b0a922572f645d6",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "src/components/ComposeModal.tsx": {
-    "mtime": 1798195708.3342352,
-    "seen": 1798195766.5153782,
-    "ast_hash": "b10842f095b756650aa11ff2351a10e6",
+    "mtime": 1798195928.2174783,
+    "seen": 1798195969.551066,
+    "ast_hash": "85422a0d341c5b3a61cda75387ad8af6",
     "semantic_hash": ""
   },
   "src/components/ContextMenu.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1798195818.0380125,
-    "seen": 1798195863.3877234,
-    "ast_hash": "9d3c931c2224c55f8d755884c985b004",
+    "mtime": 1798195928.2143393,
+    "seen": 1798195969.5510948,
+    "ast_hash": "f789bf8e414f96636f7cec82931e6bbd",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798195818.039754,
-    "seen": 1798195863.3878555,
-    "ast_hash": "7de8f3bd3454ea35787a1034144469a9",
+    "mtime": 1798195928.215684,
+    "seen": 1798195969.5512304,
+    "ast_hash": "e1c21265b056bdbd147567398b8932fa",
     "semantic_hash": ""
   },
   "index.html": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "src/data/defaults.ts": {
-    "mtime": 1798195318.9405286,
-    "seen": 1798195379.0291085,
-    "ast_hash": "efe4d501e8a4a387c110809990cf7c58",
+    "mtime": 1798195928.214564,
+    "seen": 1798195969.5511262,
+    "ast_hash": "1b2d7bd313181f48bb239595aa4351bb",
     "semantic_hash": ""
   },
   "src/data/demoMail.ts": {
@@ -2010,9 +2010,9 @@
     "semantic_hash": ""
   },
   "src/utils/privateSettings.ts": {
-    "mtime": 1798195318.9408336,
-    "seen": 1798195379.0291812,
-    "ast_hash": "595c9f7afe77f85d218591bf4d96f3ac",
+    "mtime": 1798195928.2146692,
+    "seen": 1798195969.5512013,
+    "ast_hash": "7ab6b3e4c7874f1881383a8b5e4d8306",
     "semantic_hash": ""
   },
   "src-tauri/src/mcp.rs": {
@@ -2586,9 +2586,9 @@
     "semantic_hash": ""
   },
   "src/data/appIcons.ts": {
-    "mtime": 1797593246.6682982,
-    "seen": 1798195143.905678,
-    "ast_hash": "08e2a55f4b373601e36a5d3b108c1075",
+    "mtime": 1798195928.21521,
+    "seen": 1798195969.5511255,
+    "ast_hash": "e753c3adb375a55d1feab12bc4315148",
     "semantic_hash": ""
   },
   "src/data/providers.ts": {
@@ -2787,6 +2787,24 @@
     "mtime": 1798195818.0348654,
     "seen": 1798195863.3878338,
     "ast_hash": "e84b54f80bdc710a2eaf6025502fe0ee",
+    "semantic_hash": ""
+  },
+  "src/components/compose/TemplatePicker.tsx": {
+    "mtime": 1798195928.2119014,
+    "seen": 1798195969.551109,
+    "ast_hash": "ef9e58242026d73f7914918174d3339f",
+    "semantic_hash": ""
+  },
+  "src/components/settings/TemplatesTab.tsx": {
+    "mtime": 1798195928.2119358,
+    "seen": 1798195969.5511231,
+    "ast_hash": "af4fad0fa9311c1b1c50f1e4e30a32b6",
+    "semantic_hash": ""
+  },
+  "src/utils/templates.ts": {
+    "mtime": 1798195928.2118337,
+    "seen": 1798195969.5512185,
+    "ast_hash": "44cc9e34fbec3a3bd3e2230f2bfef9f4",
     "semantic_hash": ""
   },
   "package-lock.json": {

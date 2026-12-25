@@ -13,6 +13,8 @@ import { GeneralTab } from './settings/GeneralTab';
 import type { SyncStatus } from '../hooks/useMailSync';
 import { AccountsTab } from './settings/AccountsTab';
 import { SignaturesTab } from './settings/SignaturesTab';
+import { TemplatesTab } from './settings/TemplatesTab';
+import type { MailTemplate } from '../utils/templates';
 import { McpTab } from './settings/McpTab';
 import { UpdatesTab } from './settings/UpdatesTab';
 import { ComposeTab, FontsTab, ViewerTab } from './settings/AppearanceAndComposeTabs';
@@ -56,6 +58,7 @@ export interface MailSettings {
   blockedSenders: string[];
   /** Mittenti di cui non si mette in dubbio l'identità. */
   trustedSenders: string[];
+  templates: MailTemplate[];
   junkFilter: boolean;
   notifications: boolean;
   /** Cosa fa la chiusura della finestra; `ask` finché non si è scelto. */
@@ -128,6 +131,7 @@ export type PrefTab =
   | 'vista'
   | 'composizione'
   | 'firme'
+  | 'modelli'
   | 'regole'
   | 'privacy'
   | 'mcp'
@@ -146,6 +150,7 @@ const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
   { id: 'vista', label: 'Vista', icon: <AppIcon id="settingsView" size={24} strokeWidth={1.5} /> },
   { id: 'composizione', label: 'Scrittura', icon: <AppIcon id="settingsCompose" size={24} strokeWidth={1.5} /> },
   { id: 'firme', label: 'Firme', icon: <AppIcon id="settingsSignatures" size={24} strokeWidth={1.5} /> },
+  { id: 'modelli', label: 'Modelli', icon: <AppIcon id="settingsTemplates" size={24} strokeWidth={1.5} /> },
   { id: 'regole', label: 'Regole', icon: <AppIcon id="settingsRules" size={24} strokeWidth={1.5} /> },
   { id: 'privacy', label: 'Privacy', icon: <AppIcon id="settingsPrivacy" size={24} strokeWidth={1.5} /> },
   { id: 'mcp', label: 'IA / MCP', icon: <AppIcon id="settingsMcp" size={24} strokeWidth={1.5} /> },
@@ -161,6 +166,7 @@ const KEYWORDS: Record<PrefTab, string> = {
   vista: 'sfondi scuri tema messaggi conversazione non letti grassetto indirizzi smart anteprima elenco recente',
   composizione: 'formato messaggio rtf solo testo annullamento invio anteprime link rubrica contatti carddav',
   firme: 'firma testo citato',
+  modelli: 'modello risposta testo pronto',
   regole: 'regola filtro sposta segna come letto contrassegna',
   privacy: 'contenuti remoti indirizzo ip',
   mcp: 'intelligenza artificiale server endpoint comando',
@@ -270,6 +276,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <ContactsSettings settings={settings} onChange={onChange} />
             </>
           )}
+          {activeTab === 'modelli' && <TemplatesTab settings={settings} onChange={onChange} />}
           {activeTab === 'firme' && (
             <SignaturesTab settings={settings} accounts={accounts} onChange={onChange} />
           )}

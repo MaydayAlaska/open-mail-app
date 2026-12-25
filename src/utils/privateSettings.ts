@@ -9,6 +9,7 @@ const PRIVATE_KEYS = [
   'vipSenders',
   'blockedSenders',
   'trustedSenders',
+  'templates',
   'reminders',
   'mcpServers',
 ] as const;

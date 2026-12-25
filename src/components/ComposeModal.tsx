@@ -6,6 +6,8 @@ import { estimateMessageBytes, sizeProblem } from '../utils/messageSize';
 import { AppIcon } from './AppIcon';
 import { Attachment } from '../types';
 import { ComposeFormatBar } from './compose/ComposeFormatBar';
+import { TemplatePicker } from './compose/TemplatePicker';
+import { insertInEditor, MailTemplate } from '../utils/templates';
 import { RecipientInput } from './compose/RecipientInput';
 import type { Candidate } from '../utils/recipientSuggestions';
 import { MailAccount } from './AddAccountModal';
@@ -51,6 +53,8 @@ interface ComposeModalProps {
   /** Salva sul server; se torna un messaggio d'errore la finestra resta aperta. */
   onSaveDraft: (payload: Parameters<ComposeModalProps['onSend']>[0]) => Promise<string | null>;
   onOpenSignaturesSettings: () => void;
+  templates: MailTemplate[];
+  onOpenTemplatesSettings: () => void;
   onClose: () => void;
   onSend: (payload: {
     fromAccount: MailAccount;
@@ -114,6 +118,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   recipientAttachments,
   onSaveDraft,
   onOpenSignaturesSettings,
+  templates,
+  onOpenTemplatesSettings,
   onClose,
   onSend,
 }) => {
@@ -380,6 +386,16 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       requestAnimationFrame(() => {
         if (editorRef.current) editorRef.current.innerText = markdownText;
       });
+    }
+  };
+
+  const insertTemplate = (template: MailTemplate) => {
+    if (!subject.trim() && template.subject) setSubject(template.subject);
+    if (markdownMode) {
+      const at = mdTextareaRef.current?.selectionStart ?? 0;
+      setMarkdownText((prev) => prev.slice(0, at) + template.text + prev.slice(at));
+    } else if (editorRef.current) {
+      insertInEditor(editorRef.current, template.text);
     }
   };
 
@@ -865,6 +881,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 ]}
               />
             </div>
+            <TemplatePicker templates={templates} onPick={insertTemplate} onEdit={onOpenTemplatesSettings} />
           </div>
           {showPriority && (
             <MacSelect

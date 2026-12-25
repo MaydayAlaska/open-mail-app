@@ -1725,6 +1725,11 @@ function MailApp({ initial }: { initial: Profile }) {
             setSettingsTab('firme');
             setSettingsOpen(true);
           }}
+          templates={settings.templates}
+          onOpenTemplatesSettings={() => {
+            setSettingsTab('modelli');
+            setSettingsOpen(true);
+          }}
           onClose={() => setComposeState({ open: false })}
           onSend={handleSend}
         />

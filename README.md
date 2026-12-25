@@ -10,6 +10,7 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **Sincronizzazione IMAP**: letto, contrassegni, spostamenti e cancellazioni vengono scritti sul server; la nuova posta viene segnalata con una notifica
 - **Archivio locale** cifrato con una chiave nel portachiavi di sistema; se il portachiavi manca, l'app lo avvisa e salva senza cifratura
 - **Composizione** con formattazione o Markdown, firme, allegati (fino a 25 MB), *annulla invio* e *invia più tardi* (l'app deve essere aperta)
+- **Modelli**: testi pronti, con oggetto facoltativo, da inserire mentre si scrive
 - **Organizzazione**: VIP, contrassegni colorati, caselle smart, regole, menu contestuali
 - **OpenPGP** (tramite `gpg`), risposta agli inviti di calendario, rubrica CardDAV, importazione ed esportazione `.eml` / `.mbox`, collegamenti `mailto:`
 - **In background**: chiudendo la finestra l'app può restare attiva nell'area di notifica e avvisare della nuova posta (lo chiede la prima volta; si cambia in *Generali*). Sempre da *Generali* si può avviarla all'accesso, anche ridotta a icona (non nel Flatpak)
@@ -181,6 +182,7 @@ I pacchetti caricati restano in elenco (icone in *Generali*, font in *Font e col
 | `settingsView` | Impostazioni: Vista |
 | `settingsCompose` | Impostazioni: Scrittura |
 | `settingsSignatures` | Impostazioni: Firme |
+| `settingsTemplates` | Impostazioni: Modelli |
 | `settingsRules` | Impostazioni: Regole |
 | `settingsPrivacy` | Impostazioni: Privacy |
 | `settingsMcp` | Impostazioni: IA / MCP |
