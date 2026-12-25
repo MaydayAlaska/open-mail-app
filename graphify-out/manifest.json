@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1798195930.7443466,
-    "seen": 1798195969.5510592,
-    "ast_hash": "6aa0b5b0f59d1e016b0a922572f645d6",
+    "mtime": 1798196009.526493,
+    "seen": 1798196049.2093492,
+    "ast_hash": "7545919d9ee494ab6c941b609353a52a",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1798195928.2143393,
-    "seen": 1798195969.5510948,
-    "ast_hash": "f789bf8e414f96636f7cec82931e6bbd",
+    "mtime": 1798196009.523307,
+    "seen": 1798196049.2093883,
+    "ast_hash": "18e91d0d9be3871a2ea956ab7fa9d3ef",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798195928.215684,
-    "seen": 1798195969.5512304,
-    "ast_hash": "e1c21265b056bdbd147567398b8932fa",
+    "mtime": 1798196009.5272522,
+    "seen": 1798196049.209524,
+    "ast_hash": "8b0ce76e28543fa32929f62ffe6bc1ba",
     "semantic_hash": ""
   },
   "index.html": {
@@ -1710,14 +1710,14 @@
     "semantic_hash": ""
   },
   "src/data/defaults.ts": {
-    "mtime": 1798195928.214564,
-    "seen": 1798195969.5511262,
-    "ast_hash": "1b2d7bd313181f48bb239595aa4351bb",
+    "mtime": 1798196009.523537,
+    "seen": 1798196049.2094193,
+    "ast_hash": "d265f143a70626adfbe1e9b786314e9c",
     "semantic_hash": ""
   },
   "src/data/demoMail.ts": {
-    "mtime": 1797602799.3709393,
-    "seen": 1798195143.9056802,
+    "mtime": 1798196043.946433,
+    "seen": 1798196049.2094204,
     "ast_hash": "8993257e83f64dc4436466bf9a213a77",
     "semantic_hash": ""
   },
@@ -1962,9 +1962,9 @@
     "semantic_hash": ""
   },
   "src/data/menus.ts": {
-    "mtime": 1798194992.6003354,
-    "seen": 1798195143.9056835,
-    "ast_hash": "c25a922f8578b41d3616e99186892baf",
+    "mtime": 1798196009.5170574,
+    "seen": 1798196049.2094235,
+    "ast_hash": "091a09ed6be9a1f0841b25e3d0017cc8",
     "semantic_hash": ""
   },
   "src/hooks/useMenuBar.ts": {
@@ -2010,9 +2010,9 @@
     "semantic_hash": ""
   },
   "src/utils/privateSettings.ts": {
-    "mtime": 1798195928.2146692,
-    "seen": 1798195969.5512013,
-    "ast_hash": "7ab6b3e4c7874f1881383a8b5e4d8306",
+    "mtime": 1798196009.5236628,
+    "seen": 1798196049.2094955,
+    "ast_hash": "80ec374f00102280d10af3e7b03fe5d2",
     "semantic_hash": ""
   },
   "src-tauri/src/mcp.rs": {
@@ -2106,9 +2106,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useMenuCommands.ts": {
-    "mtime": 1797791226.2123406,
-    "seen": 1798195143.9057033,
-    "ast_hash": "6ee9df95b03452534a96f57a8e3e3166",
+    "mtime": 1798196009.522929,
+    "seen": 1798196049.2094464,
+    "ast_hash": "a8e43fbd878f8a98c9df697d498d6682",
     "semantic_hash": ""
   },
   "src/utils/favorites.ts": {
@@ -2154,9 +2154,9 @@
     "semantic_hash": ""
   },
   "src/components/MenuDialogs.tsx": {
-    "mtime": 1797535394.9080737,
-    "seen": 1798195143.9056394,
-    "ast_hash": "1d43a3838d7714a2fe054d44ac975cde",
+    "mtime": 1798196009.5168855,
+    "seen": 1798196049.2093704,
+    "ast_hash": "1358a41abdc2946f87cf0c7642190bb1",
     "semantic_hash": ""
   },
   "src/components/ReminderDialog.tsx": {
@@ -2622,9 +2622,9 @@
     "semantic_hash": ""
   },
   "src/styles/mail.css": {
-    "mtime": 1798195708.3345494,
-    "seen": 1798195766.5154843,
-    "ast_hash": "cdef78b3ce8372966cf59716e4dea582",
+    "mtime": 1798196009.526934,
+    "seen": 1798196049.2094665,
+    "ast_hash": "8c7cd2a81ba01761c5b056e9911a3b3f",
     "semantic_hash": ""
   },
   "src/styles/ui27.css": {
@@ -2805,6 +2805,24 @@
     "mtime": 1798195928.2118337,
     "seen": 1798195969.5512185,
     "ast_hash": "44cc9e34fbec3a3bd3e2230f2bfef9f4",
+    "semantic_hash": ""
+  },
+  "src/components/NewslettersDialog.tsx": {
+    "mtime": 1798196009.516441,
+    "seen": 1798196049.209377,
+    "ast_hash": "67d738b1192222d165f0f8a01c6d9189",
+    "semantic_hash": ""
+  },
+  "src/hooks/useNewsletters.ts": {
+    "mtime": 1798196009.516376,
+    "seen": 1798196049.2094483,
+    "ast_hash": "05cea9d6425a96e23050bce2fb1010be",
+    "semantic_hash": ""
+  },
+  "src/utils/newsletters.ts": {
+    "mtime": 1798196009.516285,
+    "seen": 1798196049.209491,
+    "ast_hash": "f7129cadf5ddff05f5b5016c8fa5c9fa",
     "semantic_hash": ""
   },
   "package-lock.json": {

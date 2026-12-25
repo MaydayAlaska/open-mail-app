@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   vipSenders: [],
   blockedSenders: [],
   trustedSenders: [],
+  autoReadSenders: [],
   templates: [],
   junkFilter: false,
   notifications: true,

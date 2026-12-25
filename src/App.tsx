@@ -50,6 +50,7 @@ import { junkClassifier } from './utils/spam';
 import { useSafeLinks } from './hooks/useSafeLinks';
 import { useUnsubscribe } from './hooks/useUnsubscribe';
 import { useApplyRule } from './hooks/useApplyRule';
+import { useNewsletters } from './hooks/useNewsletters';
 import { SenderTrust, senderTrust } from './hooks/useSenderTrust';
 import { useSenderLearning } from './hooks/useSenderLearning';
 import { SmartMailboxDialog } from './components/SmartMailboxDialog';
@@ -303,11 +304,12 @@ function MailApp({ initial }: { initial: Profile }) {
         move('junk', m);
         continue;
       }
+      if (settings.autoReadSenders.includes(addressKey(m.fromEmail)) && m.unread) read.push(m);
       let ruled = false;
       for (const rule of settings.rules) {
         if (!matches(m, rule)) continue;
         ruled = true;
-        if (rule.markRead && m.unread) read.push(m);
+        if (rule.markRead && m.unread && !read.includes(m)) read.push(m);
         if (rule.flag && !m.flagged) flag.push(m);
         // Una casella personale esiste solo nel suo account.
         const target = rule.moveTo;
@@ -761,6 +763,7 @@ function MailApp({ initial }: { initial: Profile }) {
   const applyRule = useApplyRule(messages, { setRead, setFlagColor, moveMessages });
   const followLink = useSafeLinks(handleLink, setPrompt);
   const unsubscribe = useUnsubscribe(handleLink, setPrompt);
+  const newsletterPage = useNewsletters(messages, settings, setSettings, { setRead, moveMessages, unsubscribe });
   const lesson = useSenderLearning(messages, accounts.map((a) => a.email));
 
   const [openedFile, setOpenedFile] = useState<EmailMessage | null>(null);
@@ -1873,6 +1876,7 @@ function MailApp({ initial }: { initial: Profile }) {
         syncStatus={syncStatus}
         diagnose={diagnose}
         recipients={recipients}
+        newsletters={newsletterPage}
         isContact={(email) => settings.contacts.some((c) => addressKey(c.email) === addressKey(email))}
         onAddContact={(r) => addContact(r.name, r.email)}
         onForgetRecipient={(r) =>

@@ -246,6 +246,7 @@ export function useMenuCommands({
     forward: msg && (() => actions.forward(msg)),
     forwardAttachment: msg?.folder && realAccount(msg.accountId) && (() => actions.forwardAsAttachment(msg)),
     previousRecipients: open({ kind: 'recipients' }),
+    newsletters: open({ kind: 'newsletters' }),
     remindLater: msg && (() => actions.openDialog({ kind: 'reminder', message: msg })),
     moveAgain: msg && state.lastMove && state.lastMove !== msg.mailbox &&
       (() => actions.moveRow(msg, state.lastMove!)),

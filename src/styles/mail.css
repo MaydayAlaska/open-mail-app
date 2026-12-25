@@ -1832,6 +1832,40 @@ body,
   background: rgba(10, 132, 255, 0.12);
 }
 
+.newsletters-window {
+  width: 640px;
+}
+
+.newsletters-list {
+  height: 320px;
+}
+
+.newsletters-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+}
+
+.newsletters-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.newsletters-who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.newsletters-who span {
+  color: var(--text-secondary);
+}
+
 .recipients-empty {
   padding: 12px;
   color: var(--text-muted);

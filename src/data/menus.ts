@@ -363,6 +363,7 @@ export const MENUS: MenuNode[] = [
     { label: 'Browser foto' },
     '-',
     { label: 'Destinatari precedenti', id: 'previousRecipients' },
+    { label: 'Newsletter', id: 'newsletters' },
     { label: 'Attività', id: 'activity', key: 'ctrl+alt+0' },
     { label: 'Stato connessione', id: 'connection' },
   ] },

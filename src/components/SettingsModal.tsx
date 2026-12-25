@@ -58,6 +58,8 @@ export interface MailSettings {
   blockedSenders: string[];
   /** Mittenti di cui non si mette in dubbio l'identità. */
   trustedSenders: string[];
+  /** Mittenti la cui posta arriva già letta. */
+  autoReadSenders: string[];
   templates: MailTemplate[];
   junkFilter: boolean;
   notifications: boolean;

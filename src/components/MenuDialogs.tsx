@@ -8,12 +8,13 @@ import { ActivityDialog } from './ActivityDialog';
 import type { MailAccount } from './AddAccountModal';
 import { Check, ConnectionDialog } from './ConnectionDialog';
 import { DocDialog } from './DocDialog';
+import { NewslettersDialog, NewslettersProps } from './NewslettersDialog';
 import { PreviousRecipientsDialog } from './PreviousRecipientsDialog';
 import { ReminderDialog } from './ReminderDialog';
 
 /** Le finestre che si aprono dalle voci dei menu. */
 export type MenuDialog =
-  | { kind: 'recipients' | 'releaseNotes' | 'activity' | 'connection' }
+  | { kind: 'recipients' | 'newsletters' | 'releaseNotes' | 'activity' | 'connection' }
   | { kind: 'help'; topic?: string }
   | { kind: 'reminder'; message: EmailMessage };
 
@@ -25,6 +26,7 @@ interface MenuDialogsProps {
   syncStatus: Record<string, SyncStatus>;
   diagnose: (account: MailAccount) => Promise<Check[]>;
   recipients: Recipient[];
+  newsletters: NewslettersProps;
   isContact: (email: string) => boolean;
   onAddContact: (recipient: Recipient) => void;
   onForgetRecipient: (recipient: Recipient) => void;
@@ -45,6 +47,8 @@ export const MenuDialogs: React.FC<MenuDialogsProps> = (props) => {
           onClose={onClose}
         />
       );
+    case 'newsletters':
+      return <NewslettersDialog {...props.newsletters} onClose={onClose} />;
     case 'releaseNotes': {
       const notes = releaseNotes(props.version);
       return (

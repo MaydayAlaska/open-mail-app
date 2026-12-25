@@ -9,6 +9,7 @@ const PRIVATE_KEYS = [
   'vipSenders',
   'blockedSenders',
   'trustedSenders',
+  'autoReadSenders',
   'templates',
   'reminders',
   'mcpServers',

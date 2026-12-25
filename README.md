@@ -17,6 +17,7 @@ Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, cos
 - **Privacy**: l'HTML dei messaggi è ripulito e isolato, i contenuti remoti sono bloccati finché non li carichi
 - **Codici di accesso**: il codice di verifica di un messaggio si copia con un clic
 - **Regole**: mostrano quanti messaggi ricevuti corrispondono e si possono applicare a quelli esistenti
+- **Newsletter** (menu *Finestra*): l'elenco di chi le manda, con disiscrizione, archiviazione e «sempre letta»
 - **Disiscrizione**: dove il mittente lo permette (RFC 8058) basta un clic, dopo conferma, senza aprire il browser
 - **Messaggi sospetti**: un avviso segnala i mittenti che imitano un’azienda o un dominio che conosci (imparato dalla tua posta), anche solo nel marchio mostrato, e quelli non confermati dal servizio di posta (DMARC); i collegamenti che portano altrove chiedono conferma e perdono il tracciamento. Dall’avviso si può bloccare il mittente o fidarsi (l’elenco è in *Impostazioni → Indesiderata*). Tutto avviene in locale (controlli adattati da [mailwoot](https://github.com/blackshrub/mailwoot), GPL-3.0)
 - **Suggerimenti dei destinatari**: rubrica e persone a cui hai già scritto, ordinate per frequenza e recenza, cercate per nome o indirizzo (punteggio adattato da [mailwoot](https://github.com/blackshrub/mailwoot), GPL-3.0)
