@@ -111,6 +111,8 @@ pub struct Warning {
     text: String,
     /// Forte: anche i collegamenti del messaggio chiedono conferma.
     strong: bool,
+    /// Fidandosi del mittente l'avviso sparisce. Non vale per il DMARC: anche un mittente fidato si falsifica.
+    excused: bool,
 }
 
 #[derive(Serialize, Debug)]
@@ -198,12 +200,13 @@ fn is_mixed(label: &str) -> bool {
     label.chars().any(|c| c.is_ascii_alphabetic()) && label.chars().any(|c| matches!(c, '\u{370}'..='\u{58f}'))
 }
 
-fn doubt(name: &str, address: &str, unproven: bool) -> Option<Doubt> {
+fn doubt(name: &str, address: &str, unproven: bool, trusted: bool) -> Option<Doubt> {
     let address = address.trim().to_lowercase();
     let (local, host) = address.rsplit_once('@')?;
     let place = owned(host.trim_end_matches('.'));
     let shown = idna::domain_to_unicode(place).0;
-    looks(name, local, &address, place, &shown).or_else(|| unproven.then(|| Doubt::Unproven { place: shown }))
+    let found = if trusted { None } else { looks(name, local, &address, place, &shown) };
+    found.or_else(|| unproven.then(|| Doubt::Unproven { place: shown }))
 }
 
 fn looks(name: &str, local: &str, address: &str, place: &str, shown: &str) -> Option<Doubt> {
@@ -250,6 +253,7 @@ fn looks(name: &str, local: &str, address: &str, place: &str, shown: &str) -> Op
 fn explain(doubt: Doubt) -> Warning {
     const FAKE: &str = "Il mittente sembra falso";
     let strong = !matches!(doubt, Doubt::Private { .. } | Doubt::Unproven { .. });
+    let excused = !matches!(doubt, Doubt::Unproven { .. });
     let (title, text) = match doubt {
         Doubt::Imitates { place, real } => (FAKE.into(), format!("L’indirizzo termina con {place}. Somiglia a {real}, ma è di qualcun altro.")),
         Doubt::Mixed { place } => (FAKE.into(), format!("L’indirizzo termina con {place}, che mescola lettere di alfabeti diversi ma dall’aspetto uguale.")),
@@ -258,7 +262,7 @@ fn explain(doubt: Doubt) -> Warning {
         Doubt::Private { name, place } => ("Indirizzo privato".into(), format!("Chiunque può creare un indirizzo su {place} e chiamarlo «{name}». Banche e aziende scrivono dal proprio dominio.")),
         Doubt::Unproven { place } => ("Mittente non confermato".into(), format!("Il tuo servizio di posta non ha potuto confermare che il messaggio arrivi da {place}. Attenzione a collegamenti e richieste di denaro.")),
     };
-    Warning { title, text, strong }
+    Warning { title, text, strong, excused }
 }
 
 /// Vero se il servizio di posta ha stabilito che il messaggio non arriva dal dominio che dichiara.
@@ -327,8 +331,8 @@ fn lies(shown: &str, link: &str) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn check_sender(name: String, address: String, unproven: bool) -> Option<Warning> {
-    doubt(&name, &address, unproven).map(explain)
+pub fn check_sender(name: String, address: String, unproven: bool, trusted: bool) -> Option<Warning> {
+    doubt(&name, &address, unproven, trusted).map(explain)
 }
 
 #[tauri::command]
@@ -341,7 +345,7 @@ mod tests {
     use super::*;
 
     fn of(name: &str, address: &str) -> Option<Doubt> {
-        doubt(name, address, false)
+        doubt(name, address, false, false)
     }
 
     #[test]
@@ -355,7 +359,7 @@ mod tests {
             assert!(matches!(of(name, "kq81x@secure-login.example"), Some(Doubt::NotFrom { .. })), "{name}");
         }
         assert!(matches!(of("Banca Sicura", "x@libero.it"), Some(Doubt::Private { .. })));
-        assert!(matches!(doubt("Anna", "anna@ditta.example", true), Some(Doubt::Unproven { .. })));
+        assert!(matches!(doubt("Anna", "anna@ditta.example", true, false), Some(Doubt::Unproven { .. })));
     }
 
     #[test]
@@ -377,6 +381,12 @@ mod tests {
         ] {
             assert_eq!(of(name, address), None, "{name} {address}");
         }
+    }
+
+    #[test]
+    fn trust_silences_all_but_a_failed_check() {
+        assert_eq!(doubt("PayPal", "x@secure.example", false, true), None);
+        assert!(matches!(doubt("PayPal", "x@secure.example", true, true), Some(Doubt::Unproven { .. })));
     }
 
     #[test]

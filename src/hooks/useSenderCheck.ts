@@ -1,22 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { EmailMessage } from '../types';
+import { addressKey } from '../utils/rules';
+import { SenderTrust } from './useSenderTrust';
 import { backendAvailable, checkSender, SenderWarningInfo } from '../utils/mailBackend';
 
 /** L'avviso sul mittente di un messaggio ricevuto, se c'è motivo di darlo. */
 export function useSenderCheck({ fromName, fromEmail, unproven, mailbox }: EmailMessage) {
   const [warning, setWarning] = useState<SenderWarningInfo | null>(null);
+  const trusted = useContext(SenderTrust).trusted.includes(addressKey(fromEmail));
   useEffect(() => {
     setWarning(null);
     // Ciò che si è scritto da sé non va controllato.
     if (!backendAvailable() || mailbox === 'sent' || mailbox === 'drafts') return;
     let current = true;
-    checkSender(fromName, fromEmail, Boolean(unproven)).then(
+    checkSender(fromName, fromEmail, Boolean(unproven), trusted).then(
       (found) => current && setWarning(found),
       () => {}
     );
     return () => {
       current = false;
     };
-  }, [fromName, fromEmail, unproven, mailbox]);
+  }, [fromName, fromEmail, unproven, mailbox, trusted]);
   return warning;
 }

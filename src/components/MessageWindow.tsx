@@ -7,12 +7,14 @@ import type { MailSettings } from './SettingsModal';
 import { ThreadMessage } from './ThreadMessage';
 import { Prompt, PromptDialog } from './PromptDialog';
 import { useSafeLinks } from '../hooks/useSafeLinks';
+import { SenderTrust } from '../hooks/useSenderTrust';
 
 export interface OpenedWindow {
   message: EmailMessage;
   account: MailAccount | null;
   theme: MailSettings['theme'];
   darkMessages: boolean;
+  trustedSenders: string[];
 }
 
 /** La finestra di un solo messaggio, in sola lettura. */
@@ -33,18 +35,20 @@ export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
     <div className="mail-shell message-window" data-theme={theme}>
       <div className="viewer-scroll">
         {error && <div className="remote-content-bar">{error}</div>}
-        <ThreadMessage
-          message={message}
-          open
-          showSubject
-          onLink={follow}
-          onUnsubscribe={link}
-          onAttachment={
-            account && message.folder
-              ? (index, save) => void openAttachment(account, message.id, index, save).catch(fail)
-              : undefined
-          }
-        />
+        <SenderTrust.Provider value={{ trusted: data.trustedSenders ?? [], blocked: [] }}>
+          <ThreadMessage
+            message={message}
+            open
+            showSubject
+            onLink={follow}
+            onUnsubscribe={link}
+            onAttachment={
+              account && message.folder
+                ? (index, save) => void openAttachment(account, message.id, index, save).catch(fail)
+                : undefined
+            }
+          />
+        </SenderTrust.Provider>
       </div>
       {prompt && <PromptDialog {...prompt} onClose={() => setPrompt(null)} />}
     </div>

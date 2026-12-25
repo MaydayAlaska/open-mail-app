@@ -54,6 +54,8 @@ export interface MailSettings {
   smartMailboxes: SmartMailbox[];
   vipSenders: string[];
   blockedSenders: string[];
+  /** Mittenti di cui non si mette in dubbio l'identità. */
+  trustedSenders: string[];
   junkFilter: boolean;
   notifications: boolean;
   /** Cosa fa la chiusura della finestra; `ask` finché non si è scelto. */

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { InviteCard, MessageServices, ProtectedBar } from './MessageExtras';
 import type { OpenedMessage } from '../utils/mailBackend';
 import { MessageHeader } from './MessageHeader';
@@ -6,6 +6,8 @@ import { EmailMessage } from '../types';
 import { HtmlBody } from './HtmlBody';
 import { SenderWarning } from './SenderWarning';
 import { useSenderCheck } from '../hooks/useSenderCheck';
+import { SenderTrust } from '../hooks/useSenderTrust';
+import { addressKey } from '../utils/rules';
 import type { FollowLink } from '../hooks/useSafeLinks';
 import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
 import { ContentSchemeButton } from './ContentSchemeButton';
@@ -47,6 +49,7 @@ export const ThreadMessage: React.FC<Props> = ({
 }) => {
   const [result, setResult] = useState<OpenedMessage | null>(null);
   const warning = useSenderCheck(m);
+  const { trust, block, blocked } = useContext(SenderTrust);
   // Lo sfondo del solo contenuto: sceglie l'utente per questo messaggio, altrimenti vale l'impostazione generale.
   const appDark = useDarkMessages();
   const [localScheme, setLocalScheme] = useState<ContentScheme | undefined>();
@@ -88,7 +91,13 @@ export const ThreadMessage: React.FC<Props> = ({
         </button>
       )}
     </div>
-    {open && warning && <SenderWarning warning={warning} />}
+    {open && warning && (
+      <SenderWarning
+        warning={warning}
+        onTrust={trust && warning.excused ? () => trust(m) : undefined}
+        onBlock={block && !blocked.includes(addressKey(m.fromEmail)) ? () => block(m) : undefined}
+      />
+    )}
     {open && m.invite && <InviteCard message={m} services={services} />}
     {open && m.pgp && services && (
       <ProtectedBar

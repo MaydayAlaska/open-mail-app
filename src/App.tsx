@@ -48,6 +48,7 @@ import { threadKeys } from './utils/threads';
 import { addressKey, matches, reminderKey, SmartMailbox } from './utils/rules';
 import { junkClassifier } from './utils/spam';
 import { useSafeLinks } from './hooks/useSafeLinks';
+import { SenderTrust, senderTrust } from './hooks/useSenderTrust';
 import { SmartMailboxDialog } from './components/SmartMailboxDialog';
 import { fromFile, fromRemote } from './utils/attachments';
 import { Prompt, PromptDialog } from './components/PromptDialog';
@@ -1628,64 +1629,68 @@ function MailApp({ initial }: { initial: Profile }) {
             onMessageContextMenu={openMessageContextMenu}
           />
 
-          <MessageViewer
-            windowControlsStyle={settings.windowControlsStyle}
-            onWindowControl={handleWindowControl}
-            hiddenTools={settings.toolbarVisible ? settings.toolbarHidden : null}
-            selectedMessage={selectedMessage}
-            selectedCount={activeSelection.length}
-            bulkMarkReadLabel={
-              shouldMarkRead(activeSelection) ? 'Segna come letti' : 'Segna come non letti'
-            }
-            onBulkMarkRead={() => {
-              const seen = shouldMarkRead(activeSelection);
-              const all = Array.from(
-                new Map(activeSelection.flatMap((m) => members(m)).map((m) => [m.id, m])).values()
-              );
-              setRead(all, seen);
-            }}
-            onBulkArchive={() => moveRows(activeSelection, 'archive', 'Archivio messaggi')}
-            onBulkDelete={() => deleteRows(activeSelection)}
-            thread={thread.map((m) => withPriority(m, settings.priorities))}
-            onAttachment={handleAttachment}
-            onLink={followLink}
-            onUnsubscribe={(url) =>
-              setPrompt({
-                title: 'Annullare l’iscrizione?',
-                message: url,
-                confirmLabel: 'Continua',
-                onConfirm: () => handleLink(url),
-              })
-            }
-            services={backendAvailable() ? messageServices : undefined}
-            pdf={backendAvailable() || demoMode ? pdfPreviews : undefined}
-            onExpand={(m) => m.unread && setRead([m], true)}
-            locate={locateMessage}
-            contentSchemes={settings.contentSchemes}
-            onContentScheme={(id, scheme) =>
-              setSettings((s) => ({ ...s, contentSchemes: withContentScheme(s.contentSchemes, id, scheme) }))
-            }
-            allMessages={messages}
-            searchQuery={searchQuery}
-            searchTokens={searchTokens}
-            searchScope={searchScope}
-            currentMailboxLabel={activeMailboxItem.label}
-            onQueryChange={setSearchQuery}
-            onTokensChange={setSearchTokens}
-            onScopeChange={setSearchScope}
-            onSelectSearchResult={(m) => {
-              setActiveMailbox(m.mailbox);
-              setFilterUnread(false);
-              openRow(m);
-            }}
-            onReply={(all) => selectedMessage && handleReply(selectedMessage, all)}
-            onForward={() => selectedMessage && handleForward(selectedMessage)}
-            folders={folders[selectedMessage?.accountId ?? ''] ?? []}
-            onMoveTo={(target) => activeSelection.length > 0 && moveRows(activeSelection, target)}
-            onDelete={() => activeSelection.length > 0 && deleteRows(activeSelection)}
-            onToggleFlag={() => activeSelection.length > 0 && toggleFlag(activeSelection)}
-            onSetFlagColor={(hex) => activeSelection.length > 0 && setFlagColor(activeSelection, hex)}
-          />
+          <SenderTrust.Provider
+            value={senderTrust(settings, setSettings, (m) => moveRow(m, 'junk', 'Sposto in Indesiderati'))}
+          >
+            <MessageViewer
+              windowControlsStyle={settings.windowControlsStyle}
+              onWindowControl={handleWindowControl}
+              hiddenTools={settings.toolbarVisible ? settings.toolbarHidden : null}
+              selectedMessage={selectedMessage}
+              selectedCount={activeSelection.length}
+              bulkMarkReadLabel={
+                shouldMarkRead(activeSelection) ? 'Segna come letti' : 'Segna come non letti'
+              }
+              onBulkMarkRead={() => {
+                const seen = shouldMarkRead(activeSelection);
+                const all = Array.from(
+                  new Map(activeSelection.flatMap((m) => members(m)).map((m) => [m.id, m])).values()
+                );
+                setRead(all, seen);
+              }}
+              onBulkArchive={() => moveRows(activeSelection, 'archive', 'Archivio messaggi')}
+              onBulkDelete={() => deleteRows(activeSelection)}
+              thread={thread.map((m) => withPriority(m, settings.priorities))}
+              onAttachment={handleAttachment}
+              onLink={followLink}
+              onUnsubscribe={(url) =>
+                setPrompt({
+                  title: 'Annullare l’iscrizione?',
+                  message: url,
+                  confirmLabel: 'Continua',
+                  onConfirm: () => handleLink(url),
+                })
+              }
+              services={backendAvailable() ? messageServices : undefined}
+              pdf={backendAvailable() || demoMode ? pdfPreviews : undefined}
+              onExpand={(m) => m.unread && setRead([m], true)}
+              locate={locateMessage}
+              contentSchemes={settings.contentSchemes}
+              onContentScheme={(id, scheme) =>
+                setSettings((s) => ({ ...s, contentSchemes: withContentScheme(s.contentSchemes, id, scheme) }))
+              }
+              allMessages={messages}
+              searchQuery={searchQuery}
+              searchTokens={searchTokens}
+              searchScope={searchScope}
+              currentMailboxLabel={activeMailboxItem.label}
+              onQueryChange={setSearchQuery}
+              onTokensChange={setSearchTokens}
+              onScopeChange={setSearchScope}
+              onSelectSearchResult={(m) => {
+                setActiveMailbox(m.mailbox);
+                setFilterUnread(false);
+                openRow(m);
+              }}
+              onReply={(all) => selectedMessage && handleReply(selectedMessage, all)}
+              onForward={() => selectedMessage && handleForward(selectedMessage)}
+              folders={folders[selectedMessage?.accountId ?? ''] ?? []}
+              onMoveTo={(target) => activeSelection.length > 0 && moveRows(activeSelection, target)}
+              onDelete={() => activeSelection.length > 0 && deleteRows(activeSelection)}
+              onToggleFlag={() => activeSelection.length > 0 && toggleFlag(activeSelection)}
+              onSetFlagColor={(hex) => activeSelection.length > 0 && setFlagColor(activeSelection, hex)}
+            />
+          </SenderTrust.Provider>
         </div>
       </div>
 

@@ -8,6 +8,7 @@ const PRIVATE_KEYS = [
   'smartMailboxes',
   'vipSenders',
   'blockedSenders',
+  'trustedSenders',
   'reminders',
   'mcpServers',
 ] as const;

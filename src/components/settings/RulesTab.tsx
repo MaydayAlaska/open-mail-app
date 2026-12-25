@@ -177,5 +177,11 @@ export const JunkTab: React.FC<Props> = ({ settings, onChange }) => (
       items={settings.blockedSenders}
       onChange={(blockedSenders) => onChange({ ...settings, blockedSenders })}
     />
+    <AddressList
+      title="Mittenti fidati"
+      empty="Nessun mittente fidato. Puoi aggiungerlo dall’avviso su un messaggio."
+      items={settings.trustedSenders}
+      onChange={(trustedSenders) => onChange({ ...settings, trustedSenders })}
+    />
   </>
 );

@@ -253,10 +253,12 @@ export interface SenderWarningInfo {
   text: string;
   /** Forte: anche i collegamenti del messaggio chiedono conferma. */
   strong: boolean;
+  /** Fidandosi del mittente l'avviso sparisce. */
+  excused: boolean;
 }
 
-export const checkSender = (name: string, address: string, unproven: boolean) =>
-  call<SenderWarningInfo | null>('check_sender', { name, address, unproven });
+export const checkSender = (name: string, address: string, unproven: boolean, trusted: boolean) =>
+  call<SenderWarningInfo | null>('check_sender', { name, address, unproven, trusted });
 
 /** `url` senza tracciamento; `said` è il sito scritto nel testo, se il collegamento porta altrove. */
 export const inspectLink = (url: string, shown: string) =>

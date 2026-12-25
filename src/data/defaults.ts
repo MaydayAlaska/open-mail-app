@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   smartMailboxes: [],
   vipSenders: [],
   blockedSenders: [],
+  trustedSenders: [],
   junkFilter: false,
   notifications: true,
   closeBehavior: 'ask',
