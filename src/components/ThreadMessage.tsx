@@ -9,6 +9,7 @@ import { useSenderCheck } from '../hooks/useSenderCheck';
 import { SenderTrust } from '../hooks/useSenderTrust';
 import { addressKey } from '../utils/rules';
 import type { FollowLink } from '../hooks/useSafeLinks';
+import type { Unsubscribe } from '../hooks/useUnsubscribe';
 import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
 import { ContentSchemeButton } from './ContentSchemeButton';
 import { useDarkMessages, useDarkTheme } from '../hooks/useDarkMessages';
@@ -27,7 +28,7 @@ interface Props {
   onToggle?: () => void;
   onAttachment?: (index: number, save: boolean) => void;
   onLink: FollowLink;
-  onUnsubscribe: (url: string) => void;
+  onUnsubscribe: Unsubscribe;
   services?: MessageServices;
   /** Manca dove gli allegati non si possono scaricare. */
   pdf?: AttachmentPreviews<EmailMessage>;
@@ -85,7 +86,7 @@ export const ThreadMessage: React.FC<Props> = ({
         <button
           type="button"
           className="mac-btn unsubscribe-btn"
-          onClick={() => onUnsubscribe(m.unsubscribe!)}
+          onClick={() => onUnsubscribe(m, warning?.strong)}
         >
           Annulla iscrizione
         </button>

@@ -7,6 +7,7 @@ import type { MailSettings } from './SettingsModal';
 import { ThreadMessage } from './ThreadMessage';
 import { Prompt, PromptDialog } from './PromptDialog';
 import { useSafeLinks } from '../hooks/useSafeLinks';
+import { useUnsubscribe } from '../hooks/useUnsubscribe';
 import { SenderTrust } from '../hooks/useSenderTrust';
 
 export interface OpenedWindow {
@@ -31,6 +32,7 @@ export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
   };
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const follow = useSafeLinks(link, setPrompt);
+  const unsubscribe = useUnsubscribe(link, setPrompt);
   return (
     <div className="mail-shell message-window" data-theme={theme}>
       <div className="viewer-scroll">
@@ -41,7 +43,7 @@ export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
             open
             showSubject
             onLink={follow}
-            onUnsubscribe={link}
+            onUnsubscribe={unsubscribe}
             onAttachment={
               account && message.folder
                 ? (index, save) => void openAttachment(account, message.id, index, save).catch(fail)

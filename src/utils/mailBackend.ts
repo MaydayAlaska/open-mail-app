@@ -258,6 +258,8 @@ export interface SenderWarningInfo {
   excused: boolean;
 }
 
+export const unsubscribeOneClick = (url: string) => call<void>('unsubscribe', { url });
+
 export const learnSenders = (contacts: SenderContact[], own: string[]) =>
   call<void>('learn_senders', { contacts, own });
 

@@ -23,7 +23,7 @@ use tokio_rustls::rustls::pki_types::ServerName;
 use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 use tokio_rustls::{client::TlsStream, TlsConnector};
 
-use crate::{html, invite, pgp, sender_check};
+use crate::{html, invite, pgp, sender_check, unsubscribe as leave};
 
 const KEYRING_SERVICE: &str = "open-mail-app";
 const NET_TIMEOUT: Duration = Duration::from_secs(20);
@@ -55,6 +55,9 @@ pub struct RemoteMessage {
     pub pgp: Option<String>,
     #[serde(default)]
     pub unsubscribe: Option<String>,
+    /// Basta una richiesta all'indirizzo di disiscrizione (RFC 8058).
+    #[serde(default)]
+    pub one_click: bool,
     /// Il servizio di posta non ha confermato il dominio del mittente (DMARC).
     #[serde(default)]
     pub unproven: bool,
@@ -602,6 +605,9 @@ pub fn parse_message(
         .and_then(|h| std::str::from_utf8(&msg.raw_message[h.offset_start as usize..h.offset_end as usize]).ok())
         .is_some_and(|results| sender_check::failed(results, msg.header_raw("List-Id").is_some()));
 
+    let one_click = unsubscribe.as_deref().is_some_and(|u| u.starts_with("https://"))
+        && leave::one_click(msg.header_raw("List-Unsubscribe-Post"));
+
     let date = msg.date().map(|d| d.to_rfc3339()).or(fallback_date).unwrap_or_default();
     let priority = priority_of(msg.header_raw("X-Priority"), msg.header_raw("Importance"));
 
@@ -610,6 +616,7 @@ pub fn parse_message(
         category: None,
         size: raw.len(),
         unsubscribe,
+        one_click,
         unproven,
         invite,
         pgp: protected,
@@ -1120,6 +1127,9 @@ mod tests {
         let raw = b"From: a@b.it\r\nList-Unsubscribe: <mailto:via@b.it?subject=no>,\r\n <https://b.it/via>\r\n\r\nx";
         let m = super::parse_message(raw, "a", "inbox", 1, false, false, None).unwrap();
         assert_eq!(m.unsubscribe.as_deref(), Some("https://b.it/via"));
+        assert!(!m.one_click);
+        let raw = b"From: a@b.it\r\nList-Unsubscribe: <https://b.it/via>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n\r\nx";
+        assert!(super::parse_message(raw, "a", "inbox", 1, false, false, None).unwrap().one_click);
         assert_eq!(super::unsubscribe_target("<http://insicuro.it>"), None);
     }
 

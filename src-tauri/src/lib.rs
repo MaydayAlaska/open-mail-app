@@ -26,6 +26,7 @@ mod store;
 mod smtp_limit;
 mod sync;
 mod tray;
+mod unsubscribe;
 mod utf7;
 
 use std::collections::HashMap;
@@ -744,6 +745,7 @@ pub fn run() {
             mail_test_connection,
             sender_check::check_sender,
             sender_check::learn_senders,
+            unsubscribe::unsubscribe,
             sender_check::inspect_link,
             mail_store_password,
             mail_forget_password,

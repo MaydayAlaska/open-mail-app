@@ -7,6 +7,7 @@ import { useControlsSide, WindowControls } from './WindowControls';
 import { FLAG_COLORS } from './ContextMenu';
 import { ThreadMessage } from './ThreadMessage';
 import type { FollowLink } from '../hooks/useSafeLinks';
+import type { Unsubscribe } from '../hooks/useUnsubscribe';
 import { FindBar } from './FindBar';
 import type { MessageServices } from './MessageExtras';
 import type { AttachmentPreviews } from './AttachmentArea';
@@ -42,7 +43,7 @@ interface MessageViewerProps {
   /** Manca dove non c’è un server da cui scaricare. */
   onAttachment?: (msg: EmailMessage, index: number, save: boolean) => void;
   onLink: FollowLink;
-  onUnsubscribe: (url: string) => void;
+  onUnsubscribe: Unsubscribe;
   services?: MessageServices;
   pdf?: AttachmentPreviews<EmailMessage>;
   onExpand: (msg: EmailMessage) => void;

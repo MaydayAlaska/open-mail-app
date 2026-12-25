@@ -73,6 +73,8 @@ export interface EmailMessage {
   isVip?: boolean;
   /** Indirizzo da aprire per annullare l'iscrizione (List-Unsubscribe). */
   unsubscribe?: string | null;
+  /** Basta una richiesta all'indirizzo di disiscrizione (RFC 8058). */
+  oneClick?: boolean;
   /** Il servizio di posta non ha confermato il dominio del mittente (DMARC). */
   unproven?: boolean;
   /** Categoria assegnata dal server (es. Gmail: primary, social, promotions, updates). */

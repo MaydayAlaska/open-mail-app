@@ -48,6 +48,7 @@ import { threadKeys } from './utils/threads';
 import { addressKey, matches, reminderKey, SmartMailbox } from './utils/rules';
 import { junkClassifier } from './utils/spam';
 import { useSafeLinks } from './hooks/useSafeLinks';
+import { useUnsubscribe } from './hooks/useUnsubscribe';
 import { SenderTrust, senderTrust } from './hooks/useSenderTrust';
 import { useSenderLearning } from './hooks/useSenderLearning';
 import { SmartMailboxDialog } from './components/SmartMailboxDialog';
@@ -763,6 +764,7 @@ function MailApp({ initial }: { initial: Profile }) {
   };
 
   const followLink = useSafeLinks(handleLink, setPrompt);
+  const unsubscribe = useUnsubscribe(handleLink, setPrompt);
   const lesson = useSenderLearning(messages, accounts.map((a) => a.email));
 
   const [openedFile, setOpenedFile] = useState<EmailMessage | null>(null);
@@ -1658,14 +1660,7 @@ function MailApp({ initial }: { initial: Profile }) {
               thread={thread.map((m) => withPriority(m, settings.priorities))}
               onAttachment={handleAttachment}
               onLink={followLink}
-              onUnsubscribe={(url) =>
-                setPrompt({
-                  title: 'Annullare l’iscrizione?',
-                  message: url,
-                  confirmLabel: 'Continua',
-                  onConfirm: () => handleLink(url),
-                })
-              }
+              onUnsubscribe={unsubscribe}
               services={backendAvailable() ? messageServices : undefined}
               pdf={backendAvailable() || demoMode ? pdfPreviews : undefined}
               onExpand={(m) => m.unread && setRead([m], true)}
@@ -1824,7 +1819,7 @@ function MailApp({ initial }: { initial: Profile }) {
               open
               showSubject
               onLink={followLink}
-              onUnsubscribe={handleLink}
+              onUnsubscribe={unsubscribe}
             />
             <div className="assistant-footer">
               <button type="button" className="mac-btn primary" onClick={() => setOpenedFile(null)}>
