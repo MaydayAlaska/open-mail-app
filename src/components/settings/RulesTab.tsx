@@ -3,7 +3,8 @@ import { AppIcon } from '../AppIcon';
 import { ConditionsEditor } from '../ConditionsEditor';
 import { MacSelect } from '../MacSelect';
 import type { MailSettings } from '../SettingsModal';
-import type { MailboxId } from '../../types';
+import type { EmailMessage, MailboxId } from '../../types';
+import { RulePreview } from './RulePreview';
 import type { MailRule } from '../../utils/rules';
 
 interface Props {
@@ -37,11 +38,13 @@ export const AddressList: React.FC<{
   </div>
 );
 
-export const RulesTab: React.FC<Props & { targets: { value: MailboxId; label: string }[] }> = ({
-  settings,
-  onChange,
-  targets,
-}) => {
+export const RulesTab: React.FC<
+  Props & {
+    targets: { value: MailboxId; label: string }[];
+    messages: EmailMessage[];
+    onApply: (rule: MailRule) => void;
+  }
+> = ({ settings, onChange, targets, messages, onApply }) => {
   const rules = settings.rules;
   const save = (next: MailRule[]) => onChange({ ...settings, rules: next });
   const update = (rule: MailRule) => save(rules.map((r) => (r.id === rule.id ? rule : r)));
@@ -143,6 +146,7 @@ export const RulesTab: React.FC<Props & { targets: { value: MailboxId; label: st
           />
           <span>Contrassegna</span>
         </label>
+        <RulePreview rule={rule} messages={messages} onApply={onApply} />
         </div>
       )}
       <AddressList

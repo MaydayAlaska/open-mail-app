@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { MailAccount } from './AddAccountModal';
 import { IconPack } from './SidebarIcon';
-import { MailboxId } from '../types';
+import { MailboxId, EmailMessage } from '../types';
 import { McpServerConfig } from '../utils/mcpClient';
 import { GeneralTab } from './settings/GeneralTab';
 import type { SyncStatus } from '../hooks/useMailSync';
@@ -177,6 +177,9 @@ interface SettingsModalProps {
   accounts: MailAccount[];
   /** Caselle in cui una regola può spostare. */
   moveTargets: { value: MailboxId; label: string }[];
+  /** La posta, per contare ciò che una regola prenderebbe. */
+  messages: EmailMessage[];
+  onApplyRule: (rule: MailRule) => void;
   onOpenAddAccount: () => void;
   onRemoveAccount: (id: string) => void;
   onUpdateAccount: (account: MailAccount) => void;
@@ -192,6 +195,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onChange,
   accounts,
   moveTargets,
+  messages,
+  onApplyRule,
   onOpenAddAccount,
   onRemoveAccount,
   onUpdateAccount,
@@ -272,7 +277,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeTab === 'aggiornamenti' && <UpdatesTab settings={settings} onChange={onChange} updater={updater} />}
           {activeTab === 'indesiderata' && <JunkTab settings={settings} onChange={onChange} />}
           {activeTab === 'regole' && (
-            <RulesTab settings={settings} onChange={onChange} targets={moveTargets} />
+            <RulesTab settings={settings} onChange={onChange} targets={moveTargets} messages={messages} onApply={onApplyRule} />
           )}
           {activeTab === 'privacy' && (
             <div className="settings-group">

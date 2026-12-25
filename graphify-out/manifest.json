@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1798195708.3310761,
-    "seen": 1798195766.515371,
-    "ast_hash": "23f510b7f620b8d2de2bacc2461e3204",
+    "mtime": 1798195818.039399,
+    "seen": 1798195863.387688,
+    "ast_hash": "ecfbf7cb12f8640111e94854f160e30e",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
-    "mtime": 1798195318.940324,
-    "seen": 1798195379.029081,
-    "ast_hash": "48d51719d7957bc79d467a0034d23b2b",
+    "mtime": 1798195818.0380125,
+    "seen": 1798195863.3877234,
+    "ast_hash": "9d3c931c2224c55f8d755884c985b004",
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798195780.1296475,
-    "seen": 1798195795.1494498,
-    "ast_hash": "ac3bd95c5c23215d390c1357469d4470",
+    "mtime": 1798195818.039754,
+    "seen": 1798195863.3878555,
+    "ast_hash": "7de8f3bd3454ea35787a1034144469a9",
     "semantic_hash": ""
   },
   "index.html": {
@@ -1914,9 +1914,9 @@
     "semantic_hash": ""
   },
   "src/components/settings/RulesTab.tsx": {
-    "mtime": 1798195318.9410536,
-    "seen": 1798195379.0291033,
-    "ast_hash": "c0e7cca1ac1cfc9769a26c097859a030",
+    "mtime": 1798195818.0370514,
+    "seen": 1798195863.387748,
+    "ast_hash": "87d9c73de555423e5f4a6e8177b42c95",
     "semantic_hash": ""
   },
   "src/hooks/useDesktop.ts": {
@@ -2769,6 +2769,24 @@
     "mtime": 1798195790.5312548,
     "seen": 1798195795.149368,
     "ast_hash": "2d52f4868dcb496d75a77e19794b2468",
+    "semantic_hash": ""
+  },
+  "src/components/settings/RulePreview.tsx": {
+    "mtime": 1798195846.331348,
+    "seen": 1798195863.3877466,
+    "ast_hash": "2280e7d372941ebba5c60cc9fc572d11",
+    "semantic_hash": ""
+  },
+  "src/hooks/useApplyRule.ts": {
+    "mtime": 1798195818.035051,
+    "seen": 1798195863.3877633,
+    "ast_hash": "ee7f43f46a8a6470ed7feedb802cce80",
+    "semantic_hash": ""
+  },
+  "src/utils/ruleApply.ts": {
+    "mtime": 1798195818.0348654,
+    "seen": 1798195863.3878338,
+    "ast_hash": "e84b54f80bdc710a2eaf6025502fe0ee",
     "semantic_hash": ""
   },
   "package-lock.json": {

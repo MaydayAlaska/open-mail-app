@@ -49,6 +49,7 @@ import { addressKey, matches, reminderKey, SmartMailbox } from './utils/rules';
 import { junkClassifier } from './utils/spam';
 import { useSafeLinks } from './hooks/useSafeLinks';
 import { useUnsubscribe } from './hooks/useUnsubscribe';
+import { useApplyRule } from './hooks/useApplyRule';
 import { SenderTrust, senderTrust } from './hooks/useSenderTrust';
 import { useSenderLearning } from './hooks/useSenderLearning';
 import { SmartMailboxDialog } from './components/SmartMailboxDialog';
@@ -757,6 +758,7 @@ function MailApp({ initial }: { initial: Profile }) {
     }
   };
 
+  const applyRule = useApplyRule(messages, { setRead, setFlagColor, moveMessages });
   const followLink = useSafeLinks(handleLink, setPrompt);
   const unsubscribe = useUnsubscribe(handleLink, setPrompt);
   const lesson = useSenderLearning(messages, accounts.map((a) => a.email));
@@ -1734,6 +1736,8 @@ function MailApp({ initial }: { initial: Profile }) {
           initialTab={settingsTab}
           onChange={setSettings}
           accounts={accounts}
+          messages={messages}
+          onApplyRule={(rule) => void applyRule(rule)}
           onOpenAddAccount={() => setAddAccountOpen(true)}
           onRemoveAccount={(id) => {
             const acc = accounts.find((a) => a.id === id);
