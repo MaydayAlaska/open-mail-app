@@ -25,6 +25,7 @@ import type { TypingPrefs } from '../utils/substitutions';
 import { useHistory, Place } from './useHistory';
 import { useTabs } from './useTabs';
 import { t } from '../i18n';
+import { subjectLabel } from '../utils/subject';
 
 interface Params {
   composing: boolean;
@@ -93,7 +94,7 @@ export function useExtendedCommands(p: Params) {
   const openInWindow = () => {
     if (!msg) return;
     if (!backendAvailable()) return p.openHere(msg);
-    openMessageWindow(msg.subject, {
+    openMessageWindow(subjectLabel(msg.subject), {
       message: withPriority(msg, settings.priorities),
       account: account ?? null,
       theme: settings.theme,
@@ -107,13 +108,13 @@ export function useExtendedCommands(p: Params) {
     const online = accounts.find((a) => a.id === msg.accountId && !a.demo);
     if (!online || !msg.folder || !backendAvailable()) return;
     p.setPrompt({
-      title: `Reindirizza “${msg.subject}”`,
-      message: 'Il messaggio riparte com’è, con il mittente originale. Separa gli indirizzi con la virgola.',
+      title: t('app.redirect2', { subject: subjectLabel(msg.subject) }),
+      message: t('app.theMessageIsSentAgain'),
       input: '',
-      confirmLabel: 'Reindirizza',
+      confirmLabel: t('app.redirect'),
       onConfirm: (value) => {
         const to = value.split(',').map((a) => a.trim()).filter(Boolean);
-        p.runActivity('Reindirizzo il messaggio…', 2);
+        p.runActivity(t('app.redirectingMessageEllipsis'), 2);
         redirectMail(online, msg.id, to).catch((err) => p.setError(errorText(err)));
       },
     });
@@ -126,12 +127,12 @@ export function useExtendedCommands(p: Params) {
   const strip = () => {
     if (!msg || !online) return;
     p.setPrompt({
-      title: 'Rimuovere gli allegati?',
+      title: t('app.removeAttachments'),
       message:
-        'Gli allegati vengono tolti anche dal server e non si possono recuperare. Su Gmail una copia può restare in “Tutti i messaggi”.',
-      confirmLabel: 'Rimuovi',
+        t('app.attachmentsAreRemovedFromThe'),
+      confirmLabel: t('settings.remove'),
       onConfirm: () => {
-        p.runActivity('Rimuovo gli allegati…', 2);
+        p.runActivity(t('app.removingAttachmentsEllipsis'), 2);
         stripAttachments(online, msg.id).then(p.applyDelta, (err) => p.setError(errorText(err)));
       },
     });
@@ -139,9 +140,9 @@ export function useExtendedCommands(p: Params) {
 
   const newSmartFolder = () =>
     p.setPrompt({
-      title: 'Nuova cartella di caselle smart',
+      title: t('app.newSmartMailboxFolder'),
       input: '',
-      confirmLabel: 'Crea',
+      confirmLabel: t('app.create'),
       onConfirm: (name) =>
         setSettings((s) => ({
           ...s,
@@ -212,7 +213,7 @@ export function useExtendedCommands(p: Params) {
     cat_all: settings.showCategories && (() => p.setCategory(null)),
     rebuild: boxAccounts.length > 0 && backendAvailable() &&
       (() => {
-        p.runActivity('Ricostruisco la casella…', 2);
+        p.runActivity(t('app.rebuildingMailboxEllipsis'), 2);
         boxAccounts.forEach((a) =>
           rebuildMailbox(a, p.place.mailbox).catch((err) => p.setError(errorText(err)))
         );

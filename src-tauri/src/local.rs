@@ -59,7 +59,7 @@ pub fn next_id(store: &Store, account: &str, folder: &str) -> Result<(u32, Strin
 fn get(store: &Store, account: &str, id: &str) -> Result<RemoteMessage, String> {
     store
         .message(account, id)?
-        .ok_or_else(|| "Il messaggio non esiste più.".to_string())
+        .ok_or_else(|| tr!("local.the_message_no_longer_exists").to_string())
 }
 
 fn target(store: &Store, account: &str, mailbox: &str) -> Result<Folder, String> {
@@ -68,7 +68,7 @@ fn target(store: &Store, account: &str, mailbox: &str) -> Result<Folder, String>
         .folders(account)?
         .into_iter()
         .find(|f| f.mailbox == mailbox)
-        .ok_or_else(|| "La casella di destinazione non esiste.".into())
+        .ok_or_else(|| tr!("local.the_destination_mailbox_does_not_exist").into())
 }
 
 pub fn set_flags(
@@ -136,7 +136,7 @@ pub fn append(
         let dest = target(store, account, mailbox)?;
         let (uid, id) = next_id(store, account, &dest.name)?;
         let mut m = parse_message(raw, account, &dest.mailbox, uid, false, false, None)
-            .ok_or("Il messaggio non è leggibile.")?;
+            .ok_or(tr!("local.the_message_cannot_be_read"))?;
         m.id = id;
         m.folder = dest.name.clone();
         store.upsert(&m)?;
@@ -155,7 +155,7 @@ pub fn append(
 pub fn rewrite(store: &Store, account: &str, id: &str, raw: &[u8]) -> Result<Delta, String> {
     let old = get(store, account, id)?;
     let mut m = parse_message(raw, account, &old.mailbox, old.uid, old.unread, old.flagged, Some(old.date.clone()))
-        .ok_or("Il messaggio non è leggibile.")?;
+        .ok_or(tr!("local.the_message_cannot_be_read"))?;
     m.id = old.id;
     m.folder = old.folder;
     store.upsert(&m)?;
@@ -166,7 +166,7 @@ pub fn rewrite(store: &Store, account: &str, id: &str, raw: &[u8]) -> Result<Del
 }
 
 pub fn raw(store: &Store, id: &str) -> Result<Vec<u8>, String> {
-    store.raw(id)?.ok_or_else(|| "Il contenuto del messaggio non è disponibile.".into())
+    store.raw(id)?.ok_or_else(|| tr!("local.the_message_content_is_not_available").into())
 }
 
 pub fn folder_op(
@@ -180,10 +180,10 @@ pub fn folder_op(
     let valid = |folders: &[Folder], name: &str| -> Result<String, String> {
         let name = name.trim().to_string();
         if name.is_empty() || name.chars().any(|c| c.is_control() || c == '/') {
-            return Err("Nome non valido.".into());
+            return Err(tr!("local.invalid_name").into());
         }
         if folders.iter().any(|f| f.name.eq_ignore_ascii_case(&name)) {
-            return Err("Esiste già una casella con questo nome.".into());
+            return Err(tr!("local.a_mailbox_with_this_name_already").into());
         }
         Ok(name)
     };
@@ -191,7 +191,7 @@ pub fn folder_op(
         folders
             .iter()
             .position(|f| f.name == name && f.kind.is_none())
-            .ok_or_else(|| "Questa casella non si può modificare.".to_string())
+            .ok_or_else(|| tr!("local.this_mailbox_cannot_be_changed").to_string())
     };
     let mut delta = Delta::new(account);
     match op {

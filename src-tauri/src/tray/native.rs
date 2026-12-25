@@ -7,9 +7,8 @@ use tauri::{AppHandle, Wry};
 const ID: &str = "mail";
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-    let text = crate::i18n::text();
-    let open = MenuItem::with_id(app, "open", text.tray_open, true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", text.tray_quit, true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", tr!("tray.open"), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", tr!("tray.quit"), true, None::<&str>)?;
     Menu::with_items(app, &[&open, &quit])
 }
 

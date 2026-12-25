@@ -27,9 +27,9 @@ enum Format {
 struct Source {
     id: &'static str,
     name: &'static str,
-    description: &'static str,
+    description: fn() -> String,
     /// Ciò che l'utente accetta attivandolo.
-    terms: &'static str,
+    terms: fn() -> String,
     terms_url: &'static str,
     /// `{key}` è la chiave personale.
     files: &'static [(&'static str, Format)],
@@ -42,8 +42,8 @@ const SOURCES: &[Source] = &[
     Source {
         id: "phishing-database",
         name: "Phishing.Database",
-        description: "Domini e collegamenti di phishing.",
-        terms: "Distribuito con licenza MIT.",
+        description: || tr!("blocklist.phishing_domains_and_links"),
+        terms: || tr!("blocklist.distributed_under_the_mit_license"),
         terms_url: "https://github.com/Phishing-Database/Phishing.Database",
         files: &[
             ("https://phish.co.za/latest/phishing-domains-ACTIVE.txt", Format::Domains),
@@ -55,8 +55,8 @@ const SOURCES: &[Source] = &[
     Source {
         id: "phishing-army",
         name: "Phishing Army",
-        description: "Domini di phishing raccolti da più fonti.",
-        terms: "Gratuito, ma l’uso commerciale, la ridistribuzione e l’automazione possono essere limitati dalle condizioni delle fonti da cui attinge.",
+        description: || tr!("blocklist.phishing_domains_collected_from_several_sources"),
+        terms: || tr!("blocklist.free_but_commercial_use_redistribution_and"),
         terms_url: "https://phishing.army/license/",
         files: &[("https://phishing.army/download/phishing-army-domains.txt", Format::Domains)],
         needs_key: false,
@@ -64,9 +64,9 @@ const SOURCES: &[Source] = &[
     },
     Source {
         id: "openphish",
-        name: "OpenPhish (feed gratuito)",
-        description: "Collegamenti di phishing, aggiornati ogni 12 ore.",
-        terms: "Solo per uso personale: sono esclusi gli scopi commerciali, anche di sicurezza e rilevamento, e la cessione dei dati a terzi.",
+        name: "OpenPhish (community feed)",
+        description: || tr!("blocklist.phishing_links_updated_every_12_hours"),
+        terms: || tr!("blocklist.for_personal_use_only_commercial_purposes"),
         terms_url: "https://openphish.com/terms.html",
         files: &[("https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt", Format::Links)],
         needs_key: false,
@@ -75,8 +75,8 @@ const SOURCES: &[Source] = &[
     Source {
         id: "urlhaus",
         name: "URLhaus (abuse.ch)",
-        description: "Collegamenti che distribuiscono malware. Serve una chiave personale di auth.abuse.ch.",
-        terms: "Gratuito secondo l’uso corretto e per scopi non di lucro; l’uso commerciale può richiedere un abbonamento Spamhaus.",
+        description: || tr!("blocklist.links_that_distribute_malware_requires_a"),
+        terms: || tr!("blocklist.free_under_fair_use_and_for"),
         terms_url: "https://abuse.ch/terms-of-use/",
         files: &[("https://urlhaus-api.abuse.ch/v2/files/exports/{key}/recent.csv", Format::Csv)],
         needs_key: true,
@@ -216,8 +216,8 @@ impl Blocklists {
 pub struct Status {
     id: &'static str,
     name: &'static str,
-    description: &'static str,
-    terms: &'static str,
+    description: String,
+    terms: String,
     terms_url: &'static str,
     needs_key: bool,
     has_key: bool,
@@ -242,8 +242,8 @@ fn statuses(lists: &Blocklists) -> Vec<Status> {
         .map(|s| Status {
             id: s.id,
             name: s.name,
-            description: s.description,
-            terms: s.terms,
+            description: (s.description)(),
+            terms: (s.terms)(),
             terms_url: s.terms_url,
             needs_key: s.needs_key,
             has_key: s.needs_key && key_of(s).is_some(),
@@ -270,15 +270,15 @@ fn saved(path: &Path) -> Option<(String, u64)> {
 
 async fn fetch(client: &reqwest::Client, url: &str) -> Result<String, String> {
     // L'indirizzo può contenere la chiave: negli errori non deve comparire.
-    let failed = |e: reqwest::Error| format!("Scaricamento non riuscito: {}", e.without_url());
+    let failed = |e: reqwest::Error| tr!("blocklist.download_failed", p0 = e.without_url());
     let mut response = client.get(url).send().await.map_err(failed)?;
     if !response.status().is_success() {
-        return Err(format!("Il servizio ha risposto con un errore ({}).", response.status().as_u16()));
+        return Err(tr!("blocklist.the_service_answered_with_an_error", p0 = response.status().as_u16()));
     }
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(failed)? {
         if body.len() + chunk.len() > LARGEST {
-            return Err("Il file è troppo grande.".into());
+            return Err(tr!("blocklist.the_file_is_too_large").into());
         }
         body.extend_from_slice(&chunk);
     }
@@ -287,7 +287,7 @@ async fn fetch(client: &reqwest::Client, url: &str) -> Result<String, String> {
 
 async fn download(source: &Source) -> Result<String, String> {
     let key = match source.needs_key {
-        true => key_of(source).ok_or("Manca la chiave.")?,
+        true => key_of(source).ok_or(tr!("blocklist.the_key_is_missing"))?,
         false => String::new(),
     };
     let client = reqwest::Client::builder()
@@ -300,7 +300,7 @@ async fn download(source: &Source) -> Result<String, String> {
         let parsed = parse(&fetch(&client, &url.replace("{key}", &key)).await?, *format);
         // Una pagina di errore o un file vuoto non devono cancellare l'elenco buono.
         if parsed.is_empty() {
-            return Err("La risposta non contiene un elenco.".into());
+            return Err(tr!("blocklist.the_response_does_not_contain_a").into());
         }
         lines.push_str(&parsed);
     }
@@ -361,13 +361,13 @@ pub fn blocklist_status(lists: tauri::State<'_, Blocklists>) -> Vec<Status> {
 /// Salva nel portachiavi la chiave di un servizio; vuota la toglie.
 #[tauri::command]
 pub fn blocklist_set_key(id: String, key: String) -> Result<(), String> {
-    let source = SOURCES.iter().find(|s| s.id == id && s.needs_key).ok_or("Servizio sconosciuto.")?;
+    let source = SOURCES.iter().find(|s| s.id == id && s.needs_key).ok_or(tr!("blocklist.unknown_service"))?;
     let key = key.trim();
     if key.is_empty() {
         return crate::mail::forget_password(&key_account(source));
     }
     if !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-        return Err("La chiave contiene caratteri non validi.".into());
+        return Err(tr!("blocklist.the_key_contains_invalid_characters").into());
     }
     crate::mail::store_password(&key_account(source), key)
 }

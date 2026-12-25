@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t } from '../i18n';
 
 /** "AAAA-MM-GGThh:mm" nell'ora locale, come lo vuole il campo. */
 const toField = (at: number) => {
@@ -28,9 +29,9 @@ export const ReminderDialog: React.FC<{
         }}
       >
         <div className="assistant-body">
-          <div className="assistant-heading">Ricordamelo più tardi</div>
+          <div className="assistant-heading">{t('app.remindMeLater')}</div>
           <div className="settings-row">
-            <span className="settings-label">Quando:</span>
+            <span className="settings-label">{t('app.when')}</span>
             <input
               type="datetime-local"
               className="mac-input"
@@ -41,7 +42,7 @@ export const ReminderDialog: React.FC<{
           </div>
           <div className="assistant-footer">
             <button type="button" className="mac-btn" onClick={onClose}>
-              Annulla
+              {t('account.cancel')}
             </button>
             <button type="submit" className="mac-btn primary" disabled={!valid}>
               OK

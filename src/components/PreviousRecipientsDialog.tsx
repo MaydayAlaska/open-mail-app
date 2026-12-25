@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Recipient } from '../utils/recipients';
 import { fullDate } from '../utils/dates';
+import { t } from '../i18n';
 
 interface PreviousRecipientsDialogProps {
   recipients: Recipient[];
@@ -26,14 +27,14 @@ export const PreviousRecipientsDialog: React.FC<PreviousRecipientsDialogProps> =
       <div
         className="assistant-window recipients-window"
         role="dialog"
-        aria-label="Destinatari precedenti"
+        aria-label={t('app.previousRecipients')}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <div className="assistant-body">
-          <div className="assistant-heading">Destinatari precedenti</div>
+          <div className="assistant-heading">{t('app.previousRecipients')}</div>
           <div className="recipients-list" role="listbox">
-            {recipients.length === 0 && <div className="recipients-empty">Nessun destinatario.</div>}
+            {recipients.length === 0 && <div className="recipients-empty">{t('app.noRecipients')}</div>}
             {recipients.map((r) => (
               <button
                 key={r.email}
@@ -56,7 +57,7 @@ export const PreviousRecipientsDialog: React.FC<PreviousRecipientsDialogProps> =
               disabled={!current}
               onClick={() => current && onForget(current)}
             >
-              Rimuovi dall’elenco
+              {t('app.removeFromList')}
             </button>
             <button
               type="button"
@@ -64,10 +65,10 @@ export const PreviousRecipientsDialog: React.FC<PreviousRecipientsDialogProps> =
               disabled={!current || isContact(current.email)}
               onClick={() => current && onAddContact(current)}
             >
-              Aggiungi a Contatti
+              {t('app.addToContacts')}
             </button>
             <button type="button" className="mac-btn primary" autoFocus onClick={onClose}>
-              Chiudi
+              {t('reader.close')}
             </button>
           </div>
         </div>

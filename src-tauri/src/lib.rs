@@ -1,3 +1,6 @@
+// Primo: definisce la macro `tr!` per i moduli che seguono.
+#[macro_use]
+mod i18n;
 mod avatar;
 mod blocklist;
 mod carddav;
@@ -12,7 +15,6 @@ mod crypt;
 mod desktop;
 mod extras;
 mod html;
-mod i18n;
 mod invite;
 mod link;
 mod oauth;
@@ -173,7 +175,7 @@ async fn mail_test_connection(
     };
     if protocol.as_deref() == Some("pop") {
         if oauth {
-            return Err("OAuth2 è disponibile solo con IMAP.".into());
+            return Err(tr!("lib.oauth2_is_available_with_imap_only").into());
         }
         pop3::test(&incoming, &username, &password).await?;
     } else {
@@ -191,7 +193,7 @@ async fn mail_store_password(
 ) -> Result<(), String> {
     // Le voci con ":" sono dei token OAuth2: non si scrivono da qui.
     if account_id.contains(':') {
-        return Err("Account non valido.".into());
+        return Err(tr!("lib.invalid_account").into());
     }
     tauri::async_runtime::spawn_blocking(move || {
         mail::seal_password(&account_id, &password, &incoming, outgoing.as_deref())
@@ -204,7 +206,7 @@ async fn mail_store_password(
 async fn mail_forget_password(state: State<'_, MailState>, account_id: String) -> Result<(), String> {
     // Tra le voci con ":" c'è la chiave dell'archivio.
     if account_id.contains(':') {
-        return Err("Account non valido.".into());
+        return Err(tr!("lib.invalid_account").into());
     }
     state.unwatch(&account_id);
     // Si aspetta lo scaricamento in corso, che altrimenti riscriverebbe la copia locale.
@@ -410,7 +412,7 @@ pub(crate) async fn deliver(state: &MailState, job: &outbox::Job) -> Result<Send
     Ok(match copy.await {
         Ok(delta) => SendResult { warning: None, delta: Some(delta) },
         Err(e) => SendResult {
-            warning: Some(format!("Messaggio inviato, ma la copia sul server non è aggiornata. {e}")),
+            warning: Some(tr!("lib.message_sent_but_the_copy_on", e = e)),
             delta: None,
         },
     })
@@ -490,7 +492,7 @@ async fn attachment_parts(
     let mut raw = state.raw(account, id).await?;
     // Gli allegati di un messaggio cifrato stanno dentro la cifratura.
     if mail::is_multipart_encrypted(&raw) {
-        let block = pgp::encrypted_block(&raw).ok_or("Il blocco cifrato non è leggibile.")?;
+        let block = pgp::encrypted_block(&raw).ok_or(tr!("lib.the_encrypted_block_cannot_be_read"))?;
         raw = pgp::decrypt(block, "")?.0;
     }
     mail::extract_attachments(&raw)
@@ -533,7 +535,7 @@ fn can_open(name: &str) -> bool {
 
 /// Scrive senza mai sovrascrivere: "nome (2).ext".
 fn write_new(dir: &Path, name: &str, data: &[u8]) -> Result<PathBuf, String> {
-    let fail = |e: std::io::Error| format!("Impossibile salvare l’allegato: {e}");
+    let fail = |e: std::io::Error| tr!("lib.could_not_save_the_attachment", e = e);
     std::fs::create_dir_all(dir).map_err(fail)?;
     let (stem, ext) = match name.rsplit_once('.') {
         Some((s, e)) if !s.is_empty() => (s, format!(".{e}")),
@@ -550,7 +552,7 @@ fn write_new(dir: &Path, name: &str, data: &[u8]) -> Result<PathBuf, String> {
             Err(e) => return Err(fail(e)),
         }
     }
-    Err("Troppi file con lo stesso nome.".into())
+    Err(tr!("lib.too_many_files_with_the_same").into())
 }
 
 /// Apre l'allegato, o lo salva nei Download; torna il percorso del file.
@@ -564,7 +566,7 @@ async fn mail_attachment(
     save: bool,
 ) -> Result<String, String> {
     let parts = attachment_parts(&state, &account, &id).await?;
-    let (name, _, data) = parts.get(index).ok_or("Allegato non trovato.")?;
+    let (name, _, data) = parts.get(index).ok_or(tr!("lib.attachment_not_found"))?;
     hand_over(&app, name, data, save)
 }
 
@@ -572,7 +574,7 @@ async fn mail_attachment(
 fn hand_over(app: &AppHandle, name: &str, data: &[u8], save: bool) -> Result<String, String> {
     let name = safe_name(name);
     if !save && !can_open(&name) {
-        return Err(format!("Per sicurezza “{name}” non si apre da qui: salvalo e controllalo prima."));
+        return Err(tr!("lib.for_safety_cannot_be_opened_from", name = name));
     }
     let dir = if save {
         app.path().download_dir()
@@ -582,7 +584,7 @@ fn hand_over(app: &AppHandle, name: &str, data: &[u8], save: bool) -> Result<Str
     .map_err(|e| e.to_string())?;
     let path = write_new(&dir, &name, data)?;
     if !save {
-        external::open(&path).map_err(|e| format!("Nessuna applicazione per aprire il file: {e}"))?;
+        external::open(&path).map_err(|e| tr!("lib.no_application_to_open_the_file", e = e))?;
     }
     Ok(path.to_string_lossy().into_owned())
 }
@@ -600,15 +602,15 @@ async fn mail_preview(
 ) -> Result<tauri::ipc::Response, String> {
     let mut parts = attachment_parts(&state, &account, &id).await?;
     if index >= parts.len() {
-        return Err("Allegato non trovato.".into());
+        return Err(tr!("lib.attachment_not_found").into());
     }
     let (name, _, data) = parts.swap_remove(index);
     let lower = name.to_ascii_lowercase();
     if ![".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"].iter().any(|e| lower.ends_with(e)) {
-        return Err("Di questo allegato non c’è l’anteprima.".into());
+        return Err(tr!("lib.this_attachment_has_no_preview").into());
     }
     if data.len() > PREVIEW_LIMIT {
-        return Err("Allegato troppo grande per l’anteprima.".into());
+        return Err(tr!("lib.the_attachment_is_too_large_to").into());
     }
     Ok(tauri::ipc::Response::new(data))
 }
@@ -624,7 +626,7 @@ struct Content {
 /// Il contenuto di un messaggio per riaprire una bozza o inoltrarlo.
 #[tauri::command]
 async fn mail_content(state: State<'_, MailState>, account: AccountRef, id: String) -> Result<Content, String> {
-    let message = state.store.message(&account.account_id, &id)?.ok_or("Messaggio non trovato.")?;
+    let message = state.store.message(&account.account_id, &id)?.ok_or(tr!("lib.message_not_found"))?;
     let html = message.html.as_deref().map(html::for_body);
     let attachments = if message.attachments.is_empty() {
         vec![]
@@ -713,13 +715,13 @@ pub fn run() {
             let store = match Store::open(&path, crypt::Vault::from_keyring) {
                 // Senza chiave nel portachiavi non si scrive posta in chiaro su disco.
                 Ok(s) if s.is_persistent() && !s.is_encrypted() => {
-                    warning = Some("Il portachiavi di sistema non è disponibile: per non salvare posta e rubrica senza cifratura, per ora si lavora in memoria. Attivalo e riavvia Mail.".into());
+                    warning = Some(tr!("lib.the_system_keyring_is_not_available").into());
                     Store::in_memory()?
                 }
                 Ok(s) => s,
                 Err(e) => {
                     eprintln!("{e}");
-                    warning = Some(format!("{e} La posta salvata su questo computer resta dov’è; per ora si lavora in memoria."));
+                    warning = Some(tr!("lib.the_mail_saved_on_this_computer", e = e));
                     Store::in_memory()?
                 }
             };

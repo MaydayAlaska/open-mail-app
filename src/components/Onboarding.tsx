@@ -3,6 +3,7 @@ import { AccountAssistant, MailAccount } from './AddAccountModal';
 import { MacSelect } from './MacSelect';
 import { MailSettings } from './SettingsModal';
 import { WindowControls } from './WindowControls';
+import { t } from '../i18n';
 
 export interface OnboardingResult {
   accounts: MailAccount[];
@@ -53,33 +54,32 @@ export const Onboarding: React.FC<OnboardingProps> = ({
 
         {step === 'welcome' && (
           <div className="assistant-body">
-            <div className="onboarding-title">Benvenuto in Mail</div>
+            <div className="onboarding-title">{t('settings.welcomeToMail')}</div>
             <div className="onboarding-text">
-              Prepariamo l’app in pochi passaggi. Potrai cambiare tutto più tardi dalle
-              Impostazioni.
+              {t('settings.letsSetUpTheApp')}
             </div>
             <div className="settings-row">
-              <span className="settings-label">Aspetto:</span>
+              <span className="settings-label">{t('settings.appearance')}</span>
               <MacSelect
                 value={theme}
                 onChange={onThemeChange}
                 options={[
-                  { value: 'system', label: 'Sistema' },
-                  { value: 'light', label: 'Chiaro' },
-                  { value: 'dark', label: 'Scuro' },
+                  { value: 'system', label: t('settings.system') },
+                  { value: 'light', label: t('settings.light') },
+                  { value: 'dark', label: t('settings.dark') },
                 ]}
               />
             </div>
             <div className="assistant-footer">
               <button type="button" className="mac-btn" onClick={onStartDemo}>
-                Prova la demo
+                {t('settings.tryTheDemo')}
               </button>
               <div className="assistant-actions">
                 <button type="button" className="mac-btn" onClick={onSkip}>
-                  Salta per ora
+                  {t('settings.skipForNow')}
                 </button>
                 <button type="button" className="mac-btn primary" onClick={() => setStep('account')}>
-                  Continua
+                  {t('reader.continue')}
                 </button>
               </div>
             </div>
@@ -88,11 +88,11 @@ export const Onboarding: React.FC<OnboardingProps> = ({
 
         {step === 'account' && (
           <AccountAssistant
-            cancelLabel="Salta per ora"
+            cancelLabel={t('settings.skipForNow')}
             onCancel={onSkip}
             onAdd={(acc) => {
               setAccount(acc);
-              setSignature(`Cordiali saluti,\n${acc.name}`);
+              setSignature(t('settings.bestRegards2', { name: acc.name }));
               setStep('signature');
             }}
           />
@@ -100,9 +100,9 @@ export const Onboarding: React.FC<OnboardingProps> = ({
 
         {step === 'signature' && (
           <div className="assistant-body">
-            <div className="onboarding-title">Firma (facoltativa)</div>
+            <div className="onboarding-title">{t('settings.signatureOptional')}</div>
             <div className="onboarding-text">
-              Verrà aggiunta ai nuovi messaggi. Lascia vuoto per non usarne una.
+              {t('settings.itWillBeAddedTo')}
             </div>
             <textarea
               className="mac-input"
@@ -112,10 +112,10 @@ export const Onboarding: React.FC<OnboardingProps> = ({
             />
             <div className="assistant-footer">
               <button type="button" className="mac-btn" onClick={() => setStep('account')}>
-                Indietro
+                {t('account.back')}
               </button>
               <button type="button" className="mac-btn primary" onClick={() => setStep('done')}>
-                Continua
+                {t('reader.continue')}
               </button>
             </div>
           </div>
@@ -123,10 +123,9 @@ export const Onboarding: React.FC<OnboardingProps> = ({
 
         {step === 'done' && (
           <div className="assistant-body">
-            <div className="onboarding-title">Tutto pronto</div>
+            <div className="onboarding-title">{t('settings.allSet')}</div>
             <div className="onboarding-text">
-              L’account {account?.email} è stato aggiunto. La sincronizzazione dei messaggi non è
-              ancora disponibile in questa versione.
+              {t('settings.theAccount')} {account?.email} {t('settings.hasBeenAddedMessageSynchronization')}
             </div>
             <div className="assistant-footer">
               <div />
@@ -140,7 +139,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                   })
                 }
               >
-                Inizia
+                {t('settings.start')}
               </button>
             </div>
           </div>

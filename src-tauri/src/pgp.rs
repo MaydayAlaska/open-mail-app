@@ -42,7 +42,7 @@ fn read_limited(source: impl Read, limit: u64) -> std::io::Result<Option<Vec<u8>
 }
 
 fn gpg(args: &[&str], input: &[u8]) -> Result<Output, String> {
-    let fail = |e: std::io::Error| format!("Impossibile usare gpg: {e}");
+    let fail = |e: std::io::Error| tr!("pgp.could_not_use_gpg_2", e = e);
     let mut child = Command::new("gpg")
         .args(["--batch", "--no-tty", "--status-fd", "2"])
         .args(args)
@@ -51,7 +51,7 @@ fn gpg(args: &[&str], input: &[u8]) -> Result<Output, String> {
         .stderr(Stdio::piped())
         .spawn()
         .map_err(fail)?;
-    let mut stdin = child.stdin.take().ok_or("Impossibile usare gpg.")?;
+    let mut stdin = child.stdin.take().ok_or(tr!("pgp.could_not_use_gpg"))?;
     let data = input.to_vec();
     // In un thread: con messaggi grandi gpg scrive mentre ancora legge.
     let writer = std::thread::spawn(move || stdin.write_all(&data));
@@ -67,7 +67,7 @@ fn gpg(args: &[&str], input: &[u8]) -> Result<Output, String> {
     });
     let data = match stdout {
         Some(pipe) => read_limited(pipe, MAX_OUTPUT).map_err(fail)?,
-        None => return Err("Impossibile usare gpg.".into()),
+        None => return Err(tr!("pgp.could_not_use_gpg").into()),
     };
     if data.is_none() {
         let _ = child.kill();
@@ -77,7 +77,7 @@ fn gpg(args: &[&str], input: &[u8]) -> Result<Output, String> {
     let status = errors.join().unwrap_or_default();
     Ok(Output {
         ok: exit.success(),
-        stdout: data.ok_or("Il contenuto è troppo grande (oltre 100 MB).")?,
+        stdout: data.ok_or(tr!("pgp.the_content_is_too_large_over"))?,
         status: String::from_utf8_lossy(&status).into_owned(),
     })
 }
@@ -127,7 +127,7 @@ pub fn decrypt(block: &[u8], sender: &str) -> Result<(Vec<u8>, Option<Signature>
     // Senza controllo d'integrità il testo può essere stato manipolato (EFAIL).
     let sig = signature(&out.status, sender);
     if !intact(&out.status) || (!out.ok && sig.is_none()) {
-        return Err("Impossibile decifrare: manca la chiave privata o il messaggio è danneggiato.".into());
+        return Err(tr!("pgp.could_not_decrypt_the_private_key").into());
     }
     Ok((out.stdout, sig))
 }
@@ -158,17 +158,17 @@ pub fn verify(content: &[u8], detached: &[u8], sender: &str) -> Result<Signature
         .create_new(true)
         .open(&path)
         .and_then(|mut f| f.write_all(detached))
-        .map_err(|e| format!("Impossibile verificare la firma: {e}"))?;
+        .map_err(|e| tr!("pgp.could_not_verify_the_signature", e = e))?;
     let out = gpg(&["--verify", &path.to_string_lossy(), "-"], content);
     let _ = std::fs::remove_file(&path);
-    signature(&out?.status, sender).ok_or_else(|| "Firma non riconosciuta.".into())
+    signature(&out?.status, sender).ok_or_else(|| tr!("pgp.signature_not_recognized").into())
 }
 
 fn armored(name: &str, kind: &str, body: Vec<u8>) -> Result<SinglePart, String> {
     Ok(SinglePart::builder()
         .header(ContentType::parse(&format!("{kind}; name=\"{name}\"")).map_err(|e| e.to_string())?)
         .header(ContentTransferEncoding::SevenBit)
-        .body(String::from_utf8(body).map_err(|_| "gpg ha prodotto dati non leggibili.".to_string())?))
+        .body(String::from_utf8(body).map_err(|_| tr!("pgp.gpg_produced_unreadable_data").to_string())?))
 }
 
 /// La chiave con cui cifrare per `address`, dall'elenco `--with-colons`: tra quelle verificate la
@@ -227,9 +227,9 @@ fn recipient_key(recipient: &str) -> Result<String, String> {
     let listing = gpg(&["--with-colons", "--list-keys", &format!("<{email}>")], &[])?;
     choose_key(&String::from_utf8_lossy(&listing.stdout), email)
         .map_err(|_| {
-            format!("Impossibile cifrare: ci sono più chiavi per {email} e nessuna è verificata. Rimuovi quelle sbagliate o verifica quella giusta.")
+            tr!("pgp.could_not_encrypt_there_are_several", email = email)
         })?
-        .ok_or_else(|| "Impossibile cifrare: manca la chiave pubblica di almeno un destinatario.".into())
+        .ok_or_else(|| tr!("pgp.could_not_encrypt_the_public_key").into())
 }
 
 /// Firma e/o cifra il contenuto di un messaggio. Cifrando, si firma dentro la cifratura.
@@ -258,7 +258,7 @@ pub fn protect(
         }
         let out = gpg(&args.iter().map(String::as_str).collect::<Vec<_>>(), body)?;
         if !out.ok {
-            return Err("Impossibile cifrare: manca la chiave pubblica di almeno un destinatario.".into());
+            return Err(tr!("pgp.could_not_encrypt_the_public_key").into());
         }
         let version = SinglePart::builder()
             .header(ContentType::parse("application/pgp-encrypted").map_err(|e| e.to_string())?)
@@ -270,7 +270,7 @@ pub fn protect(
     }
     let out = gpg(&["--armor", "--detach-sign", "--digest-algo", "SHA256", "--local-user", &sender], body)?;
     if !out.ok {
-        return Err(format!("Impossibile firmare: nessuna chiave privata per {from}."));
+        return Err(tr!("pgp.could_not_sign_no_private_key", from = from));
     }
     Ok(MultiPart::signed("application/pgp-signature".into(), "pgp-sha256".into())
         .multipart(content)

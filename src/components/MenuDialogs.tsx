@@ -1,5 +1,5 @@
 import React from 'react';
-import { HELP_TOPICS, releaseNotes } from '../data/help';
+import { helpTopics, releaseNotes } from '../data/help';
 import type { ActivityState } from '../hooks/useActivity';
 import type { SyncStatus } from '../hooks/useMailSync';
 import type { EmailMessage } from '../types';
@@ -11,6 +11,7 @@ import { DocDialog } from './DocDialog';
 import { NewslettersDialog, NewslettersProps } from './NewslettersDialog';
 import { PreviousRecipientsDialog } from './PreviousRecipientsDialog';
 import { ReminderDialog } from './ReminderDialog';
+import { t } from '../i18n';
 
 /** Le finestre che si aprono dalle voci dei menu. */
 export type MenuDialog =
@@ -53,7 +54,7 @@ export const MenuDialogs: React.FC<MenuDialogsProps> = (props) => {
       const notes = releaseNotes(props.version);
       return (
         <DocDialog
-          title={`Novità della versione ${props.version}`}
+          title={t('app.whatsNewInVersion', { version: props.version })}
           sections={notes ? [notes] : []}
           onClose={onClose}
         />
@@ -61,7 +62,7 @@ export const MenuDialogs: React.FC<MenuDialogsProps> = (props) => {
     }
     case 'help':
       return (
-        <DocDialog title="Aiuto di Mail" sections={HELP_TOPICS} focus={dialog.topic} onClose={onClose} />
+        <DocDialog title={t('app.mailHelp')} sections={helpTopics()} focus={dialog.topic} onClose={onClose} />
       );
     case 'activity':
       return (

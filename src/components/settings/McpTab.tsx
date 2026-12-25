@@ -3,6 +3,7 @@ import { AppIcon } from '../AppIcon';
 import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { McpServerConfig, McpTestResult, testMcpConnection } from '../../utils/mcpClient';
+import { t } from '../../i18n';
 
 interface McpTabProps {
   settings: MailSettings;
@@ -72,16 +73,16 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
             >
               <div style={{ fontWeight: 600, fontSize: 12.5 }}>{srv.name}</div>
               <div style={{ fontSize: 11, opacity: 0.75 }}>
-                {srv.transport.toUpperCase()} • {srv.enabled ? 'Attivo' : 'Disattivato'}
+                {srv.transport.toUpperCase()} • {srv.enabled ? t('settings.enabled') : t('settings.disabled')}
               </div>
             </div>
           ))}
           {settings.mcpServers.length === 0 && (
-            <div style={{ padding: 8, fontSize: 11.5, opacity: 0.6 }}>Nessun server MCP</div>
+            <div style={{ padding: 8, fontSize: 11.5, opacity: 0.6 }}>{t('settings.noMcpServer')}</div>
           )}
         </div>
         <div className="accounts-list-footer">
-          <button type="button" className="accounts-pm-btn" onClick={addServer} title="Aggiungi server MCP">
+          <button type="button" className="accounts-pm-btn" onClick={addServer} title={t('settings.addMcpServer')}>
             <AppIcon id="plus" size={13} />
           </button>
           <button
@@ -89,7 +90,7 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
             className="accounts-pm-btn"
             disabled={!active}
             onClick={removeServer}
-            title="Rimuovi server MCP"
+            title={t('settings.removeMcpServer')}
           >
             <AppIcon id="minus" size={13} />
           </button>
@@ -100,7 +101,7 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
         {active ? (
           <div className="settings-group">
             <div className="settings-row">
-              <span className="settings-label">Nome server:</span>
+              <span className="settings-label">{t('settings.serverName')}</span>
               <input
                 className="mac-input"
                 value={active.name}
@@ -108,19 +109,19 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
               />
             </div>
             <div className="settings-row">
-              <span className="settings-label">Trasporto:</span>
+              <span className="settings-label">{t('settings.transport')}</span>
               <MacSelect
                 value={active.transport}
                 onChange={(v) => patchServer({ transport: v })}
                 options={[
                   { value: 'http', label: 'HTTP / Streamable MCP' },
-                  { value: 'stdio', label: 'Stdio (comando locale)' },
+                  { value: 'stdio', label: t('settings.stdioLocalCommand') },
                 ]}
               />
             </div>
             {active.transport === 'http' ? (
               <div className="settings-row">
-                <span className="settings-label">Endpoint URL:</span>
+                <span className="settings-label">{t('settings.endpointUrl')}</span>
                 <input
                   className="mac-input"
                   value={active.endpoint}
@@ -131,7 +132,7 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
             ) : (
               <>
                 <div className="settings-row">
-                  <span className="settings-label">Comando:</span>
+                  <span className="settings-label">{t('settings.command')}</span>
                   <input
                     className="mac-input"
                     value={active.command}
@@ -140,7 +141,7 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
                   />
                 </div>
                 <div className="settings-row">
-                  <span className="settings-label">Argomenti:</span>
+                  <span className="settings-label">{t('settings.arguments')}</span>
                   <input
                     className="mac-input"
                     value={active.args}
@@ -156,11 +157,11 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
                 checked={active.enabled}
                 onChange={(e) => patchServer({ enabled: e.target.checked })}
               />
-              <span>Abilita integrazione IA con questo server MCP</span>
+              <span>{t('settings.enableAiIntegrationWithThis')}</span>
             </label>
             <div className="settings-row">
               <button type="button" className="mac-btn primary" onClick={runTest} disabled={testing}>
-                {testing ? 'Connessione…' : 'Testa connessione & Tool'}
+                {testing ? t('settings.connectingEllipsis') : t('settings.testConnectionTools')}
               </button>
             </div>
             {testState && (
@@ -171,7 +172,7 @@ export const McpTab: React.FC<McpTabProps> = ({ settings, onChange }) => {
           </div>
         ) : (
           <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-            Aggiungi un server MCP con il tasto + per collegare un assistente IA.
+            {t('settings.addAnMcpServerWith')}
           </div>
         )}
       </div>

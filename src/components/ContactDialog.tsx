@@ -3,6 +3,7 @@ import type { Contact, ContactDetails } from '../utils/mailBackend';
 import { useContactPhoto } from '../hooks/useContactPhoto';
 import { ContactPhotoField } from './ContactPhotoField';
 import { MacSelect } from './MacSelect';
+import { MessageKey, t } from '../i18n';
 
 interface ContactDialogProps {
   heading: string;
@@ -19,13 +20,13 @@ interface ContactDialogProps {
 
 type Field = keyof ContactDetails | 'email';
 
-const FIELDS: [Field, string][] = [
-  ['firstName', 'Nome'],
-  ['lastName', 'Cognome'],
-  ['org', 'Azienda'],
-  ['email', 'E-mail'],
-  ['phone', 'Telefono'],
-  ['note', 'Note'],
+const FIELDS: [Field, MessageKey][] = [
+  ['firstName', 'account.firstName'],
+  ['lastName', 'account.lastName'],
+  ['org', 'account.company'],
+  ['email', 'account.emailShort'],
+  ['phone', 'account.phone'],
+  ['note', 'account.notes'],
 ];
 
 /** `*` sempre richiesto; `†` ne basta uno tra quelli segnati. */
@@ -61,10 +62,10 @@ export const ContactDialog: React.FC<ContactDialogProps> = (props) => {
     ) as Partial<Record<Field, string>>;
     const email = trimmed.email ?? '';
     const name = [trimmed.firstName, trimmed.lastName].filter(Boolean).join(' ') || trimmed.org;
-    if (!name) return setError('Scrivi il nome, il cognome o l’azienda.');
-    if (!/^[^\s@]+@[^\s@]+$/.test(email)) return setError('Scrivi un indirizzo e-mail valido.');
+    if (!name) return setError(t('account.enterAFirstNameLast'));
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) return setError(t('account.enterAValidEmailAddress'));
     const sameAsBefore = !props.destinations && props.initial.email.toLowerCase() === email.toLowerCase();
-    if (!sameAsBefore && props.isSaved(book, email)) return setError('È già in questa rubrica.');
+    if (!sameAsBefore && props.isSaved(book, email)) return setError(t('account.alreadyInThisAddressBook'));
     setBusy(true);
     setError('');
     try {
@@ -75,10 +76,10 @@ export const ContactDialog: React.FC<ContactDialogProps> = (props) => {
     }
   };
 
-  const field = ([key, label]: [Field, string], index: number) => (
+  const field = ([key, label]: [Field, MessageKey], index: number) => (
     <label key={key} className="settings-row">
       <span>
-        {label}
+        {t(label)}
         {REQUIRED[key] && <span className="required-mark">{REQUIRED[key]}</span>}:
       </span>
       <input
@@ -110,22 +111,21 @@ export const ContactDialog: React.FC<ContactDialogProps> = (props) => {
           />
           {FIELDS.map(field)}
           <div className="settings-note">
-            <span className="required-mark">*</span> obbligatorio · <span className="required-mark">†</span> almeno uno tra
-            Nome, Cognome e Azienda
+            <span className="required-mark">*</span> {t('account.required')} · <span className="required-mark">†</span> {t('account.atLeastOneOfFirst')}
           </div>
           {props.destinations && (
             <div className="settings-row">
-              <span>Salva in:</span>
+              <span>{t('account.saveTo')}</span>
               <MacSelect value={book} onChange={setBook} options={props.destinations} />
             </div>
           )}
           {error && <div className="settings-note" role="alert">{error}</div>}
           <div className="assistant-footer">
             <button type="button" className="mac-btn" onClick={props.onClose}>
-              Annulla
+              {t('account.cancel')}
             </button>
             <button type="submit" className="mac-btn primary" disabled={busy}>
-              {busy ? 'Salvo…' : 'Salva'}
+              {busy ? t('account.savingEllipsis') : t('account.save')}
             </button>
           </div>
         </div>

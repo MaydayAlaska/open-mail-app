@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t } from '../i18n';
 
 /** Copia negli appunti il codice di accesso di un messaggio. */
 export const CopyCodeButton: React.FC<{ code: string }> = ({ code }) => {
@@ -10,7 +11,7 @@ export const CopyCodeButton: React.FC<{ code: string }> = ({ code }) => {
     );
   return (
     <button type="button" className="mac-btn unsubscribe-btn" onClick={copy}>
-      {copied ? `Copiato: ${code}` : `Copia il codice ${code}`}
+      {copied ? t('reader.copied', { code }) : t('reader.copyCode', { code })}
     </button>
   );
 };

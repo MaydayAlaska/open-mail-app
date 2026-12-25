@@ -4,6 +4,7 @@ import type { MailSettings } from '../components/SettingsModal';
 import type { Attachment, EmailMessage } from '../types';
 import { fromRemote } from './attachments';
 import { loadContent } from './mailBackend';
+import { t } from '../i18n';
 
 export interface ReplyDraft {
   to: string;
@@ -34,9 +35,9 @@ export function replyWithAttachments<T extends ReplyDraft>(
     return open({ ...draft, recipientAttachments: { known, load } });
   }
   ask({
-    title: 'Includere gli allegati nella risposta?',
-    confirmLabel: 'Includi',
+    title: t('reader.includeAttachmentsInTheReply'),
+    confirmLabel: t('reader.include'),
     onConfirm: withFiles,
-    alternative: { label: 'Senza allegati', run: () => open(draft) },
+    alternative: { label: t('reader.withoutAttachments'), run: () => open(draft) },
   });
 }

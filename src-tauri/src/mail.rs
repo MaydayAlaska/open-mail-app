@@ -149,13 +149,13 @@ pub struct OutgoingMail {
 
 fn entry(account_id: &str) -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYRING_SERVICE, account_id)
-        .map_err(|e| format!("Keyring di sistema non disponibile: {e}"))
+        .map_err(|e| tr!("mail.system_keyring_not_available", e = e))
 }
 
 pub fn store_password(account_id: &str, password: &str) -> Result<(), String> {
     entry(account_id)?
         .set_password(password)
-        .map_err(|e| format!("Impossibile salvare la password nel keyring: {e}"))
+        .map_err(|e| tr!("mail.could_not_save_the_password_in", e = e))
 }
 
 /// `Ok(None)` se la voce non c'è; errore se il portachiavi non risponde.
@@ -163,21 +163,21 @@ pub fn find_password(account_id: &str) -> Result<Option<String>, String> {
     match entry(account_id)?.get_password() {
         Ok(password) => Ok(Some(password)),
         Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(format!("Impossibile leggere la password dal keyring: {e}")),
+        Err(e) => Err(tr!("mail.could_not_read_the_password_from_2", e = e)),
     }
 }
 
 pub fn read_password(account_id: &str) -> Result<String, String> {
     entry(account_id)?.get_password().map_err(|e| match e {
-        keyring::Error::NoEntry => "Password non trovata: reinseriscila dalle impostazioni dell'account.".to_string(),
-        other => format!("Impossibile leggere la password dal keyring: {other}"),
+        keyring::Error::NoEntry => tr!("mail.password_not_found_enter_it_again").to_string(),
+        other => tr!("mail.could_not_read_the_password_from", other = other),
     })
 }
 
 pub fn forget_password(account_id: &str) -> Result<(), String> {
     match entry(account_id)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("Impossibile eliminare la password dal keyring: {e}")),
+        Err(e) => Err(tr!("mail.could_not_delete_the_password_from", e = e)),
     }
 }
 
@@ -217,9 +217,7 @@ impl Sealed {
             match bound {
                 Some(host) if *host == asked => {}
                 Some(host) => {
-                    return Err(format!(
-                        "La password è salvata per {host}, non per {asked}. Se il server è cambiato, inseriscila di nuovo (o rimuovi e aggiungi l’account)."
-                    ))
+                    return Err(tr!("mail.the_password_is_saved_for_not", host = host, asked = asked))
                 }
                 None => {
                     *bound = Some(asked);
@@ -245,7 +243,7 @@ pub fn seal_password(account_id: &str, password: &str, incoming: &str, outgoing:
 pub fn password_for(account_id: &str, incoming: Option<&str>, outgoing: Option<&str>) -> Result<String, String> {
     // Le voci con ":" sono la chiave dell'archivio e i token OAuth2: non sono password da spedire.
     if account_id.contains(':') {
-        return Err("Account non valido.".into());
+        return Err(tr!("mail.invalid_account").into());
     }
     let mut sealed = Sealed::parse(read_password(account_id)?);
     if sealed.authorize(incoming, outgoing)? {
@@ -293,31 +291,31 @@ impl async_imap::Authenticator for XOauth2 {
 pub(crate) async fn imap_login(ep: &Endpoint, username: &str, password: &str, oauth: bool) -> Result<ImapSession, String> {
     let tcp = timeout(NET_TIMEOUT, TcpStream::connect((ep.host.as_str(), ep.port)))
         .await
-        .map_err(|_| format!("Tempo scaduto nel collegarsi a {}", ep.host))?
-        .map_err(|e| format!("Impossibile collegarsi a {}:{} ({e})", ep.host, ep.port))?;
+        .map_err(|_| tr!("mail.timed_out_while_connecting_to", p0 = ep.host))?
+        .map_err(|e| tr!("mail.could_not_connect_to", p0 = ep.host, p1 = ep.port, e = e))?;
     let name = ServerName::try_from(ep.host.clone())
-        .map_err(|_| format!("Nome server non valido: {}", ep.host))?;
+        .map_err(|_| tr!("mail.invalid_server_name", p0 = ep.host))?;
     let tls = tls_connector()
         .connect(name, tcp)
         .await
-        .map_err(|e| format!("Connessione sicura a {} non riuscita: {e}", ep.host))?;
+        .map_err(|e| tr!("mail.secure_connection_to_failed", p0 = ep.host, e = e))?;
     let mut client = async_imap::Client::new(tls);
     match client.read_response().await {
         Some(Ok(_)) => {}
-        Some(Err(e)) => return Err(format!("Il server IMAP non ha risposto: {e}")),
-        None => return Err("Il server IMAP ha chiuso la connessione.".into()),
+        Some(Err(e)) => return Err(tr!("mail.the_imap_server_did_not_respond", e = e)),
+        None => return Err(tr!("mail.the_imap_server_closed_the_connection").into()),
     }
     if oauth {
         let response = format!("user={username}\x01auth=Bearer {password}\x01\x01");
         client
             .authenticate("XOAUTH2", XOauth2 { response })
             .await
-            .map_err(|(e, _)| format!("Accesso IMAP rifiutato: {e}"))
+            .map_err(|(e, _)| tr!("mail.imap_sign_in_refused", e = e))
     } else {
         client
             .login(username, password)
             .await
-            .map_err(|(e, _)| format!("Accesso IMAP rifiutato: {e}"))
+            .map_err(|(e, _)| tr!("mail.imap_sign_in_refused", e = e))
     }
 }
 
@@ -448,7 +446,7 @@ fn listed_parts<'x>(msg: &'x ParsedMessage<'x>, inline: &[String]) -> Vec<&'x Me
 pub fn extract_attachments(raw: &[u8]) -> Result<Vec<(String, String, Vec<u8>)>, String> {
     let msg = MessageParser::default()
         .parse(raw)
-        .ok_or("Il messaggio non è leggibile.")?;
+        .ok_or(tr!("mail.the_message_cannot_be_read"))?;
     let (_, inline) = readable_html(&msg);
     Ok(listed_parts(&msg, &inline)
         .into_iter()
@@ -630,7 +628,7 @@ pub fn parse_message(
         to: addr_list(msg.to()),
         cc: addr_list(msg.cc()),
         bcc: addr_list(msg.bcc()),
-        subject: msg.subject().unwrap_or("(nessun oggetto)").to_string(),
+        subject: msg.subject().unwrap_or_default().to_string(),
         preview,
         body,
         html,
@@ -720,7 +718,7 @@ pub async fn redirect(
     from: &str,
     to: &[String],
 ) -> Result<(), String> {
-    let address = |a: &str| a.parse::<lettre::Address>().map_err(|_| format!("Indirizzo non valido: {a}"));
+    let address = |a: &str| a.parse::<lettre::Address>().map_err(|_| tr!("mail.invalid_address", a = a));
     let sender = address(from)?;
     let recipients = to.iter().map(|a| address(a)).collect::<Result<Vec<_>, _>>()?;
     let domain = sender.domain().to_string();
@@ -729,22 +727,22 @@ pub async fn redirect(
         .map(|d| d.as_nanos())
         .unwrap_or_default();
     let data = resent(raw, from, to, &chrono::Utc::now().to_rfc2822(), &format!("{nanos}@{domain}"));
-    let envelope = Envelope::new(Some(sender), recipients).map_err(|_| "Indica almeno un destinatario.".to_string())?;
+    let envelope = Envelope::new(Some(sender), recipients).map_err(|_| tr!("mail.enter_at_least_one_recipient").to_string())?;
     smtp_transport(ep, username, password, oauth)?
         .send_raw(&envelope, &data)
         .await
-        .map_err(|e| format!("Invio non riuscito: {e}"))?;
+        .map_err(|e| tr!("mail.sending_failed", e = e))?;
     Ok(())
 }
 
 /// Il messaggio con ogni allegato sostituito da una riga che lo nomina; `None` se non ne ha.
 pub fn without_attachments(raw: &[u8]) -> Result<Option<Vec<u8>>, String> {
-    let msg = MessageParser::default().parse(raw).ok_or("Il messaggio non è leggibile.")?;
+    let msg = MessageParser::default().parse(raw).ok_or(tr!("mail.the_message_cannot_be_read"))?;
     if matches!(
         msg.content_type().map(|c| (c.ctype(), c.subtype())),
         Some(("multipart", Some("signed" | "encrypted")))
     ) {
-        return Err("Il messaggio è firmato o cifrato: togliere gli allegati lo renderebbe illeggibile.".into());
+        return Err(tr!("mail.the_message_is_signed_or_encrypted").into());
     }
     let (_, inline) = readable_html(&msg);
     let mut parts: Vec<(usize, usize, String)> = listed_parts(&msg, &inline)
@@ -756,7 +754,7 @@ pub fn without_attachments(raw: &[u8]) -> Result<Option<Vec<u8>>, String> {
     }
     parts.sort_unstable_by_key(|p| p.0);
     let note = |name: &str| {
-        format!("Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n[Allegato rimosso: {name}]")
+        tr!("mail.content_type_text_plain_charset_utf", name = name)
     };
     let mut out = Vec::with_capacity(raw.len());
     let mut done = 0;
@@ -801,7 +799,7 @@ fn smtp_transport(
             tls = tls.add_root_certificate(c);
         }
     }
-    let tls = tls.build_rustls().map_err(|e| format!("Impostazioni TLS non valide: {e}"))?;
+    let tls = tls.build_rustls().map_err(|e| tr!("mail.invalid_tls_settings", e = e))?;
     // 465: TLS fin dall'inizio; qualsiasi altra porta (587): STARTTLS obbligatorio.
     let mode = if ep.port == 465 { Tls::Wrapper(tls) } else { Tls::Required(tls) };
     // "dangerous" indica solo che il TLS lo configuriamo noi: la verifica resta attiva.
@@ -820,14 +818,14 @@ pub async fn test_smtp(ep: &Endpoint, username: &str, password: &str, oauth: boo
     let ok = smtp_transport(ep, username, password, oauth)?
         .test_connection()
         .await
-        .map_err(|e| format!("Accesso SMTP non riuscito: {e}"))?;
-    if ok { Ok(()) } else { Err("Il server SMTP non ha accettato la connessione.".into()) }
+        .map_err(|e| tr!("mail.smtp_sign_in_failed", e = e))?;
+    if ok { Ok(()) } else { Err(tr!("mail.the_smtp_server_did_not_accept").into()) }
 }
 
 fn sender(mail: &OutgoingMail) -> Result<Mailbox, String> {
     format!("{} <{}>", mail.from_name.replace(['<', '>', '"'], ""), mail.from_email)
         .parse()
-        .map_err(|e| format!("Mittente non valido: {e}"))
+        .map_err(|e| tr!("mail.invalid_sender", e = e))
 }
 
 fn compose(mail: &OutgoingMail, keep_bcc: bool, draft: bool) -> Result<Message, String> {
@@ -837,19 +835,19 @@ fn compose(mail: &OutgoingMail, keep_bcc: bool, draft: bool) -> Result<Message, 
         builder = builder.keep_bcc();
     }
     if mail.to.is_empty() && !draft {
-        return Err("Indica almeno un destinatario.".into());
+        return Err(tr!("mail.enter_at_least_one_recipient").into());
     }
     for a in &mail.to {
-        builder = builder.to(a.parse().map_err(|_| format!("Indirizzo non valido: {a}"))?);
+        builder = builder.to(a.parse().map_err(|_| tr!("mail.invalid_address", a = a))?);
     }
     for a in &mail.cc {
-        builder = builder.cc(a.parse().map_err(|_| format!("Indirizzo non valido: {a}"))?);
+        builder = builder.cc(a.parse().map_err(|_| tr!("mail.invalid_address", a = a))?);
     }
     for a in &mail.bcc {
-        builder = builder.bcc(a.parse().map_err(|_| format!("Indirizzo non valido: {a}"))?);
+        builder = builder.bcc(a.parse().map_err(|_| tr!("mail.invalid_address", a = a))?);
     }
     if let Some(r) = mail.reply_to.as_deref().filter(|r| !r.is_empty()) {
-        builder = builder.reply_to(r.parse().map_err(|_| format!("Indirizzo di risposta non valido: {r}"))?);
+        builder = builder.reply_to(r.parse().map_err(|_| tr!("mail.invalid_reply_to_address", r = r))?);
     }
     if let Some((number, word)) = match mail.priority.as_deref() {
         Some("high") => Some(("1", "high")),
@@ -867,7 +865,7 @@ fn compose(mail: &OutgoingMail, keep_bcc: bool, draft: bool) -> Result<Message, 
     if draft {
         // Una bozza può non avere destinatari; la busta non viene mai usata.
         let envelope = Envelope::new(Some(from.email.clone()), vec![from.email])
-            .map_err(|e| format!("Impossibile comporre la bozza: {e}"))?;
+            .map_err(|e| tr!("mail.could_not_compose_the_draft", e = e))?;
         builder = builder.envelope(envelope);
     }
     let mut body = content(mail)?;
@@ -878,7 +876,7 @@ fn compose(mail: &OutgoingMail, keep_bcc: bool, draft: bool) -> Result<Message, 
     }
     builder
         .multipart(body)
-        .map_err(|e| format!("Impossibile comporre il messaggio: {e}"))
+        .map_err(|e| tr!("mail.could_not_compose_the_message", e = e))
 }
 
 /// Limite complessivo degli allegati: oltre, quasi tutti i server rifiutano.
@@ -895,7 +893,7 @@ fn content(mail: &OutgoingMail) -> Result<MultiPart, String> {
                 // Le immagini del testo viaggiano insieme all'HTML (multipart/related) e lo
                 // richiamano con `cid:`: così le mostrano tutti i programmi di posta.
                 if images.iter().map(|i| i.data.len()).sum::<usize>() > ATTACHMENT_LIMIT {
-                    return Err("Le immagini nel testo superano i 25 MB.".into());
+                    return Err(tr!("mail.the_images_in_the_text_exceed").into());
                 }
                 let mut related = MultiPart::related().singlepart(SinglePart::html(clean));
                 for image in images {
@@ -923,10 +921,10 @@ fn content(mail: &OutgoingMail) -> Result<MultiPart, String> {
     for a in &mail.attachments {
         let bytes = BASE64
             .decode(&a.data)
-            .map_err(|_| format!("Allegato non leggibile: {}", a.name))?;
+            .map_err(|_| tr!("mail.unreadable_attachment", p0 = a.name))?;
         total += bytes.len();
         if total > ATTACHMENT_LIMIT {
-            return Err("Gli allegati superano i 25 MB.".into());
+            return Err(tr!("mail.attachments_too_large").into());
         }
         let kind = ContentType::parse(&a.content_type)
             .or_else(|_| ContentType::parse("application/octet-stream"))
@@ -981,7 +979,7 @@ pub async fn send_mail(
     smtp_transport(ep, username, password, oauth)?
         .send(message)
         .await
-        .map_err(|e| format!("Invio non riuscito: {e}"))?;
+        .map_err(|e| tr!("mail.sending_failed", e = e))?;
     Ok(())
 }
 

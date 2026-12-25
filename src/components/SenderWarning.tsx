@@ -1,5 +1,6 @@
 import React from 'react';
 import type { SenderWarningInfo } from '../utils/mailBackend';
+import { t } from '../i18n';
 
 interface Props {
   warning: SenderWarningInfo;
@@ -16,12 +17,12 @@ export const SenderWarning: React.FC<Props> = ({ warning, onTrust, onBlock }) =>
       <div className="sender-warning-actions">
         {onBlock && (
           <button type="button" className="mac-btn" onClick={onBlock}>
-            Blocca mittente
+            {t('reader.blockSender')}
           </button>
         )}
         {onTrust && (
           <button type="button" className="mac-btn" onClick={onTrust}>
-            Mi fido
+            {t('reader.trust')}
           </button>
         )}
       </div>

@@ -6,6 +6,7 @@ import type { MailSettings } from '../SettingsModal';
 import type { EmailMessage, MailboxId } from '../../types';
 import { RulePreview } from './RulePreview';
 import type { MailRule } from '../../utils/rules';
+import { t } from '../../i18n';
 
 interface Props {
   settings: MailSettings;
@@ -28,7 +29,7 @@ export const AddressList: React.FC<{
         <button
           type="button"
           className="accounts-pm-btn"
-          title="Rimuovi"
+          title={t('settings.remove')}
           onClick={() => onChange(items.filter((e) => e !== email))}
         >
           <AppIcon id="close" size={13} />
@@ -58,12 +59,11 @@ export const RulesTab: React.FC<
   return (
     <>
       <div className="settings-note">
-        Le regole agiscono sulla posta in arrivo mentre l’app è aperta, nell’ordine in cui sono
-        elencate. Dopo il primo spostamento le successive si saltano.
+        {t('settings.rulesActOnIncomingMail')}
       </div>
       <div className="rules-layout">
         <div className="rules-table">
-          <div className="rules-table-head">Descrizione</div>
+          <div className="rules-table-head">{t('settings.description')}</div>
           <div className="rules-table-body">
             {rules.map((r) => (
               <div
@@ -83,7 +83,7 @@ export const RulesTab: React.FC<
             onClick={() =>
               add({
                 id: `rule-${Date.now()}`,
-                name: `Regola ${rules.length + 1}`,
+                name: t('settings.newRuleName', { count: rules.length + 1 }),
                 match: 'all',
                 conditions: [{ field: 'from', value: '' }],
                 markRead: false,
@@ -91,15 +91,15 @@ export const RulesTab: React.FC<
               })
             }
           >
-            Aggiungi regola
+            {t('settings.addRule')}
           </button>
           <button
             type="button"
             className="mac-btn"
             disabled={!rule}
-            onClick={() => rule && add({ ...rule, id: `rule-${Date.now()}`, name: `${rule.name} copia` })}
+            onClick={() => rule && add({ ...rule, id: `rule-${Date.now()}`, name: t('app.copyName', { name: rule.name }) })}
           >
-            Duplica
+            {t('settings.duplicate')}
           </button>
           <button
             type="button"
@@ -107,14 +107,14 @@ export const RulesTab: React.FC<
             disabled={!rule}
             onClick={() => rule && save(rules.filter((r) => r.id !== rule.id))}
           >
-            Rimuovi
+            {t('settings.remove')}
           </button>
         </div>
       </div>
       {rule && (
         <div className="settings-group rule-card" key={rule.id}>
           <div className="settings-row">
-            <span className="settings-label">Descrizione:</span>
+            <span className="settings-label">{t('account.description')}</span>
             <input
               className="mac-input"
               value={rule.name}
@@ -123,11 +123,11 @@ export const RulesTab: React.FC<
           </div>
         <ConditionsEditor value={rule} onChange={(c) => update({ ...rule, ...c })} />
         <div className="settings-row">
-          <span className="settings-label">Sposta in:</span>
+          <span className="settings-label">{t('settings.moveTo')}</span>
           <MacSelect
             value={rule.moveTo ?? ''}
             onChange={(v) => update({ ...rule, moveTo: (v || undefined) as MailboxId })}
-            options={[{ value: '', label: 'Non spostare' }, ...targets]}
+            options={[{ value: '', label: t('settings.dontMove') }, ...targets]}
           />
         </div>
         <label className="settings-check">
@@ -136,7 +136,7 @@ export const RulesTab: React.FC<
             checked={rule.markRead}
             onChange={(e) => update({ ...rule, markRead: e.target.checked })}
           />
-          <span>Segna come letto</span>
+          <span>{t('settings.markAsRead')}</span>
         </label>
         <label className="settings-check">
           <input
@@ -144,14 +144,14 @@ export const RulesTab: React.FC<
             checked={rule.flag}
             onChange={(e) => update({ ...rule, flag: e.target.checked })}
           />
-          <span>Contrassegna</span>
+          <span>{t('settings.flag')}</span>
         </label>
         <RulePreview rule={rule} messages={messages} onApply={onApply} />
         </div>
       )}
       <AddressList
-        title="Mittenti VIP"
-        empty="Nessun VIP. Aggiungili dal menu di un messaggio."
+        title={t('settings.vipSenders')}
+        empty={t('settings.noVipsAddThemFrom')}
         items={settings.vipSenders}
         onChange={(vipSenders) => onChange({ ...settings, vipSenders })}
       />
@@ -168,22 +168,21 @@ export const JunkTab: React.FC<Props> = ({ settings, onChange }) => (
           checked={settings.junkFilter}
           onChange={(e) => onChange({ ...settings, junkFilter: e.target.checked })}
         />
-        <span>Filtra la posta indesiderata</span>
+        <span>{t('settings.filterJunkMail')}</span>
       </label>
       <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-        Il filtro impara sul tuo computer da ciò che sposti in Indesiderata. Inizia a decidere con
-        almeno 10 messaggi indesiderati e 10 messaggi letti.
+        {t('settings.theFilterLearnsOnYour')}
       </div>
     </div>
     <AddressList
-      title="Mittenti bloccati"
-      empty="Nessun mittente bloccato. Puoi bloccarlo dal menu di un messaggio."
+      title={t('settings.blockedSenders')}
+      empty={t('settings.noBlockedSenderYouCan')}
       items={settings.blockedSenders}
       onChange={(blockedSenders) => onChange({ ...settings, blockedSenders })}
     />
     <AddressList
-      title="Mittenti fidati"
-      empty="Nessun mittente fidato. Puoi aggiungerlo dall’avviso su un messaggio."
+      title={t('settings.trustedSenders')}
+      empty={t('settings.noTrustedSenderYouCan')}
       items={settings.trustedSenders}
       onChange={(trustedSenders) => onChange({ ...settings, trustedSenders })}
     />

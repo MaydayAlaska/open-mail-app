@@ -20,6 +20,7 @@ import { adaptSignatureColors, sanitizeSignatureHtml } from '../utils/signatureH
 import { useCleanSignature } from '../hooks/useCleanSignature';
 import { useSubstitutions } from '../hooks/useSubstitutions';
 import type { TypingPrefs } from '../utils/substitutions';
+import { locale, t } from '../i18n';
 
 interface ComposeModalProps {
   accounts: MailAccount[];
@@ -88,9 +89,9 @@ function laterOptions() {
   const tonight = at(0, 21);
   const monday = (8 - new Date().getDay()) % 7 || 7;
   return [
-    ...(tonight.getTime() > Date.now() ? [{ at: tonight, label: 'Stasera (21:00)' }] : []),
-    { at: at(1, 8), label: 'Domani mattina (08:00)' },
-    { at: at(monday, 8), label: 'Lunedì mattina (08:00)' },
+    ...(tonight.getTime() > Date.now() ? [{ at: tonight, label: t('compose.tonight2100') }] : []),
+    { at: at(1, 8), label: t('compose.tomorrowMorning0800') },
+    { at: at(monday, 8), label: t('compose.mondayMorning0800') },
   ];
 }
 
@@ -289,7 +290,6 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     setSendError('');
     const result = await onSend({
       ...base,
-      subject: base.subject || '(Nessun oggetto)',
       scheduledAt: later?.at.getTime(),
       scheduledLabel: later?.label,
     });
@@ -320,7 +320,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     if (pgp.encrypt) {
       setAskDraft(false);
       setSendError(
-        'La bozza verrebbe salvata in chiaro sul server: togli “Cifra” per salvarla, oppure scartala.'
+        t('compose.theDraftWouldBeSaved')
       );
       return;
     }
@@ -339,7 +339,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     e.target.value = '';
     const current = attachments.reduce((n, a) => n + decodedSize(a.data ?? ''), 0);
     if (files.reduce((n, f) => n + f.size, current) > ATTACHMENT_LIMIT) {
-      setSendError('Gli allegati superano i 25 MB.');
+      setSendError(t('compose.attachmentsExceed25Mb'));
       return;
     }
     try {
@@ -347,7 +347,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       setAttachments((prev) => [...prev, ...added]);
       setSendError('');
     } catch {
-      setSendError('Impossibile leggere il file.');
+      setSendError(t('compose.couldNotReadTheFile'));
     }
   };
 
@@ -505,7 +505,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               <button
                 type="button"
                 className="pill-btn"
-                title="Modalità risposta"
+                title={t('compose.replyMode')}
               >
                 <AppIcon id="reply" size={14} />
               </button>
@@ -513,7 +513,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 type="button"
                 className={`pill-btn ${showFormatBar ? 'active' : ''}`}
                 onClick={() => setShowFormatBar((v) => !v)}
-                title="Mostra/nascondi barra formato (Aa)"
+                title={t('compose.showHideFormatBarAa')}
                 style={{ fontWeight: 600, fontSize: 13 }}
               >
                 Aa
@@ -526,7 +526,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                   onClick={() =>
                     setOpenPopover((p) => (p === 'emoji' ? null : 'emoji'))
                   }
-                  title="Inserisci emoji"
+                  title={t('compose.insertEmoji')}
                 >
                   <AppIcon id="emoji" size={14} />
                 </button>
@@ -550,7 +550,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 type="button"
                 className={`pill-btn ${markdownMode ? 'active' : ''}`}
                 onClick={toggleMarkdownMode}
-                title="Modalità Markdown"
+                title={t('compose.markdownMode')}
               >
                 <AppIcon id="markdown" size={14} />
               </button>
@@ -560,7 +560,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                   type="button"
                   className={`pill-btn ${markdownPreview ? 'active' : ''}`}
                   onClick={() => setMarkdownPreview((v) => !v)}
-                  title="Anteprima Markdown"
+                  title={t('compose.markdownPreview')}
                 >
                   <AppIcon id="preview" size={14} />
                 </button>
@@ -575,7 +575,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 onClick={() =>
                   setOpenPopover((p) => (p === 'headers' ? null : 'headers'))
                 }
-                title="Campi intestazione"
+                title={t('compose.headerFields')}
                 style={{ gap: 2, padding: '0 8px' }}
               >
                 <AppIcon id="headerFields" size={14} />
@@ -584,15 +584,15 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               {openPopover === 'headers' && (
                 <div className="mac-select-menu toolbar-dropdown-menu">
                   {[
-                    { label: 'Campo indirizzo Cc', state: showCc, set: setShowCc },
-                    { label: 'Campo indirizzo Ccn', state: showBcc, set: setShowBcc },
+                    { label: t('compose.ccAddressField'), state: showCc, set: setShowCc },
+                    { label: t('compose.bccAddressField'), state: showBcc, set: setShowBcc },
                     {
-                      label: 'Campo indirizzo Rispondi a',
+                      label: t('compose.replyToAddressField'),
                       state: showReplyTo,
                       set: setShowReplyTo,
                     },
                     {
-                      label: 'Campo priorità',
+                      label: t('compose.priorityField'),
                       state: showPriority,
                       set: setShowPriority,
                     },
@@ -629,7 +629,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 type="button"
                 className="pill-btn"
                 onClick={() => fileInputRef.current?.click()}
-                title="Allega file"
+                title={t('compose.attachFile')}
                 style={{ gap: 2, padding: '0 8px' }}
               >
                 <AppIcon id="attachment" size={14} />
@@ -651,7 +651,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 className="pill-btn"
                 disabled={!richText || markdownMode}
                 onClick={() => imageInputRef.current?.click()}
-                title={richText && !markdownMode ? 'Inserisci immagine nel testo' : 'Le immagini nel testo richiedono il testo formattato'}
+                title={richText && !markdownMode ? t('compose.insertImageInText') : t('compose.imagesInTheTextRequire')}
                 style={{ padding: '0 8px' }}
               >
                 <AppIcon id="image" size={14} />
@@ -667,7 +667,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 onClick={() =>
                   setOpenPopover((p) => (p === 'sendLater' ? null : 'sendLater'))
                 }
-                title="Invia più tardi"
+                title={t('compose.sendLater')}
                 style={{ gap: 2, padding: '0 8px' }}
               >
                 <AppIcon id="sendLater" size={14} />
@@ -701,7 +701,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             className="compose-send-pill"
             disabled={!to.trim() || sending}
             onClick={() => triggerSend()}
-            title="Invia"
+            title={t('compose.send')}
           >
             <AppIcon id="send" size={15} strokeWidth={2.5} />
           </button>
@@ -712,15 +712,15 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             role="alertdialog"
             style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', fontSize: 12 }}
           >
-            <span style={{ flex: 1 }}>Vuoi salvare questo messaggio come bozza?</span>
+            <span style={{ flex: 1 }}>{t('compose.doYouWantToSave')}</span>
             <button type="button" className="mac-btn" disabled={sending} onClick={onClose}>
-              Non salvare
+              {t('compose.dontSave')}
             </button>
             <button type="button" className="mac-btn" disabled={sending} onClick={() => setAskDraft(false)}>
-              Annulla
+              {t('account.cancel')}
             </button>
             <button type="button" className="mac-btn primary" disabled={sending} onClick={storeDraft}>
-              Salva bozza
+              {t('compose.saveDraft')}
             </button>
           </div>
         )}
@@ -730,8 +730,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             role="alert"
             style={{ padding: '6px 14px', fontSize: 12, color: '#ff453a', lineHeight: 1.4 }}
           >
-            Il messaggio originale era cifrato: senza “Cifra”, testo e allegati decifrati partono in
-            chiaro.
+            {t('compose.theOriginalMessageWasEncrypted')}
           </div>
         )}
 
@@ -747,13 +746,13 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
         {/* Header Fields */}
         <div className="compose-field" style={{ justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
-            <label>A:</label>
+            <label>{t('reader.to')}:</label>
             <RecipientInput
               value={to}
               onChange={setTo}
               candidates={contacts}
               otherFields={[cc, bcc]}
-              placeholder="nome@esempio.com"
+              placeholder={t('compose.addressExample')}
               autoFocus
             />
           </div>
@@ -764,7 +763,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               onClick={() =>
                 setOpenPopover((p) => (p === 'contacts' ? null : 'contacts'))
               }
-              title="Aggiungi destinatario da Contatti"
+              title={t('compose.addRecipientFromContacts')}
             >
               <AppIcon id="plus" size={12} />
             </button>
@@ -773,7 +772,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                 {contacts.length === 0 && (
                   <button type="button" className="mac-select-option" disabled>
                     <span className="mac-select-check" />
-                    Nessun contatto
+                    {t('compose.noContacts')}
                   </button>
                 )}
                 {contacts.slice(0, 12).map((c) => (
@@ -807,7 +806,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
         )}
         {showBcc && (
           <div className="compose-field">
-            <label>Ccn:</label>
+            <label>{t('compose.bcc')}</label>
             <RecipientInput
               value={bcc}
               onChange={setBcc}
@@ -818,22 +817,22 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
         )}
         {showReplyTo && (
           <div className="compose-field">
-            <label>Rispondi a:</label>
+            <label>{t('compose.replyTo')}</label>
             <input value={replyTo} onChange={(e) => setReplyTo(e.target.value)} />
           </div>
         )}
         <div className="compose-field">
-          <label>Oggetto:</label>
+          <label>{t('compose.subject')}</label>
           <input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Oggetto del messaggio"
+            placeholder={t('compose.messageSubject')}
           />
         </div>
         <div className="compose-field" style={{ justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <label>Da:</label>
+              <label>{t('compose.from')}:</label>
               <MacSelect
                 value={fromAccount.id}
                 onChange={setFromId}
@@ -851,7 +850,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                     checked={pgp.sign}
                     onChange={(e) => setPgp({ ...pgp, sign: e.target.checked })}
                   />
-                  <span>Firma PGP</span>
+                  <span>{t('compose.pgpSignature')}</span>
                 </label>
                 <label className="settings-check">
                   <input
@@ -859,12 +858,12 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                     checked={pgp.encrypt}
                     onChange={(e) => setPgp({ ...pgp, encrypt: e.target.checked })}
                   />
-                  <span>Cifra</span>
+                  <span>{t('compose.encrypt')}</span>
                 </label>
               </>
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <label style={{ minWidth: 'auto' }}>Firma:</label>
+              <label style={{ minWidth: 'auto' }}>{t('compose.signature')}</label>
               <MacSelect
                 value={selectedSigId}
                 onChange={(v) => {
@@ -875,9 +874,9 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                   setSelectedSigId(v);
                 }}
                 options={[
-                  { value: 'none', label: 'Nessuna' },
+                  { value: 'none', label: t('compose.none') },
                   ...signatures.map((s) => ({ value: s.id, label: s.name })),
-                  { value: '__edit__', label: 'Modifica firme…' },
+                  { value: '__edit__', label: t('compose.editSignaturesEllipsis') },
                 ]}
               />
             </div>
@@ -888,9 +887,9 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               value={priority}
               onChange={setPriority}
               options={[
-                { value: 'normal', label: 'Priorità normale' },
-                { value: 'high', label: 'Priorità alta' },
-                { value: 'low', label: 'Priorità bassa' },
+                { value: 'normal', label: t('compose.normalPriority') },
+                { value: 'high', label: t('compose.highPriority') },
+                { value: 'low', label: t('compose.lowPriority') },
               ]}
             />
           )}
@@ -954,7 +953,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
           <div className="compose-attachments-bar">
             {fromAccount?.demo && (
               <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Demo: i file non vengono inviati
+                {t('compose.demoFilesAreNotSent')}
               </span>
             )}
             {attachments.map((att, idx) => (
@@ -969,7 +968,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
                   onClick={() =>
                     setAttachments((prev) => prev.filter((_, i) => i !== idx))
                   }
-                  title="Rimuovi allegato"
+                  title={t('compose.removeAttachment')}
                 >
                   <AppIcon id="close" size={11} />
                 </button>
@@ -983,7 +982,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             <div
               className="compose-editor compose-md-preview"
               dangerouslySetInnerHTML={{
-                __html: renderMarkdownToHtml(markdownText || '*Nessun contenuto*'),
+                __html: renderMarkdownToHtml(markdownText || t('compose.noContent')),
               }}
             />
           ) : (
@@ -992,7 +991,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               className="compose-textarea compose-md-input"
               value={markdownText}
               onChange={(e) => setMarkdownText(e.target.value)}
-              placeholder="Scrivi in Markdown (# Titolo, **grassetto**, *corsivo*, - lista, [link](https://...))"
+              placeholder={t('compose.writeInMarkdownHeadingBold')}
             />
           )
         ) : (
@@ -1000,12 +999,12 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             ref={editorRef}
             className="compose-editor"
             spellCheck={typing.spellcheck}
-            lang="it"
+            lang={locale()}
             contentEditable
             onPaste={safePaste.onPaste}
             onDrop={safePaste.onDrop}
             suppressContentEditableWarning
-            data-placeholder="Scrivi il messaggio..."
+            data-placeholder={t('compose.writeYourMessage')}
           />
         )}
 

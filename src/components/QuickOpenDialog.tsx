@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { MailboxId } from '../types';
-import { locale } from '../i18n';
+import { locale, t } from '../i18n';
 
 export interface BoxOption {
   id: MailboxId;
@@ -46,7 +46,7 @@ export const QuickOpenDialog: React.FC<{
           <input
             className="mac-input"
             autoFocus
-            placeholder="Nome della casella"
+            placeholder={t('app.mailboxName')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -65,7 +65,7 @@ export const QuickOpenDialog: React.FC<{
                 {box.label}
               </button>
             ))}
-            {found.length === 0 && <p>Nessuna casella.</p>}
+            {found.length === 0 && <p>{t('app.noMailboxes')}</p>}
           </div>
         </div>
       </div>

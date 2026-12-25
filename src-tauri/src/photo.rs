@@ -17,16 +17,16 @@ const QUALITY: u8 = 85;
 
 /// JPEG 400×400: ritaglio al centro, trasparenze su bianco, orientamento applicato, niente metadati.
 pub fn to_jpeg(bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let unreadable = |_| "Immagine non leggibile.".to_string();
+    let unreadable = |_| tr!("photo.unreadable_image").to_string();
     if bytes.len() > MAX_INPUT {
-        return Err("L’immagine supera i 10 MB.".into());
+        return Err(tr!("photo.the_image_exceeds_10_mb").into());
     }
     let mut reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?;
     if !matches!(
         reader.format(),
         Some(ImageFormat::Jpeg | ImageFormat::Png | ImageFormat::WebP | ImageFormat::Gif)
     ) {
-        return Err("Formato non accettato: usa JPEG, PNG, WebP o GIF.".into());
+        return Err(tr!("photo.format_not_accepted_use_jpeg_png").into());
     }
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_SIDE);
@@ -55,9 +55,9 @@ pub fn data_url(jpeg: &[u8]) -> String {
 pub fn decode(data: &str) -> Result<Vec<u8>, String> {
     let data = data.split_once(";base64,").map_or(data, |(_, rest)| rest);
     if data.len() > MAX_INPUT / 3 * 4 + 4 {
-        return Err("L’immagine supera i 10 MB.".into());
+        return Err(tr!("photo.the_image_exceeds_10_mb").into());
     }
-    STANDARD.decode(data).map_err(|_| "Immagine non leggibile.".into())
+    STANDARD.decode(data).map_err(|_| tr!("photo.unreadable_image").into())
 }
 
 /// Vero per gli indirizzi di Internet: un link non deve raggiungere il computer o la rete di casa.
@@ -85,15 +85,15 @@ fn public(ip: IpAddr) -> bool {
 
 /// Scarica senza credenziali né cookie, seguendo i rinvii uno alla volta.
 async fn download(link: &str) -> Result<Vec<u8>, String> {
-    let mut url = Url::parse(link.trim()).map_err(|_| "Link non valido.")?;
+    let mut url = Url::parse(link.trim()).map_err(|_| tr!("photo.invalid_link"))?;
     for _ in 0..5 {
-        let host = url.host_str().filter(|_| url.scheme() == "https").ok_or("Serve un link https.")?.to_string();
+        let host = url.host_str().filter(|_| url.scheme() == "https").ok_or(tr!("photo.an_https_link_is_required"))?.to_string();
         let port = url.port_or_known_default().unwrap_or(443);
         let bare = host.trim_start_matches('[').trim_end_matches(']');
         let found: Vec<SocketAddr> =
-            tokio::net::lookup_host((bare, port)).await.map_err(|_| "Sito non trovato.")?.collect();
+            tokio::net::lookup_host((bare, port)).await.map_err(|_| tr!("photo.site_not_found"))?.collect();
         if found.is_empty() || !found.iter().all(|a| public(a.ip())) {
-            return Err("Il link porta a un indirizzo della rete locale.".into());
+            return Err(tr!("photo.the_link_points_to_a_local").into());
         }
         // Ci si collega proprio agli indirizzi controllati.
         let client = reqwest::Client::builder()
@@ -105,25 +105,25 @@ async fn download(link: &str) -> Result<Vec<u8>, String> {
             .no_proxy()
             .build()
             .map_err(|e| e.to_string())?;
-        let mut response = client.get(url.clone()).send().await.map_err(|_| "Immagine non scaricabile.")?;
+        let mut response = client.get(url.clone()).send().await.map_err(|_| tr!("photo.the_image_cannot_be_downloaded"))?;
         if response.status().is_redirection() {
             let next = response.headers().get("location").and_then(|v| v.to_str().ok());
-            url = next.and_then(|n| url.join(n).ok()).ok_or("Rinvio non valido.")?;
+            url = next.and_then(|n| url.join(n).ok()).ok_or(tr!("photo.invalid_redirect"))?;
             continue;
         }
         if !response.status().is_success() {
             return Err(format!("Il sito ha risposto {}.", response.status()));
         }
         let mut body = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|_| "Scaricamento interrotto.")? {
+        while let Some(chunk) = response.chunk().await.map_err(|_| tr!("photo.download_interrupted"))? {
             body.extend_from_slice(&chunk);
             if body.len() > MAX_INPUT {
-                return Err("L’immagine supera i 10 MB.".into());
+                return Err(tr!("photo.the_image_exceeds_10_mb").into());
             }
         }
         return Ok(body);
     }
-    Err("Troppi rinvii.".into())
+    Err(tr!("photo.too_many_redirects").into())
 }
 
 async fn converted(bytes: Vec<u8>) -> Result<String, String> {

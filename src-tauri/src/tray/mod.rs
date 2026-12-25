@@ -36,8 +36,8 @@ pub fn show(app: &AppHandle) {
 /// Nasconde la finestra. Se l'icona non si può mostrare torna un errore e la finestra resta.
 #[tauri::command]
 pub fn hide_to_tray(app: AppHandle) -> Result<(), String> {
-    let unavailable = crate::i18n::text().tray_unavailable;
-    platform::show_icon(&app).map_err(|_| unavailable.to_string())?;
+    let unavailable = tr!("tray.unavailable");
+    platform::show_icon(&app).map_err(|_| unavailable.clone())?;
     let window = app.get_webview_window("main").ok_or(unavailable)?;
     window.hide().map_err(|e| e.to_string())
 }

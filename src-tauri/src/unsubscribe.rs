@@ -42,7 +42,7 @@ fn public(ip: IpAddr) -> bool {
 }
 
 fn accepted(url: &str) -> Result<Url, String> {
-    let refused = || "L’indirizzo di disiscrizione non è ammesso.".to_string();
+    let refused = || tr!("unsubscribe.the_unsubscribe_address_is_not_allowed").to_string();
     let url = Url::parse(url).map_err(|_| refused())?;
     let plain = url.scheme() == "https" && url.username().is_empty() && url.password().is_none();
     if plain && url.host_str().is_some() { Ok(url) } else { Err(refused()) }
@@ -54,10 +54,10 @@ pub async fn unsubscribe(url: String) -> Result<(), String> {
     let url = accepted(&url)?;
     let host = url.host_str().unwrap_or_default().trim_matches(['[', ']']).to_string();
     let port = url.port_or_known_default().unwrap_or(443);
-    let failed = |_| "Il mittente non ha risposto.".to_string();
+    let failed = |_| tr!("unsubscribe.the_sender_did_not_respond").to_string();
     let addresses: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), port)).await.map_err(failed)?.collect();
     if addresses.is_empty() || !addresses.iter().all(|a| public(a.ip())) {
-        return Err("L’indirizzo di disiscrizione porta alla rete locale.".into());
+        return Err(tr!("unsubscribe.the_unsubscribe_address_points_to_the").into());
     }
     let client = reqwest::Client::builder()
         .redirect(Policy::none())
@@ -73,11 +73,11 @@ pub async fn unsubscribe(url: String) -> Result<(), String> {
         .body("List-Unsubscribe=One-Click")
         .send()
         .await
-        .map_err(|_| "Il mittente non ha risposto.".to_string())?;
+        .map_err(|_| tr!("unsubscribe.the_sender_did_not_respond").to_string())?;
     if response.status().is_success() {
         Ok(())
     } else {
-        Err(format!("Il mittente ha risposto con un errore ({}).", response.status().as_u16()))
+        Err(tr!("unsubscribe.the_sender_answered_with_an_error", p0 = response.status().as_u16()))
     }
 }
 

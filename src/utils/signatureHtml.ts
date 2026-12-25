@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Firme HTML: pulizia, conversione in testo e limiti di dimensione. */
 
 export const MAX_SIGNATURE_BYTES = 100 * 1024;
@@ -45,15 +46,15 @@ export const checkSignatureSize = (html: string): string | null => {
     if (bytes > MAX_SIGNATURE_IMAGE_BYTES) tooBigImage = true;
     return '';
   });
-  if (tooBigImage) return "Un'immagine supera i 200 KB.";
-  if (byteLength(text) > MAX_SIGNATURE_BYTES) return 'Il testo supera i 100 KB.';
+  if (tooBigImage) return t('settings.anImageExceeds200Kb');
+  if (byteLength(text) > MAX_SIGNATURE_BYTES) return t('settings.theTextExceeds100Kb');
   return null;
 };
 
 export const readImageAsDataUrl = (file: File, maxBytes = MAX_SIGNATURE_IMAGE_BYTES): Promise<string> =>
   new Promise((resolve, reject) => {
-    if (!/^image\/(png|jpe?g|gif|webp)$/.test(file.type)) return reject(new Error('Formato non supportato.'));
-    if (file.size > maxBytes) return reject(new Error(`L'immagine supera i ${Math.round(maxBytes / 1024 / 1024 * 10) / 10 >= 1 ? `${Math.round(maxBytes / 1024 / 1024)} MB` : `${Math.round(maxBytes / 1024)} KB`}.`));
+    if (!/^image\/(png|jpe?g|gif|webp)$/.test(file.type)) return reject(new Error(t('settings.unsupportedFormat')));
+    if (file.size > maxBytes) return reject(new Error(t('settings.imageExceeds', { size: Math.round(maxBytes / 1024 / 1024 * 10) / 10 >= 1 ? `${Math.round(maxBytes / 1024 / 1024)} MB` : `${Math.round(maxBytes / 1024)} KB` })));
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(reader.error);

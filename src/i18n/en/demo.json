@@ -1,0 +1,128 @@
+{
+  "signature": {
+    "name": "Personal",
+    "content": "Best,\nAlex"
+  },
+  "messages": {
+    "msg-1": {
+      "fromName": "Giulia Ferri",
+      "subject": "Weekend at the lake: are you in?",
+      "body": "Hi Alex,\n\nI found a free cottage on the lake from the 19th to the 21st. There are already five of us, only you are missing!\n\nThe plan so far:\n• Friday evening arrival and pizza\n• Saturday boat trip (if it doesn't rain)\n• Sunday lunch and an easy drive home\n\nLet me know by Thursday so I can confirm.\n\nLove,\nGiulia",
+      "preview": "I found a free cottage from the 19th to the 21st. There are five of us, only you are missing!"
+    },
+    "msg-2": {
+      "fromName": "Marco Bellini",
+      "subject": "Re: Thursday five-a-side",
+      "body": "Hi Alex,\n\npitch booked on Thursday at 8 pm. We need a goalkeeper, know anyone?\n\nHere is the photo from the last match, so you remember how it ended.\n\nSee you soon,\nMarco",
+      "preview": "Pitch booked for 8 pm. We need a goalkeeper, know anyone?"
+    },
+    "msg-3": {
+      "fromName": "Sara Neri",
+      "subject": "Monday’s agenda",
+      "body": "Hi Alex,\n\nhere are the points for Monday’s meeting:\n- next quarter’s budget\n- year-end holidays\n- kicking off the new client\n\nIf you want to add something, write to me by Friday.\n\nThanks,\nSara",
+      "preview": "Here are the points for the meeting: budget, year-end holidays and the new client."
+    },
+    "msg-4": {
+      "fromName": "Elena Rossi",
+      "subject": "Friday meeting confirmed",
+      "body": "Hi Alex,\n\nI confirm Friday’s appointment at 10:30 in the large room.\n\nPlease bring the updated project figures.\n\nRegards,\nElena",
+      "preview": "I confirm Friday’s appointment at 10:30 in the large room."
+    },
+    "msg-5": {
+      "fromName": "Alex",
+      "subject": "I’m in for Thursday",
+      "body": "Hi Marco,\n\nconfirmed, I’m in on Thursday. I’ll ask Davide about going in goal.\n\nAlex",
+      "preview": "Confirmed, I’m in. I’ll ask Davide about going in goal."
+    },
+    "msg-7": {
+      "fromName": "Customer Service",
+      "subject": "News about your account",
+      "body": "News about your account.",
+      "preview": "HTML message with a remote image: it shows the blocked content bar.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\">\n<img src=\"{banner}\" alt=\"Banner\" width=\"420\" style=\"max-width:100%;height:auto\">\n<h2 style=\"color:#0a6ebd\">News for you</h2>\n<p>This is a test message with a remote image.</p>\n<p>Until you load remote content, the image stays blocked.</p>\n</div>"
+    },
+    "msg-6": {
+      "fromName": "Alex",
+      "subject": "Birthday dinner",
+      "body": "Hi all,\n\ndinner at mine on Saturday the 27th for my birthday. I’ll take care of the cake.\nWho is bringing the drinks?",
+      "preview": "Draft: Saturday the 27th at mine, I’ll bring the cake. Who takes care of drinks?"
+    },
+    "msg-sus-0": {
+      "fromName": "Mail Guide",
+      "subject": "Try the warnings about suspicious mail",
+      "body": "The messages below are fake and are there to show the warnings: open them one at a time.\n\n• a domain imitating another one, or using letters from another alphabet\n• a name showing a different address, or a company’s address\n• a company’s brand inside the message\n• a person or company writing from an unusual address\n• a private address posing as a bank\n• a sender the mail service does not confirm\n• a link leading elsewhere\n• a site found on a list of malicious sites\n\nFrom the warning you can block the sender or choose “I Trust It”. In Junk you find filtered mail and a blocked sender.\n\nReal lists are enabled in Settings › Security: the demo only needs a sample one, with the single site sito-pericoloso.example. The junk filter is enabled in Settings › Junk and works on the incoming mail of a real account."
+    },
+    "msg-sus-1": {
+      "fromName": "PayPal",
+      "subject": "Your account is limited",
+      "body": "The domain uses the digit 1 in place of the letter l.\n\nSign in within 24 hours to reactivate your account."
+    },
+    "msg-sus-2": {
+      "fromName": "Shipping Office",
+      "subject": "Parcel on hold",
+      "body": "The domain contains a letter from another alphabet, identical to “o”.\n\nPay the fee to receive the parcel."
+    },
+    "msg-sus-3": {
+      "fromName": "support@bank.example",
+      "subject": "Verify your login",
+      "body": "The sender name shows an address that is not the one the message comes from."
+    },
+    "msg-sus-4": {
+      "fromName": "Poste Italiane",
+      "subject": "Your card is suspended",
+      "body": "The name says Poste Italiane, but the address is not theirs."
+    },
+    "msg-sus-5": {
+      "fromName": "Deliveries",
+      "subject": "Shipment waiting",
+      "body": "The message shows the DHL brand, but comes from another domain.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\"><h2 style=\"background:#ffcc00;color:#d40511;padding:8px\"><img alt=\"DHL\"> Your shipment</h2><p>The message shows the DHL brand, but comes from another domain.</p></div>"
+    },
+    "msg-sus-6": {
+      "fromName": "Marco Bellini",
+      "subject": "I need an urgent favor",
+      "body": "Hi Alex,\n\nI have a new address. Could you lend me 300 euros today?"
+    },
+    "msg-sus-7": {
+      "fromName": "Lumenbank",
+      "subject": "New device signed in",
+      "body": "Lumenbank usually writes from another domain: see their statements in Archive."
+    },
+    "msg-sus-8": {
+      "fromName": "Banca Sicurezza",
+      "subject": "Security check",
+      "body": "A free address posing as a bank."
+    },
+    "msg-sus-9": {
+      "fromName": "Accounts Department",
+      "subject": "New IBAN for payments",
+      "body": "The mail service could not confirm the sender (DMARC)."
+    },
+    "msg-sus-10": {
+      "fromName": "Customer Area",
+      "subject": "Sign in to see your order",
+      "body": "The link shows one site and leads to another.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\"><p>The link text names one site, but leads elsewhere: click it to see the confirmation.</p><p><a href=\"http://203.0.113.9/accesso?utm_source=demo\">https://www.negozio.example/ordini</a></p></div>"
+    },
+    "msg-sus-11": {
+      "fromName": "Prizes and Deals",
+      "subject": "Claim your voucher",
+      "body": "Contains a link to a site found on a list.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\"><p>This link leads to a site on the sample list.</p><p><a href=\"https://sito-pericoloso.example/buono\">Claim the voucher</a></p></div>"
+    },
+    "msg-junk-0": {
+      "fromName": "Online Winnings",
+      "subject": "YOU WON! Claim your prize",
+      "body": "Blocked sender: you find it in Settings › Junk, among the blocked senders."
+    },
+    "msg-junk-1": {
+      "fromName": "Flash Offers",
+      "subject": "90% off today only",
+      "body": "Mail you move to Junk teaches the filter, on your computer, what to discard."
+    }
+  },
+  "statement": {
+    "subject": "Statement no. {number}",
+    "body": "Your statement is available."
+  }
+}

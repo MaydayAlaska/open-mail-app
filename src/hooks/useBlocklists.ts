@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Prompt } from '../components/PromptDialog';
 import { backendAvailable, BlocklistStatus, blocklistSetKey, blocklistStatus, blocklistSync } from '../utils/mailBackend';
+import { t } from '../i18n';
 
 export interface Blocklists {
   sources: BlocklistStatus[];
@@ -73,9 +74,9 @@ export function useBlocklists(
     toggle: (source) => {
       if (enabled.includes(source.id)) return onEnabled(enabled.filter((id) => id !== source.id));
       ask({
-        title: `Attivare ${source.name}?`,
-        message: `${source.terms} Rispettare le condizioni del servizio spetta a te. Mail scaricherà l’elenco e farà il confronto su questo computer.`,
-        confirmLabel: 'Attiva',
+        title: t('settings.turnOn2', { name: source.name }),
+        message: t('settings.complyingWithTheServicesTerms', { terms: source.terms }),
+        confirmLabel: t('settings.turnOn'),
         onConfirm: () => onEnabled([...enabled, source.id]),
       });
     },

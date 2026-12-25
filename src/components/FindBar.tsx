@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { findRanges, paint, reveal } from '../utils/find';
+import { t } from '../i18n';
 
 export type FindCommand =
   | 'open' | 'next' | 'previous' | 'useSelection' | 'jumpSelection' | 'jumpStart';
@@ -119,18 +120,18 @@ export const FindBar: React.FC<{
         ref={input}
         className="mac-input"
         autoFocus
-        placeholder="Trova nel messaggio"
+        placeholder={t('reader.findInMessage')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <span className="find-count">{query ? (count ? `${index + 1} di ${count}` : 'Nessun risultato') : ''}</span>
-      <button type="button" className="pill-btn" title="Precedente" onClick={() => show(query, index - 1)}>
+      <span className="find-count">{query ? (count ? t('reader.matchOf', { current: index + 1, count }) : t('reader.noResults')) : ''}</span>
+      <button type="button" className="pill-btn" title={t('reader.previous')} onClick={() => show(query, index - 1)}>
         <AppIcon id="chevronUp" size={14} />
       </button>
-      <button type="button" className="pill-btn" title="Successivo" onClick={() => show(query, index + 1)}>
+      <button type="button" className="pill-btn" title={t('reader.next')} onClick={() => show(query, index + 1)}>
         <AppIcon id="chevronDown" size={14} />
       </button>
-      <button type="button" className="pill-btn" title="Chiudi" onClick={() => setOpen(false)}>
+      <button type="button" className="pill-btn" title={t('reader.close')} onClick={() => setOpen(false)}>
         <AppIcon id="close" size={14} />
       </button>
     </div>

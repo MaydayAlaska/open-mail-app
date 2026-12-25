@@ -11,7 +11,7 @@ const FILE: &str = "profile.json";
 const KEY: &str = "profile";
 
 pub(crate) fn read(dir: &Path) -> Result<Option<Value>, String> {
-    let fail = |e: String| format!("Impossibile leggere il profilo: {e}");
+    let fail = |e: String| tr!("profile.could_not_read_the_profile", e = e);
     let data = match std::fs::read(dir.join(FILE)) {
         Ok(data) => data,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -23,7 +23,7 @@ pub(crate) fn read(dir: &Path) -> Result<Option<Value>, String> {
 
 /// Si scrive accanto e poi si rinomina: un'interruzione non lascia il profilo a metà.
 fn write(dir: &Path, profile: Value) -> Result<(), String> {
-    let fail = |e: std::io::Error| format!("Impossibile salvare il profilo: {e}");
+    let fail = |e: std::io::Error| tr!("profile.could_not_save_the_profile", e = e);
     let data = serde_json::to_vec_pretty(&json!({ KEY: profile })).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(dir).map_err(fail)?;
     let temp = dir.join(format!("{FILE}.tmp"));

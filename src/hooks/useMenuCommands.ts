@@ -23,6 +23,7 @@ import { backendAvailable } from '../utils/mailBackend';
 import { Commands, fillMenus } from '../utils/menu';
 import { reminderKey, SmartMailbox } from '../utils/rules';
 import { favoriteBoxes } from '../utils/favorites';
+import { t } from '../i18n';
 
 /** Ciò che decide quali voci sono attive e spuntate. */
 interface MenuState {
@@ -149,7 +150,7 @@ export function useMenuCommands({
         if (quote) document.execCommand('indent');
         document.execCommand('insertText', false, text);
       },
-      () => actions.setError('Il sistema non permette di leggere gli appunti: usa Ctrl+V.')
+      () => actions.setError(t('app.theSystemDoesNotAllow'))
     );
   };
 
@@ -231,7 +232,7 @@ export function useMenuCommands({
           ...s,
           smartMailboxes: [
             ...s.smartMailboxes,
-            { ...activeSmart, id: `${Date.now()}`, name: `${activeSmart.name} copia` },
+            { ...activeSmart, id: `${Date.now()}`, name: t('app.copyName', { name: activeSmart.name }) },
           ],
         }))),
     renameFolder: folderAccount && ownFolder && (() => actions.renameFolder(folderAccount, ownFolder)),

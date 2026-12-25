@@ -164,7 +164,7 @@ pub(crate) fn parse(body: &str) -> Vec<Contact> {
 type Book = (Vec<Contact>, Vec<(String, Vec<u8>)>);
 
 pub async fn fetch(url: &str, username: &str, password: &str) -> Result<Book, String> {
-    let fail = |e: reqwest::Error| format!("Rubrica non raggiungibile: {e}");
+    let fail = |e: reqwest::Error| tr!("contacts.address_book_unreachable", e = e);
     let client = reqwest::Client::builder()
         .https_only(true)
         .timeout(Duration::from_secs(60))
@@ -188,7 +188,7 @@ pub async fn fetch(url: &str, username: &str, password: &str) -> Result<Book, St
     while let Some(chunk) = response.chunk().await.map_err(fail)? {
         body.extend_from_slice(&chunk);
         if body.len() > MAX_RESPONSE {
-            return Err("La rubrica è troppo grande (oltre 20 MB).".into());
+            return Err(tr!("contacts.the_address_book_is_too_large").into());
         }
     }
     let mut contacts = read(&String::from_utf8_lossy(&body));

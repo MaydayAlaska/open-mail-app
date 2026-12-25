@@ -5,7 +5,7 @@ import { AppIcon } from './AppIcon';
 import { ContactDialog } from './ContactDialog';
 import { MacSelect } from './MacSelect';
 import { useControlsSide, WindowControls } from './WindowControls';
-import { locale } from '../i18n';
+import { locale, t } from '../i18n';
 
 interface AddressBookPanelProps {
   sidebarOpen: boolean;
@@ -78,7 +78,7 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
     const served = old.filter((c) => bookOf(c) !== LOCAL_BOOK);
     if (!served.length) return '';
     const several = served.some((c) => props.contacts.filter((o) => o.href === c.href && bookOf(o) === bookOf(c)).length > 1);
-    return `Sparirà dal server e da tutti i tuoi dispositivi${several ? ', con tutti gli indirizzi della scheda' : ''}.`;
+    return several ? t('account.deleteFromDevicesAll') : t('account.deleteFromDevices');
   };
   const toggle = (c: Contact) => {
     const next = new Set(marked);
@@ -94,21 +94,21 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
   return (
     <section
       className="addressbook-panel"
-      aria-label="Rubrica"
+      aria-label={t('account.contacts')}
       onKeyDown={(e) => e.key === 'Escape' && (draft ? edit(null) : props.onClose())}
     >
       <div className="pane-topbar" data-tauri-drag-region>
         {!props.sidebarOpen && (
           <div className="toolbar-group" style={{ marginRight: 8 }}>
             {side === 'left' && <div style={{ marginRight: 6 }}>{controls}</div>}
-            <button type="button" className="glass-circle-btn" onClick={props.onExpandSidebar} title="Mostra barra laterale">
+            <button type="button" className="glass-circle-btn" onClick={props.onExpandSidebar} title={t('account.showSidebar')}>
               <AppIcon id="sidebar" size={15} />
             </button>
           </div>
         )}
         <div className="list-title-block">
-          <div className="list-title">Rubrica</div>
-          <div className="list-subtitle">{shown.length} contatti</div>
+          <div className="list-title">{t('account.contacts')}</div>
+          <div className="list-subtitle">{t('account.contactCount', { count: shown.length })}</div>
         </div>
         <div className="toolbar-spacer" data-tauri-drag-region />
         <button
@@ -116,7 +116,7 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
           className="mac-btn"
           onClick={() => edit({ book: book === ALL ? LOCAL_BOOK : book })}
         >
-          Nuovo contatto
+          {t('account.newContact')}
         </button>
         {side === 'right' && <div style={{ marginLeft: 10 }}>{controls}</div>}
       </div>
@@ -124,8 +124,8 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
           <div className="addressbook-bar">
             <input
               type="checkbox"
-              aria-label="Seleziona tutti"
-              title="Seleziona tutti"
+              aria-label={t('account.selectAll')}
+              title={t('account.selectAll')}
               disabled={deletable.length === 0}
               checked={allSelected}
               ref={(box) => {
@@ -133,18 +133,18 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
               }}
               onChange={() => mark(new Set(allSelected ? [] : deletable))}
             />
-            <MacSelect value={book} onChange={setBook} options={[{ value: ALL, label: 'Tutte le rubriche' }, ...props.books]} />
+            <MacSelect value={book} onChange={setBook} options={[{ value: ALL, label: t('account.allAddressBooks') }, ...props.books]} />
             <input
               className="mac-input"
               autoFocus
-              aria-label="Cerca contatti"
-              placeholder="Cerca"
+              aria-label={t('account.searchContacts')}
+              placeholder={t('account.search')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
           {error && <div className="settings-note" role="alert">{error}</div>}
-          {busy && <div className="settings-note">Aggiorno la rubrica…</div>}
+          {busy && <div className="settings-note">{t('account.updatingContactsEllipsis')}</div>}
           {selected.length > 0 && (
             <div className="addressbook-bar" role="status">
               <span className="addressbook-count">
@@ -152,7 +152,7 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
                 {confirmMany && warning(selected) && `. ${warning(selected)}`}
               </span>
               <button type="button" className="mac-btn" onClick={() => mark(new Set())}>
-                Annulla selezione
+                {t('account.deselect')}
               </button>
               <button
                 type="button"
@@ -162,18 +162,18 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
                   void remove(selected);
                 }}
               >
-                {confirmMany ? `Elimina davvero (${selected.length})` : `Elimina (${selected.length})`}
+                {confirmMany ? t('account.reallyDelete', { count: selected.length }) : t('account.delete2', { count: selected.length })}
               </button>
             </div>
           )}
           <div className="addressbook-list">
-            {shown.length === 0 && <div className="recipients-empty">Nessun contatto.</div>}
+            {shown.length === 0 && <div className="recipients-empty">{t('account.noContacts')}</div>}
             {doomed && warning([doomed]) && <div className="settings-note" role="status">{warning([doomed])}</div>}
             {shown.map((c) => (
               <div key={`${bookOf(c)}:${c.href ?? ''}:${c.email}`} className="addressbook-row">
                 <input
                   type="checkbox"
-                  aria-label={`Seleziona ${c.name || c.email}`}
+                  aria-label={t('account.select', { email: c.name || c.email })}
                   disabled={busy || !editable(c)}
                   checked={marked.has(c)}
                   onChange={() => toggle(c)}
@@ -186,21 +186,21 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
                   doomed === c ? (
                     <span className="addressbook-actions">
                       <button type="button" className="mac-btn" title={warning([c])} onClick={() => void remove([c])}>
-                        Elimina davvero
+                        {t('account.reallyDelete2')}
                       </button>
-                      <button type="button" className="mac-btn" onClick={() => setDoomed(null)}>No</button>
+                      <button type="button" className="mac-btn" onClick={() => setDoomed(null)}>{t('app.no')}</button>
                     </span>
                   ) : (
                     <span className="addressbook-actions">
                       <button type="button" className="mac-btn" disabled={busy} onClick={() => edit({ old: c, book: bookOf(c) })}>
-                        Modifica
+                        {t('account.edit')}
                       </button>
-                      <button type="button" className="mac-btn" disabled={busy} onClick={() => setDoomed(c)}>Elimina</button>
+                      <button type="button" className="mac-btn" disabled={busy} onClick={() => setDoomed(c)}>{t('account.delete')}</button>
                     </span>
                   )
                 ) : (
-                  <span className="addressbook-actions settings-note" title="Impostazioni › Scrittura › Rubriche">
-                    Aggiorna la rubrica
+                  <span className="addressbook-actions settings-note" title={t('account.settingsComposingAddressBooks')}>
+                    {t('account.updateContacts')}
                   </span>
                 )}
               </div>
@@ -209,7 +209,7 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
       </div>
       {draft && (
         <ContactDialog
-          heading={draft.old ? 'Modifica contatto' : 'Nuovo contatto'}
+          heading={draft.old ? t('account.editContact') : t('account.newContact')}
           initial={draft.old ?? { name: '', email: '' }}
           destinations={draft.old ? undefined : props.books}
           book={draft.book}

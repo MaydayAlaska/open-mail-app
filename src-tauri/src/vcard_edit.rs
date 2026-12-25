@@ -64,19 +64,19 @@ fn set(lines: &mut Vec<String>, name: &str, value: Option<String>) {
 pub fn apply(card: &str, change: Change) -> Result<String, String> {
     let email = change.email.trim();
     if !email.contains('@') || email.chars().any(|c| c.is_control() || c.is_whitespace()) {
-        return Err("Indirizzo e-mail non valido.".into());
+        return Err(tr!("vcard_edit.invalid_email_address").into());
     }
     let mut lines: Vec<String> = unfold(card).into_iter().filter(|l| !l.is_empty()).collect();
     let before = parse(&lines.join("\n"))
         .into_iter()
         .find(|c| c.email.eq_ignore_ascii_case(change.old_email))
-        .ok_or("Il contatto sul server è cambiato: aggiorna la rubrica.")?;
+        .ok_or(tr!("vcard_edit.the_contact_on_the_server_has"))?;
     let (old, new) = (before.details, change.details);
 
     let at = lines
         .iter()
         .position(|l| kind(l) == "EMAIL" && property(l).is_some_and(|(_, v)| v.trim().eq_ignore_ascii_case(change.old_email)))
-        .ok_or("Il contatto sul server è cambiato: aggiorna la rubrica.")?;
+        .ok_or(tr!("vcard_edit.the_contact_on_the_server_has"))?;
     if change.old_email != email {
         lines[at] = format!("{}:{email}", head(&lines[at]));
     }

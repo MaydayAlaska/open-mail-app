@@ -42,14 +42,14 @@ fn answer(message: &str, id: u64) -> Option<Result<Value, String>> {
         return None;
     }
     if let Some(error) = message.get("error") {
-        let text = error["message"].as_str().unwrap_or("errore senza descrizione");
-        return Some(Err(format!("Il server MCP ha risposto con un errore: {text}")));
+        let text = error["message"].as_str().map_or_else(|| tr!("mcp.error_without_description"), String::from);
+        return Some(Err(tr!("mcp.the_mcp_server_answered_with_an", text = text)));
     }
-    Some(message.get("result").cloned().ok_or_else(|| "Risposta MCP senza risultato.".to_string()))
+    Some(message.get("result").cloned().ok_or_else(|| tr!("mcp.mcp_response_without_a_result").to_string()))
 }
 
 fn tools(result: Value) -> Result<Vec<Tool>, String> {
-    let list = result["tools"].as_array().ok_or("Il server MCP non ha dato un elenco di tool.")?;
+    let list = result["tools"].as_array().ok_or(tr!("mcp.the_mcp_server_did_not_return"))?;
     Ok(list
         .iter()
         .filter_map(|t| {
@@ -76,7 +76,7 @@ fn split_args(line: &str) -> Result<Vec<String>, String> {
         }
     }
     if quote.is_some() {
-        return Err("Negli argomenti manca la virgoletta di chiusura.".into());
+        return Err(tr!("mcp.the_closing_quote_is_missing_in").into());
     }
     args.extend(current);
     Ok(args)
@@ -89,7 +89,7 @@ fn command_line(command: &str, args: &[String]) -> Result<String, String> {
     };
     let line = std::iter::once(command.to_string()).chain(args.iter().map(shown)).collect::<Vec<_>>().join(" ");
     if line.chars().any(|c| c.is_control() || crate::is_invisible(c)) || line.chars().count() > 400 {
-        return Err("Il comando è troppo lungo o contiene caratteri non ammessi.".into());
+        return Err(tr!("mcp.the_command_is_too_long_or").into());
     }
     Ok(line)
 }
@@ -101,7 +101,7 @@ fn stdio(command: &str, args: &[String]) -> Result<Vec<Tool>, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("Impossibile avviare '{command}': {e}"))?;
+        .map_err(|e| tr!("mcp.could_not_start", command = command, e = e))?;
     let result = talk(&mut child);
     let _ = child.kill();
     let _ = child.wait();
@@ -109,8 +109,8 @@ fn stdio(command: &str, args: &[String]) -> Result<Vec<Tool>, String> {
 }
 
 fn talk(child: &mut std::process::Child) -> Result<Vec<Tool>, String> {
-    let mut stdin = child.stdin.take().ok_or("Stdin non disponibile.")?;
-    let stdout = child.stdout.take().ok_or("Stdout non disponibile.")?;
+    let mut stdin = child.stdin.take().ok_or(tr!("mcp.stdin_not_available"))?;
+    let stdout = child.stdout.take().ok_or(tr!("mcp.stdout_not_available"))?;
     // In un thread, con una scadenza: un programma muto non deve bloccare l'app.
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -125,13 +125,13 @@ fn talk(child: &mut std::process::Child) -> Result<Vec<Tool>, String> {
     let wait = |id: u64| loop {
         let line = receiver
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-            .map_err(|_| "Il server MCP non ha risposto.".to_string())?;
+            .map_err(|_| tr!("mcp.the_mcp_server_did_not_respond").to_string())?;
         if let Some(found) = answer(&line, id) {
             return found;
         }
     };
     let mut send = |message: Value| {
-        writeln!(stdin, "{message}").and_then(|_| stdin.flush()).map_err(|e| format!("Il server MCP si è chiuso: {e}"))
+        writeln!(stdin, "{message}").and_then(|_| stdin.flush()).map_err(|e| tr!("mcp.the_mcp_server_closed", e = e))
     };
     send(initialize())?;
     wait(1)?;
@@ -146,11 +146,11 @@ fn is_local(url: &reqwest::Url) -> bool {
 }
 
 fn endpoint(text: &str) -> Result<reqwest::Url, String> {
-    let url = reqwest::Url::parse(text.trim()).map_err(|_| "Indirizzo MCP non valido.".to_string())?;
+    let url = reqwest::Url::parse(text.trim()).map_err(|_| tr!("mcp.invalid_mcp_address").to_string())?;
     match url.scheme() {
         "https" => Ok(url),
         "http" if is_local(&url) => Ok(url),
-        _ => Err("Serve un indirizzo https://, oppure http:// solo per questo computer.".into()),
+        _ => Err(tr!("mcp.an_https_address_is_required_or").into()),
     }
 }
 
@@ -174,9 +174,9 @@ async fn post(
     if let Some(id) = session {
         request = request.header("Mcp-Session-Id", id);
     }
-    let response = request.send().await.map_err(|e| format!("Server MCP non raggiungibile: {e}"))?;
+    let response = request.send().await.map_err(|e| tr!("mcp.mcp_server_unreachable", e = e))?;
     if !response.status().is_success() {
-        return Err(format!("Il server MCP ha risposto {}.", response.status()));
+        return Err(tr!("mcp.the_mcp_server_answered", p0 = response.status()));
     }
     Ok(response)
 }
@@ -189,10 +189,10 @@ async fn read_answer(mut response: reqwest::Response, id: u64) -> Result<Value, 
         .and_then(|v| v.to_str().ok())
         .is_some_and(|v| v.starts_with("text/event-stream"));
     let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|e| format!("Risposta MCP interrotta: {e}"))? {
+    while let Some(chunk) = response.chunk().await.map_err(|e| tr!("mcp.mcp_response_interrupted", e = e))? {
         body.extend_from_slice(&chunk);
         if body.len() > MAX_RESPONSE {
-            return Err("La risposta del server MCP è troppo grande.".into());
+            return Err(tr!("mcp.the_mcp_server_response_is_too").into());
         }
         if events {
             if let Some(found) = event_answer(&String::from_utf8_lossy(&body), id) {
@@ -202,7 +202,7 @@ async fn read_answer(mut response: reqwest::Response, id: u64) -> Result<Value, 
     }
     let text = String::from_utf8_lossy(&body);
     let found = if events { event_answer(&format!("{text}\n"), id) } else { answer(&text, id) };
-    found.unwrap_or_else(|| Err("Risposta MCP non riconosciuta.".into()))
+    found.unwrap_or_else(|| Err(tr!("mcp.mcp_response_not_recognized").into()))
 }
 
 async fn http(url: reqwest::Url) -> Result<Vec<Tool>, String> {
@@ -224,8 +224,8 @@ async fn http(url: reqwest::Url) -> Result<Vec<Tool>, String> {
 pub async fn mcp_stdio_tools(app: AppHandle, command: String, args: String) -> Result<Vec<Tool>, String> {
     let args = split_args(&args)?;
     let line = command_line(&command, &args)?;
-    let message = format!("Mail sta per eseguire questo programma con i tuoi permessi:\n\n{line}");
-    crate::confirm::ask(app, "Eseguire il server MCP?", message).await?;
+    let message = tr!("mcp.mail_is_about_to_run_this", line = line);
+    crate::confirm::ask(app, tr!("mcp.run_the_mcp_server"), message).await?;
     tauri::async_runtime::spawn_blocking(move || stdio(&command, &args)).await.map_err(|e| e.to_string())?
 }
 
@@ -235,7 +235,7 @@ pub async fn mcp_http_tools(app: AppHandle, url: String) -> Result<Vec<Tool>, St
     let url = endpoint(&url)?;
     if !is_local(&url) {
         let shown: String = url.as_str().chars().take(300).collect();
-        crate::confirm::ask(app, "Contattare il server MCP?", format!("Mail sta per collegarsi a:\n\n{shown}")).await?;
+        crate::confirm::ask(app, tr!("mcp.contact_the_mcp_server"), tr!("mcp.mail_is_about_to_connect_to", shown = shown)).await?;
     }
     http(url).await
 }

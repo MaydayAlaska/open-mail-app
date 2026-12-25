@@ -45,7 +45,7 @@ pub fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     tauri::async_runtime::spawn(async move {
         let listener = match TcpListener::bind(("127.0.0.1", PORT)).await {
             Ok(listener) => listener,
-            Err(e) => return eprintln!("Il ponte non parte: {e}"),
+            Err(e) => return eprintln!(tr!("bridge.the_bridge_cannot_start")),
         };
         while let Ok((stream, _)) = listener.accept().await {
             let bridge = bridge.clone();
@@ -59,7 +59,7 @@ pub fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
 fn new_token() -> Result<String, &'static str> {
     let mut bytes = [0u8; 32];
-    SystemRandom::new().fill(&mut bytes).map_err(|_| "numeri casuali non disponibili")?;
+    SystemRandom::new().fill(&mut bytes).map_err(|_| tr!("bridge.random_numbers_not_available"))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
@@ -203,15 +203,15 @@ struct Call {
 
 async fn invoke(app: &AppHandle, body: &[u8]) -> Answer {
     let Ok(Call { cmd, args }) = serde_json::from_slice(body) else {
-        return failure("400 Bad Request", "Richiesta non valida.");
+        return failure("400 Bad Request", tr!("bridge.invalid_request"));
     };
     if cmd.starts_with("plugin:") || BLOCKED.contains(&cmd.as_str()) {
-        return failure("422 Unprocessable Entity", "Comando non disponibile attraverso il ponte.");
+        return failure("422 Unprocessable Entity", tr!("bridge.command_not_available_through_the_bridge"));
     }
     let Some(window) = app.get_webview_window("main") else {
-        return failure("503 Service Unavailable", "La finestra del ponte è chiusa.");
+        return failure("503 Service Unavailable", tr!("bridge.the_bridge_window_is_closed"));
     };
-    let Ok(url) = ORIGIN.parse() else { return failure("500 Internal Server Error", "Origine non valida.") };
+    let Ok(url) = ORIGIN.parse() else { return failure("500 Internal Server Error", tr!("bridge.invalid_origin")) };
     let request = InvokeRequest {
         cmd,
         callback: CallbackFn(0),
@@ -232,13 +232,13 @@ async fn invoke(app: &AppHandle, body: &[u8]) -> Answer {
         );
     });
     if queued.is_err() {
-        return failure("503 Service Unavailable", "L’app si sta chiudendo.");
+        return failure("503 Service Unavailable", tr!("bridge.the_app_is_closing"));
     }
     match receive.await {
         Ok(InvokeResponse::Ok(InvokeResponseBody::Json(json))) => ("200 OK", "application/json", json.into_bytes()),
         Ok(InvokeResponse::Ok(InvokeResponseBody::Raw(bytes))) => ("200 OK", "application/octet-stream", bytes),
         Ok(InvokeResponse::Err(e)) => ("422 Unprocessable Entity", "application/json", e.0.to_string().into_bytes()),
-        Err(_) => failure("500 Internal Server Error", "Nessuna risposta dal backend."),
+        Err(_) => failure("500 Internal Server Error", tr!("bridge.no_answer")),
     }
 }
 

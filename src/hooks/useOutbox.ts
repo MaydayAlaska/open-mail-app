@@ -3,6 +3,8 @@ import type { MailAccount } from '../components/AddAccountModal';
 import type { EmailMessage } from '../types';
 import { backendAvailable, listenOutbox, loadOutbox, OutboxItem } from '../utils/mailBackend';
 import { fullDate } from '../utils/dates';
+import { t } from '../i18n';
+import { subjectLabel } from '../utils/subject';
 
 /** I messaggi in attesa di partire, mostrati come una casella a parte. */
 export function useOutbox(accounts: MailAccount[], onError: (message: string) => void) {
@@ -34,15 +36,15 @@ export function useOutbox(accounts: MailAccount[], onError: (message: string) =>
         to: job.mail.to,
         cc: job.mail.cc,
         bcc: job.mail.bcc,
-        subject: job.mail.subject,
+        subject: subjectLabel(job.mail.subject),
         preview: error ?? job.mail.body.slice(0, 90),
         body: error ? `${error}\n\n${job.mail.body}` : job.mail.body,
         date: new Date(sendAt).toISOString(),
         scheduledLabel:
           state === 'failed'
-            ? 'Non inviato'
+            ? t('app.notSent')
             : state === 'sending'
-              ? 'Invio…'
+              ? t('app.sendingEllipsis')
               : fullDate(new Date(sendAt).toISOString()),
         unread: false,
         flagged: false,

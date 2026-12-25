@@ -16,6 +16,7 @@ import { AttachmentArea, AttachmentPreviews } from './AttachmentArea';
 import { ContentSchemeButton } from './ContentSchemeButton';
 import { useDarkMessages, useDarkTheme } from '../hooks/useDarkMessages';
 import type { ContentScheme } from '../utils/contentSchemes';
+import { t } from '../i18n';
 
 interface Props {
   message: EmailMessage;
@@ -92,7 +93,7 @@ export const ThreadMessage: React.FC<Props> = ({
           className="mac-btn unsubscribe-btn"
           onClick={() => onUnsubscribe(m, warning?.strong)}
         >
-          Annulla iscrizione
+          {t('reader.unsubscribe')}
         </button>
       )}
     </div>

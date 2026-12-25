@@ -1,7 +1,8 @@
 import React from 'react';
 import { AppIcon } from './AppIcon';
 import { MacSelect } from './MacSelect';
-import { Criteria, FIELDS } from '../utils/rules';
+import { Criteria, conditionFields } from '../utils/rules';
+import { t } from '../i18n';
 
 export const ConditionsEditor: React.FC<{
   value: Criteria;
@@ -11,13 +12,13 @@ export const ConditionsEditor: React.FC<{
   return (
     <>
       <div className="settings-row">
-        <span className="settings-label">Se è soddisfatta:</span>
+        <span className="settings-label">{t('app.ifMet')}</span>
         <MacSelect
           value={value.match}
           onChange={(match) => onChange({ ...value, match })}
           options={[
-            { value: 'all', label: 'ogni condizione' },
-            { value: 'any', label: 'una condizione qualsiasi' },
+            { value: 'all', label: t('app.allConditions') },
+            { value: 'any', label: t('app.anyCondition') },
           ]}
         />
       </div>
@@ -28,9 +29,9 @@ export const ConditionsEditor: React.FC<{
             onChange={(field) =>
               set(value.conditions.map((x, j) => (j === i ? { ...x, field } : x)))
             }
-            options={FIELDS}
+            options={conditionFields()}
           />
-          <span>contiene</span>
+          <span>{t('app.contains')}</span>
           <input
             className="mac-input"
             value={c.value}
@@ -41,7 +42,7 @@ export const ConditionsEditor: React.FC<{
           <button
             type="button"
             className="accounts-pm-btn"
-            title="Rimuovi condizione"
+            title={t('app.removeCondition')}
             disabled={value.conditions.length === 1}
             onClick={() => set(value.conditions.filter((_, j) => j !== i))}
           >
@@ -50,7 +51,7 @@ export const ConditionsEditor: React.FC<{
           <button
             type="button"
             className="accounts-pm-btn"
-            title="Aggiungi condizione"
+            title={t('app.addCondition')}
             onClick={() => set([...value.conditions, { field: 'subject', value: '' }])}
           >
             <AppIcon id="plus" size={13} />

@@ -45,25 +45,25 @@ struct Session(BufReader<TlsStream<TcpStream>>);
 impl Session {
     async fn connect(ep: &Endpoint, username: &str, password: &str) -> Result<Self, String> {
         if [username, password].iter().any(|v| v.contains(['\r', '\n'])) {
-            return Err("Nome utente o password contengono caratteri non ammessi.".into());
+            return Err(tr!("pop3.the_user_name_or_password_contain").into());
         }
-        let fail = |e: std::io::Error| format!("Impossibile collegarsi a {}:{} ({e})", ep.host, ep.port);
+        let fail = |e: std::io::Error| tr!("pop3.could_not_connect_to", p0 = ep.host, p1 = ep.port, e = e);
         let tcp = timeout(TIMEOUT, TcpStream::connect((ep.host.as_str(), ep.port)))
             .await
-            .map_err(|_| format!("Tempo scaduto nel collegarsi a {}", ep.host))?
+            .map_err(|_| tr!("pop3.timed_out_while_connecting_to", p0 = ep.host))?
             .map_err(fail)?;
         let name = ServerName::try_from(ep.host.clone())
-            .map_err(|_| format!("Nome server non valido: {}", ep.host))?;
+            .map_err(|_| tr!("pop3.invalid_server_name", p0 = ep.host))?;
         let tls = timeout(TIMEOUT, tls_connector().connect(name, tcp))
             .await
-            .map_err(|_| format!("Tempo scaduto nel collegarsi a {}", ep.host))?
-            .map_err(|e| format!("Connessione sicura a {} non riuscita: {e}", ep.host))?;
+            .map_err(|_| tr!("pop3.timed_out_while_connecting_to", p0 = ep.host))?
+            .map_err(|e| tr!("pop3.secure_connection_to_failed", p0 = ep.host, e = e))?;
         let mut s = Session(BufReader::new(tls));
         s.status().await?;
         s.command(&format!("USER {username}")).await?;
         s.command(&format!("PASS {password}"))
             .await
-            .map_err(|_| "Accesso POP rifiutato: controlla nome utente e password.".to_string())?;
+            .map_err(|_| tr!("pop3.pop_sign_in_refused_check_the").to_string())?;
         Ok(s)
     }
 
@@ -71,10 +71,10 @@ impl Session {
         let mut line = Vec::new();
         let n = timeout(TIMEOUT, (&mut self.0).take(limit as u64).read_until(b'\n', &mut line))
             .await
-            .map_err(|_| "Il server POP non risponde.".to_string())?
-            .map_err(|e| format!("Connessione POP interrotta: {e}"))?;
+            .map_err(|_| tr!("pop3.the_pop_server_is_not_responding").to_string())?
+            .map_err(|e| tr!("pop3.pop_connection_interrupted", e = e))?;
         if n == 0 || !line.ends_with(b"\n") {
-            return Err("Il server POP ha chiuso la connessione o inviato una riga troppo lunga.".into());
+            return Err(tr!("pop3.the_pop_server_closed_the_connection").into());
         }
         Ok(line)
     }
@@ -84,7 +84,7 @@ impl Session {
         if line.starts_with(b"+OK") {
             Ok(())
         } else {
-            Err(format!("Il server POP ha risposto: {}", String::from_utf8_lossy(&line).trim()))
+            Err(tr!("pop3.the_pop_server_answered", p0 = String::from_utf8_lossy(&line).trim()))
         }
     }
 
@@ -96,8 +96,8 @@ impl Session {
             stream.flush().await
         })
         .await
-        .map_err(|_| "Il server POP non risponde.".to_string())?
-        .map_err(|e| format!("Connessione POP interrotta: {e}"))?;
+        .map_err(|_| tr!("pop3.the_pop_server_is_not_responding").to_string())?
+        .map_err(|e| tr!("pop3.pop_connection_interrupted", e = e))?;
         self.status().await
     }
 
@@ -112,7 +112,7 @@ impl Session {
             }
             out.extend_from_slice(line.strip_prefix(b".").unwrap_or(&line));
             if out.len() > MAX_MESSAGE {
-                return Err("Messaggio troppo grande.".into());
+                return Err(tr!("pop3.the_message_is_too_large").into());
             }
         }
     }
@@ -199,7 +199,7 @@ pub async fn sync(
     store.keep_pop_seen(account, &uidls.iter().map(|(_, u)| u.as_str()).collect::<Vec<_>>())?;
     session.command("QUIT").await?;
     if too_big > 0 {
-        return Err(format!("{too_big} messaggi oltre i 50 MB sono rimasti sul server."));
+        return Err(tr!("pop3.messages_over_50_mb_left_on", too_big = too_big));
     }
     Ok(())
 }

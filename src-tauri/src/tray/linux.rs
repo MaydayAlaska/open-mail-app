@@ -55,13 +55,13 @@ impl ksni::Tray for MailTray {
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         vec![
             StandardItem {
-                label: crate::i18n::text().tray_open.into(),
+                label: tr!("tray.open"),
                 activate: Box::new(|tray: &mut Self| open(&tray.app)),
                 ..Default::default()
             }
             .into(),
             StandardItem {
-                label: crate::i18n::text().tray_quit.into(),
+                label: tr!("tray.quit"),
                 activate: Box::new(|tray: &mut Self| tray.app.exit(0)),
                 ..Default::default()
             }

@@ -5,6 +5,7 @@ import { MailAccount } from '../AddAccountModal';
 import { MailSettings, MailSignature } from '../SettingsModal';
 import { SignatureEditor } from './SignatureEditor';
 import { signatureToText } from '../../utils/signatureHtml';
+import { t } from '../../i18n';
 
 interface SignaturesTabProps {
   settings: MailSettings;
@@ -32,9 +33,9 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
     const newSig: MailSignature = {
       id: `sig-${Date.now()}`,
       accountId: accountFilter,
-      name: `Firma ${settings.signatures.length + 1}`,
-      content: 'Cordiali saluti,',
-      html: '<div>Cordiali saluti,</div>',
+      name: t('settings.newSignatureName', { count: settings.signatures.length + 1 }),
+      content: t('settings.bestRegards'),
+      html: `<div>${t('settings.bestRegards')}</div>`,
     };
     update('signatures', [...settings.signatures, newSig]);
     setSelectedSigId(newSig.id);
@@ -64,7 +65,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
               className={`accounts-list-item ${accountFilter === 'all' ? 'active' : ''}`}
               onClick={() => setAccountFilter('all')}
             >
-              Tutti gli account
+              {t('settings.allAccounts')}
             </div>
             {accounts.map((acc) => (
               <div
@@ -90,11 +91,11 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
               </div>
             ))}
             {visibleSigs.length === 0 && (
-              <div style={{ padding: 8, fontSize: 11.5, opacity: 0.6 }}>Nessuna firma</div>
+              <div style={{ padding: 8, fontSize: 11.5, opacity: 0.6 }}>{t('settings.noSignatures')}</div>
             )}
           </div>
           <div className="accounts-list-footer">
-            <button type="button" className="accounts-pm-btn" onClick={addSignature} title="Nuova firma">
+            <button type="button" className="accounts-pm-btn" onClick={addSignature} title={t('settings.newSignature')}>
               <AppIcon id="plus" size={13} />
             </button>
             <button
@@ -102,7 +103,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
               className="accounts-pm-btn"
               disabled={!activeSig}
               onClick={removeSignature}
-              title="Elimina firma"
+              title={t('settings.deleteSignature')}
             >
               <AppIcon id="minus" size={13} />
             </button>
@@ -117,7 +118,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
                 style={{ width: '100%' }}
                 value={activeSig.name}
                 onChange={(e) => updateSig({ name: e.target.value })}
-                placeholder="Nome firma"
+                placeholder={t('settings.signatureName')}
               />
               <SignatureEditor
                 signatureId={activeSig.id}
@@ -127,22 +128,22 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
             </>
           ) : (
             <div style={{ color: 'var(--text-muted)', fontSize: 12.5, padding: 12 }}>
-              Seleziona o crea una firma con il tasto +.
+              {t('settings.selectOrCreateASignature')}
             </div>
           )}
         </div>
       </div>
 
       <div className="settings-row">
-        <span className="settings-label">Scegli firma:</span>
+        <span className="settings-label">{t('settings.chooseSignature')}</span>
         <MacSelect
           value={settings.defaultSignatureMode}
           onChange={(v) => update('defaultSignatureMode', v)}
           options={[
-            { value: 'none', label: 'Nessuna' },
+            { value: 'none', label: t('compose.none') },
             ...settings.signatures.map((s) => ({ value: s.id, label: s.name })),
-            { value: 'random', label: 'In ordine casuale' },
-            { value: 'sequential', label: 'In ordine sequenziale' },
+            { value: 'random', label: t('settings.atRandom') },
+            { value: 'sequential', label: t('settings.inSequentialOrder') },
           ]}
         />
       </div>
@@ -153,7 +154,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
           checked={settings.signatureUseDefaultFont}
           onChange={(e) => update('signatureUseDefaultFont', e.target.checked)}
         />
-        <span>Usa sempre il mio font di default</span>
+        <span>{t('settings.alwaysUseMyDefaultFont')}</span>
       </label>
 
       <label className="settings-check in-col">
@@ -162,7 +163,7 @@ export const SignaturesTab: React.FC<SignaturesTabProps> = ({
           checked={settings.signatureBeforeQuote}
           onChange={(e) => update('signatureBeforeQuote', e.target.checked)}
         />
-        <span>Firma prima del testo citato</span>
+        <span>{t('settings.signatureBeforeQuotedText')}</span>
       </label>
     </div>
   );

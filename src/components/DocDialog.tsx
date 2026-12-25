@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import type { Section } from '../utils/docSections';
+import { t } from '../i18n';
 
 interface DocDialogProps {
   title: string;
@@ -27,7 +28,7 @@ export const DocDialog: React.FC<DocDialogProps> = ({ title, sections, focus, on
         <div className="assistant-body">
           <div className="assistant-heading">{title}</div>
           <div className="doc-body" ref={body}>
-            {sections.length === 0 && <p>Per questa versione non ci sono note.</p>}
+            {sections.length === 0 && <p>{t('app.thereAreNoNotesFor')}</p>}
             {sections.map((section) => (
               <section key={section.title} data-focus={section.title === focus || undefined}>
                 {sections.length > 1 && <h3>{section.title}</h3>}
@@ -50,7 +51,7 @@ export const DocDialog: React.FC<DocDialogProps> = ({ title, sections, focus, on
           <div className="assistant-footer">
             <span />
             <button type="button" className="mac-btn primary" autoFocus onClick={onClose}>
-              Chiudi
+              {t('reader.close')}
             </button>
           </div>
         </div>

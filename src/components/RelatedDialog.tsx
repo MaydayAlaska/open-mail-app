@@ -1,6 +1,8 @@
 import React from 'react';
 import type { EmailMessage } from '../types';
 import { listLabel } from '../utils/dates';
+import { t } from '../i18n';
+import { subjectLabel } from '../utils/subject';
 
 /** «Visualizza messaggi correlati»: la conversazione in tutte le caselle. */
 export const RelatedDialog: React.FC<{
@@ -13,12 +15,12 @@ export const RelatedDialog: React.FC<{
     <div
       className="assistant-window doc-window"
       role="dialog"
-      aria-label="Messaggi correlati"
+      aria-label={t('app.relatedMessages')}
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <div className="assistant-body">
-        <div className="assistant-heading">Messaggi correlati</div>
+        <div className="assistant-heading">{t('app.relatedMessages')}</div>
         <div className="doc-body pick-list">
           {messages.map((m) => (
             <button
@@ -30,7 +32,7 @@ export const RelatedDialog: React.FC<{
                 onClose();
               }}
             >
-              <span>{m.fromName}: {m.subject}</span>
+              <span>{m.fromName}: {subjectLabel(m.subject)}</span>
               <span className="pick-note">{boxName(m)} · {listLabel(m.date)}</span>
             </button>
           ))}
@@ -38,7 +40,7 @@ export const RelatedDialog: React.FC<{
         <div className="assistant-footer">
           <span />
           <button type="button" className="mac-btn primary" autoFocus onClick={onClose}>
-            Chiudi
+            {t('reader.close')}
           </button>
         </div>
       </div>

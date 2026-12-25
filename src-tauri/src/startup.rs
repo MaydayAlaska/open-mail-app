@@ -70,5 +70,5 @@ pub fn autostart_enabled(app: AppHandle) -> Option<bool> {
 pub fn autostart_set(app: AppHandle, enabled: bool) -> Result<(), String> {
     let manager = app.autolaunch();
     let done = if enabled { manager.enable() } else { manager.disable() };
-    done.map_err(|e| format!("Avvio all’accesso non modificato: {e}"))
+    done.map_err(|e| tr!("startup.start_at_login_not_changed", e = e))
 }

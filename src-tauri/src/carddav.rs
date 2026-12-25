@@ -10,7 +10,7 @@ use crate::contacts::{Details, MAX_RESPONSE};
 pub fn keyring_id(book: &str) -> Result<String, String> {
     let safe = !book.is_empty() && book.chars().all(|c| c.is_ascii_alphanumeric() || "-_.@+".contains(c));
     if !safe || book.contains("..") || book == "." {
-        return Err("Rubrica non valida.".into());
+        return Err(tr!("carddav.invalid_address_book").into());
     }
     Ok(format!("carddav-{book}"))
 }
@@ -44,7 +44,7 @@ async fn propfind(
     );
     for _ in 0..5 {
         if url.scheme() != "https" || !url.host_str().is_some_and(|h| within(h, domain)) {
-            return Err(format!("Il server rimanda fuori da {domain}."));
+            return Err(tr!("carddav.the_server_redirects_outside", domain = domain));
         }
         let mut response = client
             .request(method.clone(), url.clone())
@@ -54,10 +54,10 @@ async fn propfind(
             .body(body.clone())
             .send()
             .await
-            .map_err(|e| format!("Rubrica non raggiungibile: {e}"))?;
+            .map_err(|e| tr!("carddav.address_book_unreachable", e = e))?;
         if response.status().is_redirection() {
             let next = response.headers().get("location").and_then(|v| v.to_str().ok());
-            url = next.and_then(|n| url.join(n).ok()).ok_or("Rinvio non valido dal server.")?;
+            url = next.and_then(|n| url.join(n).ok()).ok_or(tr!("carddav.invalid_redirect_from_the_server"))?;
             continue;
         }
         if !response.status().is_success() {
@@ -67,12 +67,12 @@ async fn propfind(
         while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
             text.extend_from_slice(&chunk);
             if text.len() > MAX_RESPONSE {
-                return Err("Risposta della rubrica troppo grande.".into());
+                return Err(tr!("carddav.the_address_book_response_is_too").into());
             }
         }
         return Ok((url, String::from_utf8_lossy(&text).into_owned()));
     }
-    Err("Troppi rinvii dal server.".into())
+    Err(tr!("carddav.too_many_redirects_from_the_server").into())
 }
 
 /// Il contenuto degli elementi con questo nome, qualunque sia il prefisso dello spazio dei nomi.
@@ -146,12 +146,7 @@ pub fn consent(email: &str, incoming: &str, servers: &[String]) -> String {
         text.chars().filter(|c| !c.is_control() && !crate::is_invisible(*c)).take(120).collect()
     };
     let list: Vec<String> = servers.iter().map(|s| format!("• {}", shown(s))).collect();
-    format!(
-        "Mail userà la password della posta di {} (server {}) anche per la rubrica, inviandola a:\n\n{}\n\nContinua solo se riconosci questi nomi.",
-        shown(email),
-        shown(incoming),
-        list.join("\n")
-    )
+    tr!("carddav.mail_will_use_the_mail_password", p0 = shown(email), p1 = shown(incoming), p2 = list.join("\n"))
 }
 
 /// Cerca la rubrica di `username` su `server`; le credenziali restano in quel dominio.
@@ -165,19 +160,19 @@ pub async fn discover(server: &str, username: &str, password: &str) -> Result<St
 
 async fn discover_from(server: &str, path: &str, username: &str, password: &str) -> Result<String, String> {
     let domain = server.to_ascii_lowercase();
-    let start = Url::parse(&format!("https://{domain}{path}")).map_err(|_| "Server non valido.")?;
+    let start = Url::parse(&format!("https://{domain}{path}")).map_err(|_| tr!("carddav.invalid_server"))?;
     if start.host_str() != Some(domain.as_str()) {
-        return Err("Server non valido.".into());
+        return Err(tr!("carddav.invalid_server").into());
     }
     let client = client()?;
     let auth = (username, password);
-    let missing = "Il server non dice dov’è la rubrica.";
+    let missing = tr!("carddav.the_server_does_not_say_where");
     let (url, xml) = propfind(&client, start, &domain, auth, "0", "<D:current-user-principal/>").await?;
-    let principal = href_in(&xml, "current-user-principal").and_then(|h| url.join(&h).ok()).ok_or(missing)?;
+    let principal = href_in(&xml, "current-user-principal").and_then(|h| url.join(&h).ok()).ok_or_else(|| missing.clone())?;
     let (url, xml) = propfind(&client, principal, &domain, auth, "0", "<C:addressbook-home-set/>").await?;
-    let home = href_in(&xml, "addressbook-home-set").and_then(|h| url.join(&h).ok()).ok_or(missing)?;
+    let home = href_in(&xml, "addressbook-home-set").and_then(|h| url.join(&h).ok()).ok_or_else(|| missing.clone())?;
     let (url, xml) = propfind(&client, home, &domain, auth, "1", "<D:resourcetype/>").await?;
-    let book = book_href(&xml).and_then(|h| url.join(&h).ok()).ok_or(missing)?;
+    let book = book_href(&xml).and_then(|h| url.join(&h).ok()).ok_or_else(|| missing.clone())?;
     if book.scheme() != "https" || !book.host_str().is_some_and(|h| within(h, &domain)) {
         return Err(missing.into());
     }
@@ -215,7 +210,7 @@ pub(crate) fn fold(line: &str) -> String {
 fn vcard(uid: &str, name: &str, email: &str, details: &Details, photo: Option<&[u8]>) -> Result<String, String> {
     let email = email.trim();
     if !email.contains('@') || email.chars().any(|c| c.is_control() || c.is_whitespace()) {
-        return Err("Indirizzo e-mail non valido.".into());
+        return Err(tr!("carddav.invalid_email_address").into());
     }
     let name = if name.trim().is_empty() { email } else { name };
     // Senza nome e cognome distinti il nome intero vale come nome, non come cognome;
@@ -257,11 +252,11 @@ pub async fn add(
 ) -> Result<(), String> {
     use ring::rand::{SecureRandom, SystemRandom};
     let mut random = [0u8; 16];
-    SystemRandom::new().fill(&mut random).map_err(|_| "Numeri casuali non disponibili.")?;
+    SystemRandom::new().fill(&mut random).map_err(|_| tr!("carddav.random_numbers_not_available"))?;
     let uid: String = random.iter().map(|b| format!("{b:02x}")).collect();
     let card = vcard(&uid, name, email, details, photo)?;
     let base = format!("{}/", book.trim().trim_end_matches('/'));
-    let url = Url::parse(&base).and_then(|u| u.join(&format!("{uid}.vcf"))).map_err(|_| "Indirizzo della rubrica non valido.")?;
+    let url = Url::parse(&base).and_then(|u| u.join(&format!("{uid}.vcf"))).map_err(|_| tr!("carddav.invalid_address_book_address"))?;
     let response = client()?
         .put(url)
         .basic_auth(username, Some(password))
@@ -270,33 +265,33 @@ pub async fn add(
         .body(card)
         .send()
         .await
-        .map_err(|e| format!("Rubrica non raggiungibile: {e}"))?;
+        .map_err(|e| tr!("carddav.address_book_unreachable", e = e))?;
     if !response.status().is_success() {
-        return Err(format!("La rubrica ha rifiutato il contatto ({}).", response.status()));
+        return Err(tr!("carddav.the_address_book_refused_the_contact", p0 = response.status()));
     }
     Ok(())
 }
 
 /// L'indirizzo di una scheda: sullo stesso server della rubrica, e mai una cartella.
 fn card_url(book: &str, href: &str) -> Result<Url, String> {
-    let base = Url::parse(&format!("{}/", book.trim().trim_end_matches('/'))).map_err(|_| "Indirizzo della rubrica non valido.")?;
-    let url = base.join(href).map_err(|_| "Contatto non valido.")?;
+    let base = Url::parse(&format!("{}/", book.trim().trim_end_matches('/'))).map_err(|_| tr!("carddav.invalid_address_book_address"))?;
+    let url = base.join(href).map_err(|_| tr!("carddav.invalid_contact"))?;
     if url.scheme() != "https" || url.origin() != base.origin() || url.path().ends_with('/') {
-        return Err("Contatto non valido.".into());
+        return Err(tr!("carddav.invalid_contact").into());
     }
     Ok(url)
 }
 
 /// Senza versione non si scrive: si rischierebbe di cancellare modifiche fatte altrove.
 fn versioned(etag: &str) -> Result<&str, String> {
-    (!etag.is_empty()).then_some(etag).ok_or_else(|| "Aggiorna la rubrica e riprova.".into())
+    (!etag.is_empty()).then_some(etag).ok_or_else(|| tr!("carddav.update_the_address_book_and_try").into())
 }
 
 fn refused(status: reqwest::StatusCode) -> String {
     if status == reqwest::StatusCode::PRECONDITION_FAILED {
-        "Il contatto è stato cambiato altrove: aggiorna la rubrica e riprova.".into()
+        tr!("carddav.the_contact_was_changed_elsewhere_update").into()
     } else {
-        format!("La rubrica ha rifiutato la modifica ({status}).")
+        tr!("carddav.the_address_book_refused_the_change", status = status)
     }
 }
 
@@ -310,15 +305,15 @@ pub async fn update(
 ) -> Result<(), String> {
     let url = card_url(book, href)?;
     let etag = versioned(etag)?;
-    let unreachable = |e: reqwest::Error| format!("Rubrica non raggiungibile: {e}");
+    let unreachable = |e: reqwest::Error| tr!("carddav.address_book_unreachable", e = e);
     let client = client()?;
     let response = client.get(url.clone()).basic_auth(username, Some(password)).send().await.map_err(unreachable)?;
     if !response.status().is_success() {
-        return Err(format!("Contatto non trovato sul server ({}).", response.status()));
+        return Err(tr!("carddav.contact_not_found_on_the_server", p0 = response.status()));
     }
     let card = response.text().await.map_err(unreachable)?;
     if card.len() > MAX_RESPONSE {
-        return Err("Scheda troppo grande.".into());
+        return Err(tr!("carddav.card_too_large").into());
     }
     let response = client
         .put(url)
@@ -339,7 +334,7 @@ pub async fn delete(book: &str, username: &str, password: &str, href: &str, etag
         .header("If-Match", versioned(etag)?)
         .send()
         .await
-        .map_err(|e| format!("Rubrica non raggiungibile: {e}"))?;
+        .map_err(|e| tr!("carddav.address_book_unreachable", e = e))?;
     response.status().is_success().then_some(()).ok_or_else(|| refused(response.status()))
 }
 

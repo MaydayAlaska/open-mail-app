@@ -1,6 +1,7 @@
 [Desktop Entry]
 Name=Mail
-Comment=macOS Mail.app inspired email client for Linux
+Comment=A mail client inspired by macOS Mail
+Comment[it]=Client di posta ispirato a macOS Mail
 Exec=mail-linux %u
 Icon=com.loris.OpenMailApp
 Terminal=false

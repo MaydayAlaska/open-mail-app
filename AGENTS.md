@@ -39,10 +39,14 @@ Stack: Tauri v2 (Rust), React, TypeScript, Vite.
 
 ## Traduzioni
 
-- Ogni testo che l'utente vede passa da `t('area.chiave')` (`src/i18n/`); nel Rust da `i18n::text()` (`src-tauri/src/i18n.rs`). L'italiano è il riferimento: una chiave nuova si aggiunge in `it/` e in ogni altra lingua.
-- Date, numeri, ordinamenti e maiuscole usano `locale()`, mai un codice fisso.
+**Nessun testo visibile è scritto nel codice**, in nessuna lingua: l’app deve funzionare in qualsiasi lingua.
+
+- Frontend: `t('area.chiave')` (`src/i18n/`). Rust: `tr!("area.chiave", nome = valore)`, con i testi in `src-tauri/locales/<codice>.json`. L’italiano è il riferimento: una chiave nuova si aggiunge in `it` e in ogni altra lingua.
+- **Aggiungere una lingua** vuol dire aggiungere file, senza toccare il codice: la cartella `src/i18n/<codice>/` (come `en/`: dizionari, `index.ts`, `help.md`, `changelog.md`, `demo.json`) e `src-tauri/locales/<codice>.json`. Si aggiungono anche le righe `Comment[…]` dei file `.desktop` e i testi `xml:lang` del metainfo Flatpak.
+- Date, numeri, plurali, ordinamenti e maiuscole usano `locale()`, mai un codice fisso. I plurali hanno le forme di `Intl.PluralRules` (nel Rust si scrivono frasi che non ne richiedono).
+- Le parole che riconoscono il contenuto della posta (categorie, urgenza) stanno nel `keywords` di ogni lingua.
 - Un testo tradotto non fa da identificatore e non si salva nel profilo: si confrontano e si salvano `id` e chiavi.
-- Le liste definite a livello di modulo (menu, schede, categorie) contengono chiavi: il testo si risolve quando si disegna.
+- Le liste definite a livello di modulo (menu, categorie) contengono chiavi, oppure sono funzioni (`tabs()`, `providers()`): il testo si risolve quando si disegna, mai all’importazione.
 - `npm run i18n:check` non deve fallire. Dopo aver tradotto dei testi, abbassa il conto con `node scripts/check-i18n.mjs --update`; non usarlo per far passare testi fissi nuovi.
 
 ## Pacchetti personalizzati
@@ -56,7 +60,7 @@ icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
 - Beta: un solo tag `beta`, spostato su `staging` (`git tag -f beta && git push -f origin beta`); la versione `X.Y.Zb` sta nei file e nel titolo. Stable: tag `vX.Y.Z` su `main`. Niente altri tag.
 - Numerazione: la stable è la beta senza suffisso. Beta `0.0.18b` (nei file `0.0.18-b`, perché Cargo vuole semver) → stable `0.0.18` (nei file `0.0.18`, tag `v0.0.18`). A ogni stable su `staging` si riparte con la beta successiva (`0.0.19-b`). La beta viene prima della stable con lo stesso numero. Pubblicare la stable `X.Y.Z` cancella le beta fino a `X.Y.Z`.
 - Le versioni stanno in `package.json`, `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml`: cambiarle tutte e tre insieme.
-- Ogni versione ha la sua sezione in `CHANGELOG.md`: l'app la mostra in Aiuto › Novità di Mail.
+- Ogni versione ha la sua sezione in `CHANGELOG.md` e nel `changelog.md` di ogni lingua: l'app la mostra in Aiuto › Novità di Mail.
 - Spingere il tag **pubblica** la release: il workflow lo fa da sé a compilazione riuscita.
 - Non creare tag e non pubblicare release senza che venga chiesto.
 

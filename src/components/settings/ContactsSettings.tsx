@@ -3,6 +3,7 @@ import type { MailAccount } from '../AddAccountModal';
 import type { MailSettings } from '../SettingsModal';
 import { useAddressBook } from '../../hooks/useAddressBook';
 import { bookOf, LOCAL_BOOK } from '../../utils/addressBooks';
+import { t } from '../../i18n';
 
 interface Props {
   settings: MailSettings;
@@ -21,7 +22,7 @@ const AccountBook: React.FC<Props & { account: MailAccount }> = ({ settings, onC
       <div className="settings-row">
         <span className="settings-label">{account.description || account.email}:</span>
         {local ? (
-          <span style={{ color: 'var(--text-secondary)' }}>Solo rubrica locale</span>
+          <span style={{ color: 'var(--text-secondary)' }}>{t('settings.localAddressBookOnly')}</span>
         ) : (
           <>
             <label className="settings-check">
@@ -31,11 +32,11 @@ const AccountBook: React.FC<Props & { account: MailAccount }> = ({ settings, onC
                 disabled={busy || !servers}
                 onChange={() => void (enabled ? disable() : enable())}
               />
-              <span>Sincronizza i contatti</span>
+              <span>{t('settings.syncContacts')}</span>
             </label>
             {enabled && (
               <button type="button" className="mac-btn" disabled={busy} onClick={refresh}>
-                Aggiorna
+                {t('settings.update')}
               </button>
             )}
           </>
@@ -49,10 +50,10 @@ const AccountBook: React.FC<Props & { account: MailAccount }> = ({ settings, onC
 /** La rubrica sul computer e quelle remote degli account. */
 export const ContactsSettings: React.FC<Props & { accounts: MailAccount[] }> = ({ settings, accounts, onChange }) => (
   <div className="settings-group">
-    <div className="settings-heading gap-above">Rubriche:</div>
+    <div className="settings-heading gap-above">{t('settings.addressBooks')}</div>
     <div className="settings-row">
-      <span className="settings-label">Locale:</span>
-      <span>{addresses(settings.contacts.filter((c) => bookOf(c) === LOCAL_BOOK).length)} su questo computer</span>
+      <span className="settings-label">{t('settings.local')}</span>
+      <span>{addresses(settings.contacts.filter((c) => bookOf(c) === LOCAL_BOOK).length)} {t('settings.onThisComputer')}</span>
     </div>
     {accounts
       .filter((a) => !a.demo)

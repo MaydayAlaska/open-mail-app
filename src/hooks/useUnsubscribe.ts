@@ -1,6 +1,7 @@
 import type { Prompt } from '../components/PromptDialog';
 import type { EmailMessage } from '../types';
 import { backendAvailable, unsubscribeOneClick } from '../utils/mailBackend';
+import { t } from '../i18n';
 
 export type Unsubscribe = (message: EmailMessage, doubtful?: boolean) => void;
 
@@ -14,17 +15,17 @@ export function useUnsubscribe(open: (url: string) => void, ask: (prompt: Prompt
     if (!url) return;
     const direct = Boolean(message.oneClick) && backendAvailable();
     const caution = doubtful
-      ? 'Il mittente è sospetto: rispondere gli conferma che il tuo indirizzo è attivo. '
+      ? t('reader.theSenderIsSuspiciousReplying')
       : '';
     const send = () =>
       void unsubscribeOneClick(url).then(
-        () => ask({ title: 'Richiesta inviata', message: `${message.fromName} ha ricevuto la richiesta di disiscrizione.`, confirmLabel: 'OK', onConfirm: () => {} }),
-        (error) => ask({ title: 'Disiscrizione non riuscita', message: `${error} Puoi provare dalla pagina del mittente: ${url}`, confirmLabel: 'Apri la pagina', onConfirm: () => open(url), cautious: true })
+        () => ask({ title: t('reader.requestSent'), message: t('reader.hasReceivedTheUnsubscribeRequest', { fromName: message.fromName }), confirmLabel: 'OK', onConfirm: () => {} }),
+        (error) => ask({ title: t('reader.unsubscribeFailed'), message: t('reader.youCanTryFromThe', { error, url }), confirmLabel: t('reader.openThePage'), onConfirm: () => open(url), cautious: true })
       );
     ask({
-      title: 'Annullare l’iscrizione?',
-      message: caution + (direct ? `La richiesta va direttamente a ${new URL(url).host}, senza aprire il browser.` : url),
-      confirmLabel: direct ? 'Annulla iscrizione' : 'Continua',
+      title: t('reader.unsubscribe2'),
+      message: caution + (direct ? t('reader.theRequestGoesDirectlyTo', { host: new URL(url).host }) : url),
+      confirmLabel: direct ? t('reader.unsubscribe') : t('reader.continue'),
       onConfirm: direct ? send : () => open(url),
       cautious: doubtful,
     });

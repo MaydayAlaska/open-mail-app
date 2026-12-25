@@ -15,7 +15,7 @@ pub async fn open_message_window(app: AppHandle, title: String, data: serde_json
         .inner_size(760.0, 640.0)
         .initialization_script(&format!("window.__OPEN_MESSAGE__ = {data};"))
         .build()
-        .map_err(|e| format!("Impossibile aprire la finestra: {e}"))?;
+        .map_err(|e| tr!("desktop_extras.could_not_open_the_window", e = e))?;
     enable_spell_checking(&window);
     Ok(())
 }
@@ -27,11 +27,19 @@ pub fn enable_spell_checking(window: &WebviewWindow) {
         use webkit2gtk::{WebContextExt, WebViewExt};
         if let Some(context) = webview.inner().context() {
             context.set_spell_checking_enabled(true);
-            context.set_spell_checking_languages(&["it_IT", "en_US"]);
+            // La lingua dell'app, e l'inglese che si mescola spesso.
+            let own = crate::i18n::locale().replace('-', "_");
+            context.set_spell_checking_languages(&[own.as_str(), "en_US"]);
         }
     });
     #[cfg(not(target_os = "linux"))]
     let _ = window;
+}
+
+/// Il correttore segue la lingua dell'app anche nelle finestre già aperte.
+pub fn refresh_spell_checking(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    app.webview_windows().values().for_each(enable_spell_checking);
 }
 
 /// Legge un testo con la sintesi vocale di sistema (speech-dispatcher).
@@ -39,11 +47,12 @@ pub fn enable_spell_checking(window: &WebviewWindow) {
 pub fn speak(text: String) -> Result<(), String> {
     stop_speaking();
     let text: String = text.chars().take(20_000).collect();
+    let language = crate::i18n::locale().split('-').next().unwrap_or("en");
     let mut child = Command::new("spd-say")
-        .args(["--wait", "--language", "it", "--"])
+        .args(["--wait", "--language", language, "--"])
         .arg(text)
         .spawn()
-        .map_err(|_| "La lettura vocale richiede speech-dispatcher (comando spd-say).".to_string())?;
+        .map_err(|_| tr!("speech.needs_dispatcher"))?;
     // Raccolto a fine lettura, per non lasciare processi a metà.
     std::thread::spawn(move || child.wait());
     Ok(())

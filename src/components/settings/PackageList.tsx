@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { AppIcon } from '../AppIcon';
 import { usePackageList } from '../../hooks/usePackageList';
 import type { PackageKind, StoredPackage } from '../../utils/packageStore';
+import { t } from '../../i18n';
 
 /** Una voce inclusa nell'app, che si può scegliere ma non eliminare. */
 export interface BuiltinChoice {
@@ -68,7 +69,7 @@ export const PackageList: React.FC<PackageListProps> = ({
       setStatus({ text: await onUpload(file) });
       reload();
     } catch (err) {
-      setStatus({ text: err instanceof Error ? err.message : 'Errore nel caricamento del file.', failed: true });
+      setStatus({ text: err instanceof Error ? err.message : t('settings.errorWhileLoadingTheFile'), failed: true });
     } finally {
       input.value = '';
     }
@@ -97,7 +98,7 @@ export const PackageList: React.FC<PackageListProps> = ({
       <span className="package-text">
         <span className="package-name" title={name}>{name}</span>
         <span className="package-detail">
-          {id === activeId && <strong>In uso · </strong>}
+          {id === activeId && <strong>{t('settings.inUse')} · </strong>}
           {detail}
         </span>
       </span>
@@ -120,16 +121,16 @@ export const PackageList: React.FC<PackageListProps> = ({
           confirmId === pkg.id ? (
             <li key={pkg.id} className="package-confirm">
               <span className="package-text">
-                <span className="package-name" title={pkg.name}>Eliminare “{pkg.name}”?</span>
+                <span className="package-name" title={pkg.name}>{t('settings.delete2', { name: pkg.name })}</span>
                 <span className="package-detail">
-                  {pkg.id === activeId ? `È in uso: si tornerà a ${fallbackName}.` : 'Non si può annullare.'}
+                  {pkg.id === activeId ? t('settings.itIsInUseWill', { fallbackName }) : t('settings.thisCantBeUndone')}
                 </span>
               </span>
               <button type="button" className="mac-btn" autoFocus onClick={() => setConfirmId(null)}>
-                Annulla
+                {t('account.cancel')}
               </button>
               <button type="button" className="mac-btn danger" onClick={() => void confirmDelete(pkg)}>
-                Elimina
+                {t('account.delete')}
               </button>
             </li>
           ) : (
@@ -138,8 +139,8 @@ export const PackageList: React.FC<PackageListProps> = ({
               <button
                 type="button"
                 className="package-action package-delete"
-                aria-label={`Elimina ${pkg.name}`}
-                title="Elimina"
+                aria-label={t('settings.delete', { name: pkg.name })}
+                title={t('account.delete')}
                 onClick={() => setConfirmId(pkg.id)}
               >
                 <AppIcon id="trash" size={14} />

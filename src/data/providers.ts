@@ -1,4 +1,5 @@
 import type { MailAccount } from '../components/AddAccountModal';
+import { t } from '../i18n';
 
 export interface AppPasswordGuide {
   summary: string;
@@ -48,7 +49,7 @@ export interface ProviderConfig {
   oauthGuide?: OAuthGuide;
 }
 
-export const PROVIDERS: ProviderConfig[] = [
+export const providers = (): ProviderConfig[] => [
   {
     id: 'icloud',
     label: 'iCloud',
@@ -57,19 +58,19 @@ export const PROVIDERS: ProviderConfig[] = [
     defaultIncoming: 'imap.mail.me.com',
     defaultOutgoing: 'smtp.mail.me.com',
     defaultOutgoingPort: 587,
-    hint: 'iCloud richiede una password specifica per app (da account.apple.com).',
+    hint: t('account.icloudRequiresAnAppSpecific'),
     appPasswordGuide: {
-      summary: 'Come si crea una password specifica per app?',
-      message: 'Usa una password specifica per app di Apple, non la normale password del tuo Account Apple.',
+      summary: t('account.howDoICreateAn3'),
+      message: t('account.useAnAppleAppSpecific'),
       steps: [
-        'Apri la pagina del tuo Account Apple e accedi.',
-        'Vai in Accesso e sicurezza › Password specifiche per le app e genera una password chiamandola Open Mail App.',
-        'Copia la password generata (formato xxxx-xxxx-xxxx-xxxx) e incollala qui.',
+        t('account.openYourAppleAccountPage2'),
+        t('account.goToSignInAnd'),
+        t('account.copyTheGeneratedPasswordFormat'),
       ],
       url: 'https://account.apple.com',
-      urlLabel: 'Apri la pagina del tuo Account Apple',
+      urlLabel: t('account.openYourAppleAccountPage'),
       fallbackNote:
-        'Se non vedi l’opzione Password specifiche per le app, verifica che l’autenticazione a due fattori sia attiva per il tuo Account Apple.',
+        t('account.ifYouDontSeeApp'),
     },
   },
   {
@@ -81,27 +82,27 @@ export const PROVIDERS: ProviderConfig[] = [
     defaultOutgoing: 'smtp.office365.com',
     defaultOutgoingPort: 587,
     defaultAuth: 'oauth2',
-    hint: 'Microsoft 365 spesso disattiva l’accesso con password: in quel caso scegli OAuth2, che richiede un ID client creato da te.',
+    hint: t('account.microsoft365OftenDisablesPassword'),
     oauthGuide: {
-      waitingTitle: 'La pagina di accesso di Microsoft è aperta nel browser',
+      waitingTitle: t('account.theMicrosoftSignInPage'),
       waitingHint:
-        'Se non si è aperto nessun browser, controlla che il computer abbia un browser predefinito, poi premi Apri di nuovo la pagina.',
+        t('account.ifNoBrowserOpenedCheck'),
       adminConsent: {
-        heading: 'Se quella pagina indica che serve l’approvazione dell’amministratore',
+        heading: t('account.ifThatPageSaysAdministrator'),
         description:
-          'Nella propria organizzazione solo un amministratore può approvare un nuovo programma. L’account e la password sono a posto, e qui non c’è nulla da attendere.',
-        approveLabel: 'Sono un amministratore: approvalo per la mia organizzazione',
-        copyLabel: 'Copia un messaggio per l’amministratore',
-        copiedLabel: 'Messaggio copiato negli appunti',
+          t('account.inYourOrganizationOnlyAn'),
+        approveLabel: t('account.imAnAdministratorApproveIt'),
+        copyLabel: t('account.copyAMessageForThe'),
+        copiedLabel: t('account.messageCopiedToTheClipboard'),
         buildConsentUrl: (clientId) =>
           `https://login.microsoftonline.com/common/adminconsent?client_id=${encodeURIComponent(clientId.trim())}`,
         buildMessage: (clientId, email) => {
           const url = `https://login.microsoftonline.com/common/adminconsent?client_id=${encodeURIComponent(clientId.trim())}`;
-          return `Ciao,\nper collegare il mio account ${email} a Open Mail App serve il consenso dell’amministratore per l’applicazione Microsoft Entra con ID client:\n${clientId.trim()}\n\nPuoi approvarla aprendo questo link:\n${url}\n\nGrazie.`;
+          return t('account.helloToConnectMyAccount', { email, clientId: clientId.trim(), url });
         },
       },
       helpUrl: 'https://learn.microsoft.com/entra/identity-platform/user-and-admin-consent-overview',
-      helpLabel: 'Ulteriori informazioni',
+      helpLabel: t('account.moreInformation'),
     },
   },
   {
@@ -112,26 +113,26 @@ export const PROVIDERS: ProviderConfig[] = [
     defaultIncoming: 'imap.gmail.com',
     defaultOutgoing: 'smtp.gmail.com',
     defaultOutgoingPort: 465,
-    hint: 'Google richiede una password per app (con la verifica in due passaggi attiva); la password normale non funziona.',
+    hint: t('account.googleRequiresAnAppPassword'),
     oauthGuide: {
-      waitingTitle: 'La pagina di accesso di Google è aperta nel browser',
+      waitingTitle: t('account.theGoogleSignInPage'),
       waitingHint:
-        'Se non si è aperto nessun browser, controlla che il computer abbia un browser predefinito, poi premi Apri di nuovo la pagina.',
+        t('account.ifNoBrowserOpenedCheck'),
     },
     appPasswordGuide: {
-      summary: 'Come si crea una password per le app?',
-      message: 'Usa una password per le app di Google, non la normale password del tuo account.',
+      summary: t('account.howDoICreateAn'),
+      message: t('account.useAGoogleAppPassword'),
       steps: [
-        'Attiva la verifica in due passaggi per il tuo account Google, se non è già attiva: solo allora Google offre le password per le app.',
-        'Apri la pagina Password per le app di Google, accedi, scrivi un nome come Open Mail App e premi Crea.',
-        'Copia la password di 16 lettere che Google mostra una sola volta e incollala qui.',
+        t('account.turnOn2StepVerification'),
+        t('account.openGooglesAppPasswordsPage2'),
+        t('account.copyThe16LetterPassword'),
       ],
       url: 'https://myaccount.google.com/apppasswords',
-      urlLabel: 'Apri la pagina Password per le app di Google',
+      urlLabel: t('account.openGooglesAppPasswordsPage'),
       fallbackNote:
-        'Se la pagina di Google dice che l’impostazione non è disponibile, vuol dire che la verifica in due passaggi è disattivata oppure che l’account non consente le password per le app (alcuni account di lavoro o della scuola e gli account con Protezione avanzata).',
+        t('account.ifGooglesPageSaysThe'),
       oauthNote:
-        'L’accesso OAuth2 con Google richiede un ID client personale (o tester invitati) finché l’app non viene verificata da Google.',
+        t('account.oauth2SignInWithGoogle'),
     },
   },
   {
@@ -142,19 +143,19 @@ export const PROVIDERS: ProviderConfig[] = [
     defaultIncoming: 'imap.mail.yahoo.com',
     defaultOutgoing: 'smtp.mail.yahoo.com',
     defaultOutgoingPort: 465,
-    hint: 'Yahoo richiede una password per app, generata dalle impostazioni di sicurezza dell’account.',
+    hint: t('account.yahooRequiresAnAppPassword'),
     appPasswordGuide: {
-      summary: 'Come si crea una password per app Yahoo?',
-      message: 'Usa una password per app di Yahoo, non la normale password del tuo account.',
+      summary: t('account.howDoICreateA'),
+      message: t('account.useAYahooAppPassword'),
       steps: [
-        'Apri la pagina Sicurezza dell’account Yahoo e accedi.',
-        'Cerca la sezione Password per app, scegli Genera password per app e indica un nome come Open Mail App.',
-        'Copia la password generata da Yahoo e incollala qui.',
+        t('account.openTheYahooAccountSecurity'),
+        t('account.findTheAppPasswordsSection'),
+        t('account.copyThePasswordGeneratedBy2'),
       ],
       url: 'https://login.yahoo.com/account/security',
-      urlLabel: 'Apri la pagina Sicurezza di Yahoo',
+      urlLabel: t('account.openTheYahooSecurityPage'),
       fallbackNote:
-        'Se l’opzione Password per app non è disponibile, verifica le impostazioni di sicurezza dell’account (alcuni account recenti o gestiti potrebbero avere restrizioni temporanee).',
+        t('account.ifTheAppPasswordsOption'),
     },
   },
   {
@@ -165,19 +166,19 @@ export const PROVIDERS: ProviderConfig[] = [
     defaultIncoming: 'imap.aol.com',
     defaultOutgoing: 'smtp.aol.com',
     defaultOutgoingPort: 465,
-    hint: 'AOL richiede una password per app, generata dalle impostazioni di sicurezza dell’account.',
+    hint: t('account.aolRequiresAnAppPassword'),
     appPasswordGuide: {
-      summary: 'Come si crea una password per app AOL?',
-      message: 'Usa una password per app di AOL, non la normale password del tuo account.',
+      summary: t('account.howDoICreateAn2'),
+      message: t('account.useAnAolAppPassword'),
       steps: [
-        'Apri la pagina Sicurezza dell’account AOL e accedi.',
-        'Cerca la sezione Password per app, scegli Genera password per app e indica un nome come Open Mail App.',
-        'Copia la password generata da AOL e incollala qui.',
+        t('account.openTheAolAccountSecurity'),
+        t('account.findTheAppPasswordsSection'),
+        t('account.copyThePasswordGeneratedBy'),
       ],
       url: 'https://login.aol.com/account/security',
-      urlLabel: 'Apri la pagina Sicurezza di AOL',
+      urlLabel: t('account.openTheAolSecurityPage'),
       fallbackNote:
-        'AOL non accetta la normale password dell’account nei programmi di posta IMAP/SMTP. Se l’opzione non compare, controlla le impostazioni di sicurezza dell’account.',
+        t('account.aolDoesNotAcceptThe'),
     },
   },
   {
@@ -189,26 +190,26 @@ export const PROVIDERS: ProviderConfig[] = [
     defaultIncoming: 'imaps.aruba.it',
     defaultOutgoing: 'smtps.aruba.it',
     defaultOutgoingPort: 465,
-    hint: 'Con la verifica in due passaggi serve la password dedicata ai programmi di posta. Sulle caselle con dominio proprio il servizio IMAP deve essere attivo.',
+    hint: t('account.with2StepVerificationYou'),
     appPasswordGuide: {
-      summary: 'Hai la verifica in due passaggi? Come si crea la password dedicata',
+      summary: t('account.doYouHave2Step'),
       message:
-        'Inserisci la password della casella. Se hai attivato la verifica in due passaggi, usa invece una password dedicata ai programmi di posta.',
+        t('account.enterTheMailboxPasswordIf'),
       steps: [
-        'Accedi alla Webmail Aruba con indirizzo, password e codice OTP.',
-        'Vai in Impostazioni › Account e sicurezza › Password e apri la scheda Password programmi di posta e altre app.',
-        'Premi Genera password, autorizza con l’app OTP, copia la password (mostrata una sola volta) e incollala qui.',
+        t('account.signInToArubaWebmail'),
+        t('account.goToSettingsAccountAnd'),
+        t('account.pressGeneratePasswordAuthorizeWith'),
       ],
       url: 'https://webmail.aruba.it',
-      urlLabel: 'Apri la Webmail Aruba',
+      urlLabel: t('account.openArubaWebmail'),
       fallbackNote:
-        'Per le caselle PEC Aruba gestisci la password dedicata da Gestione Account PEC (account.aruba.it/pec) in Sicurezza › Password programmi di posta. Le password dedicate possono avere una scadenza periodica (di norma 6 mesi). Sulle caselle con dominio proprio verifica che il servizio IMAP sia attivo.',
+        t('account.forArubaPecMailboxesManage'),
       defaultOpen: false,
     },
   },
   {
     id: 'other',
-    label: 'Altro account Mail…',
+    label: t('account.otherMailAccountEllipsis'),
     badge: '@',
     color: '#8e8e93',
     defaultIncoming: 'imap.esempio.com',

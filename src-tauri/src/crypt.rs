@@ -54,7 +54,7 @@ impl Vault {
 
     pub fn seal(&self, data: &[u8]) -> Result<Vec<u8>, String> {
         let Some(key) = &self.0 else { return Ok(data.to_vec()) };
-        let fail = || "Archivio locale: cifratura non riuscita.".to_string();
+        let fail = || tr!("crypt.local_archive_encryption_failed").to_string();
         let mut nonce = [0u8; NONCE_LEN];
         SystemRandom::new().fill(&mut nonce).map_err(|_| fail())?;
         let mut body = data.to_vec();
@@ -66,7 +66,7 @@ impl Vault {
     /// I dati scritti prima della cifratura tornano come sono.
     pub fn open(&self, data: Vec<u8>) -> Result<Vec<u8>, String> {
         let Some(sealed) = data.strip_prefix(MAGIC) else { return Ok(data) };
-        let fail = || "Archivio locale: dati cifrati non leggibili.".to_string();
+        let fail = || tr!("crypt.local_archive_the_encrypted_data_cannot").to_string();
         let key = self.0.as_ref().ok_or_else(fail)?;
         let (nonce, body) = sealed.split_at_checked(NONCE_LEN).ok_or_else(fail)?;
         let nonce = Nonce::try_assume_unique_for_key(nonce).map_err(|_| fail())?;

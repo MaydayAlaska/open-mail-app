@@ -2,6 +2,7 @@ import React from 'react';
 import { APP_VERSION, MailSettings } from '../SettingsModal';
 import type { Updater } from '../../hooks/useUpdater';
 import { UpdateActions } from '../UpdateActions';
+import { t } from '../../i18n';
 
 interface UpdatesTabProps {
   settings: MailSettings;
@@ -15,9 +16,9 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange, upda
   return (
     <div className="settings-group">
       <div className="settings-account-card">
-        <div style={{ fontWeight: 600 }}>Mail — Versione {APP_VERSION}{/b$/.test(APP_VERSION) ? ' (Beta)' : ''}</div>
+        <div style={{ fontWeight: 600 }}>{t('settings.mailVersion', { APP_VERSION })}{/b$/.test(APP_VERSION) ? ' (Beta)' : ''}</div>
         <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 2 }}>
-          Origine OTA: github.com/MaydayAlaska/open-mail-app
+          {t('settings.otaSourceGithubComMaydayalaska')}
         </div>
       </div>
 
@@ -27,7 +28,7 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange, upda
           checked={settings.includeBetaUpdates}
           onChange={(e) => onChange({ ...settings, includeBetaUpdates: e.target.checked })}
         />
-        <span>Segnala anche le versioni Beta (es. 0.0.6b)</span>
+        <span>{t('settings.alsoReportBetaVersionsE')}</span>
       </label>
 
       <div className="settings-row">
@@ -37,7 +38,7 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange, upda
           onClick={check}
           disabled={phase === 'checking' || phase === 'downloading' || phase === 'installed'}
         >
-          {phase === 'checking' ? 'Controllo…' : 'Controlla aggiornamenti'}
+          {phase === 'checking' ? t('settings.checkingEllipsis') : t('settings.checkForUpdates')}
         </button>
         <UpdateActions updater={updater} />
       </div>
@@ -61,7 +62,7 @@ export const UpdatesTab: React.FC<UpdatesTabProps> = ({ settings, onChange, upda
 
       {release && (
         <button type="button" className="update-notes-link" onClick={openRelease}>
-          Pagina della release →
+          {t('settings.releasePage')}
         </button>
       )}
     </div>

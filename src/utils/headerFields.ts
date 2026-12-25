@@ -1,4 +1,5 @@
 import type { EmailMessage } from '../types';
+import { t } from '../i18n';
 
 export interface HeaderField {
   label: string;
@@ -11,10 +12,10 @@ export interface HeaderField {
  */
 export function headerFields(m: EmailMessage, more: boolean): HeaderField[] {
   const fields: HeaderField[] = [];
-  if (m.to.length) fields.push({ label: 'A', value: m.to.join(', ') });
+  if (m.to.length) fields.push({ label: t('reader.to'), value: m.to.join(', ') });
   if (m.cc?.length) fields.push({ label: 'Cc', value: m.cc.join(', ') });
-  if (m.bcc?.length) fields.push({ label: 'Ccn', value: m.bcc.join(', ') });
-  if (more && m.replyTo) fields.push({ label: 'Rispondi a', value: m.replyTo });
-  if (more && m.priority) fields.push({ label: 'Priorità', value: m.priority === 'high' ? 'alta' : 'bassa' });
+  if (m.bcc?.length) fields.push({ label: t('reader.bcc'), value: m.bcc.join(', ') });
+  if (more && m.replyTo) fields.push({ label: t('reader.replyTo'), value: m.replyTo });
+  if (more && m.priority) fields.push({ label: t('reader.priority'), value: m.priority === 'high' ? t('reader.priorityHigh') : t('reader.priorityLow') });
   return fields;
 }

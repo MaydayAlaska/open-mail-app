@@ -12,7 +12,7 @@ const FILES: [(&str, &[u8]); 3] = [
 /// `mode`: "open", "download" o "saveAs".
 #[tauri::command]
 pub async fn demo_attachment(app: AppHandle, name: String, mode: String) -> Result<Option<String>, String> {
-    let (name, data) = FILES.iter().find(|(n, _)| *n == name).ok_or("Allegato non trovato.")?;
+    let (name, data) = FILES.iter().find(|(n, _)| *n == name).ok_or(tr!("demo.attachment_not_found"))?;
     if mode == "saveAs" {
         return choose_and_write(&app, name, data);
     }

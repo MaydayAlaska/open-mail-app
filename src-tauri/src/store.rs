@@ -41,14 +41,14 @@ pub struct Location {
 }
 
 fn err(e: rusqlite::Error) -> String {
-    format!("Archivio locale: {e}")
+    tr!("store.local_archive", e = e)
 }
 
 impl Store {
     /// `key` riceve vero se l'archivio non è ancora cifrato, cioè se si può creare una chiave.
     pub fn open(path: &Path, key: impl FnOnce(bool) -> Vault) -> Result<Self, String> {
         if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("Archivio locale: {e}"))?;
+            std::fs::create_dir_all(dir).map_err(|e| tr!("store.local_archive", e = e))?;
         }
         let conn = Connection::open(path).map_err(err)?;
         // La posta è leggibile solo dal proprietario.
@@ -56,7 +56,7 @@ impl Store {
         {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
-                .map_err(|e| format!("Archivio locale: {e}"))?;
+                .map_err(|e| tr!("store.local_archive", e = e))?;
         }
         let mut store = Self::init(conn, true)?;
         let canary = store.canary()?;
@@ -64,7 +64,7 @@ impl Store {
         match canary {
             Some(sealed) => {
                 if store.2.open(sealed).ok().as_deref() != Some(CANARY) {
-                    return Err("La posta salvata è cifrata e la sua chiave non è disponibile nel portachiavi.".into());
+                    return Err(tr!("store.the_saved_mail_is_encrypted_and").into());
                 }
             }
             None if store.2.has_key() => store.encrypt_existing()?,
@@ -303,7 +303,7 @@ impl Store {
         data.map(|d| {
             self.unsealed(d)
                 .and_then(|d| serde_json::from_str(&d).ok())
-                .ok_or_else(|| "Messaggio illeggibile nell'archivio locale.".to_string())
+                .ok_or_else(|| tr!("store.unreadable_message_in_the_local_archive").to_string())
         })
         .transpose()
     }
@@ -534,7 +534,7 @@ impl Store {
             .map_err(err)?;
         match item {
             Some(item) if removed == 1 => Ok(item.job),
-            _ => Err("Troppo tardi: il messaggio è già partito.".into()),
+            _ => Err(tr!("store.too_late_the_message_has_already").into()),
         }
     }
 
@@ -553,7 +553,7 @@ impl Store {
         self.conn()
             .execute(
                 "UPDATE outbox SET state = 'failed', error = ?1 WHERE state = 'sending'",
-                ["L’app si è chiusa durante l’invio: controlla in Inviati prima di rinviare."],
+                [tr!("store.the_app_closed_while_sending_check")],
             )
             .map(drop)
             .map_err(err)

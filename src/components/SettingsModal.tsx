@@ -27,6 +27,7 @@ import type { Blocklists } from '../hooks/useBlocklists';
 import { ContactsSettings } from './settings/ContactsSettings';
 import type { Contact } from '../utils/mailBackend';
 import type { MailRule, Reminder, SmartMailbox } from '../utils/rules';
+import { t } from '../i18n';
 
 export interface MailSignature {
   id: string;
@@ -149,46 +150,46 @@ export type PrefTab =
   | 'mcp'
   | 'aggiornamenti';
 
-const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'generali', label: 'Generali', icon: <AppIcon id="settingsGeneral" size={24} strokeWidth={1.5} /> },
-  { id: 'account', label: 'Account', icon: <AppIcon id="settingsAccounts" size={24} strokeWidth={1.5} /> },
-  { id: 'indesiderata', label: 'Indesiderata', icon: <AppIcon id="settingsJunk" size={24} strokeWidth={1.5} /> },
-  { id: 'sicurezza', label: 'Sicurezza', icon: <AppIcon id="settingsSecurity" size={24} strokeWidth={1.5} /> },
-  { id: 'font', label: 'Font e Colori', icon: (
+const tabs = (): { id: PrefTab; label: string; icon: React.ReactNode }[] => [
+  { id: 'generali', label: t('settings.general'), icon: <AppIcon id="settingsGeneral" size={24} strokeWidth={1.5} /> },
+  { id: 'account', label: t('settings.accounts'), icon: <AppIcon id="settingsAccounts" size={24} strokeWidth={1.5} /> },
+  { id: 'indesiderata', label: t('settings.junk'), icon: <AppIcon id="settingsJunk" size={24} strokeWidth={1.5} /> },
+  { id: 'sicurezza', label: t('settings.security'), icon: <AppIcon id="settingsSecurity" size={24} strokeWidth={1.5} /> },
+  { id: 'font', label: t('settings.fontsColors'), icon: (
       <AppIcon id="settingsFonts" size={24} strokeWidth={1.5}>
         <span className="settings-tab-aa">Aa</span>
       </AppIcon>
     ),
   },
-  { id: 'vista', label: 'Vista', icon: <AppIcon id="settingsView" size={24} strokeWidth={1.5} /> },
-  { id: 'composizione', label: 'Scrittura', icon: <AppIcon id="settingsCompose" size={24} strokeWidth={1.5} /> },
-  { id: 'firme', label: 'Firme', icon: <AppIcon id="settingsSignatures" size={24} strokeWidth={1.5} /> },
-  { id: 'modelli', label: 'Modelli', icon: <AppIcon id="settingsTemplates" size={24} strokeWidth={1.5} /> },
-  { id: 'regole', label: 'Regole', icon: <AppIcon id="settingsRules" size={24} strokeWidth={1.5} /> },
-  { id: 'privacy', label: 'Privacy', icon: <AppIcon id="settingsPrivacy" size={24} strokeWidth={1.5} /> },
+  { id: 'vista', label: t('settings.viewing'), icon: <AppIcon id="settingsView" size={24} strokeWidth={1.5} /> },
+  { id: 'composizione', label: t('settings.composing2'), icon: <AppIcon id="settingsCompose" size={24} strokeWidth={1.5} /> },
+  { id: 'firme', label: t('settings.signatures'), icon: <AppIcon id="settingsSignatures" size={24} strokeWidth={1.5} /> },
+  { id: 'modelli', label: t('settings.templates'), icon: <AppIcon id="settingsTemplates" size={24} strokeWidth={1.5} /> },
+  { id: 'regole', label: t('settings.rules'), icon: <AppIcon id="settingsRules" size={24} strokeWidth={1.5} /> },
+  { id: 'privacy', label: t('settings.privacy'), icon: <AppIcon id="settingsPrivacy" size={24} strokeWidth={1.5} /> },
   { id: 'mcp', label: 'IA / MCP', icon: <AppIcon id="settingsMcp" size={24} strokeWidth={1.5} /> },
-  { id: 'aggiornamenti', label: 'Aggiornamenti', icon: <AppIcon id="settingsUpdates" size={24} strokeWidth={1.5} /> },
+  { id: 'aggiornamenti', label: t('settings.updates'), icon: <AppIcon id="settingsUpdates" size={24} strokeWidth={1.5} /> },
 ];
 
 /** Parole che la ricerca trova in ogni scheda, oltre al suo nome. */
-const KEYWORDS: Record<PrefTab, string> = {
-  generali: 'lingua language nuovi messaggi notifiche aspetto tema chiaro scuro versione interfaccia vetro pulsanti finestra barra dei menu icone mail drop ricontattare ripristina dati',
-  account: 'e-mail indirizzo server in entrata in uscita password imap smtp',
-  indesiderata: 'spam posta indesiderata mittenti bloccati filtro',
-  sicurezza: 'phishing malware truffa siti malevoli pericolosi elenchi blocklist openphish urlhaus phishing army database chiave',
-  font: 'font messaggio spaziatura fissa colora testo citato pacchetto caratteri',
-  vista: 'foto mittenti contatto avatar gravatar sfondi scuri tema messaggi conversazione non letti grassetto indirizzi smart anteprima elenco recente',
-  composizione: 'formato messaggio rtf solo testo annullamento invio anteprime link rubrica contatti carddav',
-  firme: 'firma testo citato',
-  modelli: 'modello risposta testo pronto',
-  regole: 'regola filtro sposta segna come letto contrassegna',
-  privacy: 'contenuti remoti indirizzo ip',
-  mcp: 'intelligenza artificiale server endpoint comando',
-  aggiornamenti: 'aggiornamento versione beta',
-};
+const keywords = (): Record<PrefTab, string> => ({
+  generali: t('settings.languageNewMessagesNotificationsAppearance'),
+  account: t('settings.emailAddressIncomingOutgoingServer'),
+  indesiderata: t('settings.spamJunkMailBlockedSenders'),
+  sicurezza: t('settings.phishingMalwareScamMaliciousDangerous'),
+  font: t('settings.fontMessageFixedWidthColor'),
+  vista: t('settings.senderContactPhotosAvatarGravatar'),
+  composizione: t('settings.messageFormatRichPlainText'),
+  firme: t('settings.signatureQuotedText'),
+  modelli: t('settings.replyTemplateCannedText'),
+  regole: t('settings.ruleFilterMoveMarkAs'),
+  privacy: t('settings.remoteContentIpAddress'),
+  mcp: t('settings.artificialIntelligenceServerEndpointCommand'),
+  aggiornamenti: t('settings.updateVersionBeta'),
+});
 
-const matches = (tab: (typeof TABS)[number], needle: string) =>
-  `${tab.label} ${KEYWORDS[tab.id]}`.toLowerCase().includes(needle);
+const matches = (tab: ReturnType<typeof tabs>[number], needle: string) =>
+  `${tab.label} ${keywords()[tab.id]}`.toLowerCase().includes(needle);
 
 interface SettingsModalProps {
   settings: MailSettings;
@@ -228,7 +229,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   blocklists,
 }) => {
   const [activeTab, setActiveTab] = useState<PrefTab>(initialTab);
-  const currentTab = TABS.find((t) => t.id === activeTab)!;
+  const currentTab = tabs().find((tab) => tab.id === activeTab)!;
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -243,8 +244,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const search = (next: string) => {
     setQuery(next);
     const n = next.trim().toLowerCase();
-    const found = TABS.filter((t) => matches(t, n));
-    if (n && found.length && !found.some((t) => t.id === activeTab)) setActiveTab(found[0].id);
+    const found = tabs().filter((tab) => matches(tab, n));
+    if (n && found.length && !found.some((tab) => tab.id === activeTab)) setActiveTab(found[0].id);
   };
 
   return (
@@ -255,12 +256,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="settings-title">{currentTab.label}</div>
           <div className="search-box settings-search">
             <AppIcon id="search" size={13} />
-            <input type="text" placeholder="Cerca" value={query} onChange={(e) => search(e.target.value)} />
+            <input type="text" placeholder={t('account.search')} value={query} onChange={(e) => search(e.target.value)} />
           </div>
         </div>
 
         <div className="settings-tabs">
-          {TABS.map((tab) => (
+          {tabs().map((tab) => (
             <button
               type="button"
               key={tab.id}
@@ -308,10 +309,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeTab === 'privacy' && (
             <div className="settings-group">
               <div className="settings-row">
-                <span className="settings-label">Protezione della privacy di Mail:</span>
+                <span className="settings-label">{t('settings.mailPrivacyProtection')}</span>
                 <div className="settings-note">
-                  I contenuti remoti dei messaggi sono bloccati finché non scegli di caricarli.
-                  Nascondere l’indirizzo IP non è ancora possibile.
+                  {t('settings.remoteContentInMessagesIs')}
                 </div>
               </div>
             </div>

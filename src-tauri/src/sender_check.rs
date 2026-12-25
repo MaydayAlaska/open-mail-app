@@ -433,15 +433,15 @@ fn explain(doubt: Doubt) -> Warning {
     let strong = !matches!(doubt, Doubt::Private { .. } | Doubt::Unproven { .. } | Doubt::OtherAddress { .. } | Doubt::OtherPlace { .. } | Doubt::Shows { .. });
     let excused = !matches!(doubt, Doubt::Unproven { .. });
     let (title, text) = match doubt {
-        Doubt::Imitates { place, real } => (FAKE.into(), format!("L’indirizzo termina con {place}. Somiglia a {real}, ma è di qualcun altro.")),
-        Doubt::Mixed { place } => (FAKE.into(), format!("L’indirizzo termina con {place}, che mescola lettere di alfabeti diversi ma dall’aspetto uguale.")),
-        Doubt::SaysOther { said, from } => (FAKE.into(), format!("Il nome mostra {said}, ma il messaggio arriva da {from}.")),
-        Doubt::NotFrom { company, place } => (format!("Probabilmente non è {company}"), format!("Il nome dice {company}, ma l’indirizzo termina con {place}.")),
-        Doubt::Shows { company, place } => (format!("Probabilmente non è {company}"), format!("Il messaggio mostra il marchio di {company}, ma arriva da {place}.")),
-        Doubt::OtherAddress { name, known, from } => (format!("Conosci {name} con un altro indirizzo"), format!("Di solito scrivi a {known}. Questo messaggio arriva da {from}.")),
-        Doubt::OtherPlace { name, known, place } => (format!("{name} di solito scrive da un altro dominio"), format!("Finora i suoi messaggi arrivavano da {known}, questo da {place}. Attenzione se non lo aspettavi.")),
-        Doubt::Private { name, place } => ("Indirizzo privato".into(), format!("Chiunque può creare un indirizzo su {place} e chiamarlo «{name}». Banche e aziende scrivono dal proprio dominio.")),
-        Doubt::Unproven { place } => ("Mittente non confermato".into(), format!("Il tuo servizio di posta non ha potuto confermare che il messaggio arrivi da {place}. Attenzione a collegamenti e richieste di denaro.")),
+        Doubt::Imitates { place, real } => (FAKE.into(), tr!("sender_check.the_address_ends_with_it_looks", place = place, real = real)),
+        Doubt::Mixed { place } => (FAKE.into(), tr!("sender_check.the_address_ends_with_which_mixes", place = place)),
+        Doubt::SaysOther { said, from } => (FAKE.into(), tr!("sender_check.the_name_shows_but_the_message", said = said, from = from)),
+        Doubt::NotFrom { company, place } => (tr!("sender_check.this_is_probably_not", company = company), tr!("sender_check.the_name_says_but_the_address", company = company, place = place)),
+        Doubt::Shows { company, place } => (tr!("sender_check.this_is_probably_not", company = company), tr!("sender_check.the_message_shows_the_brand_but", company = company, place = place)),
+        Doubt::OtherAddress { name, known, from } => (tr!("sender_check.you_know_with_another_address", name = name), tr!("sender_check.you_usually_write_to_this_message", known = known, from = from)),
+        Doubt::OtherPlace { name, known, place } => (tr!("sender_check.usually_writes_from_another_domain", name = name), tr!("sender_check.until_now_their_messages_came_from", known = known, place = place)),
+        Doubt::Private { name, place } => (tr!("sender_check.private_address").into(), tr!("sender_check.anyone_can_create_an_address_on", place = place, name = name)),
+        Doubt::Unproven { place } => (tr!("sender_check.sender_not_confirmed").into(), tr!("sender_check.your_mail_service_could_not_confirm", place = place)),
     };
     Warning { title, text, strong, excused }
 }
@@ -462,11 +462,11 @@ fn links(html: &str) -> impl Iterator<Item = String> + '_ {
 
 /// L'avviso per un mittente o un collegamento presente in un elenco scelto dall'utente.
 fn listed(lists: &Blocklists, address: &str, html: &str) -> Option<Warning> {
-    let sender = lists.sender(address).map(|by| (by, "Il dominio del mittente"));
-    let (by, what) = sender.or_else(|| links(html).find_map(|l| lists.link(&l)).map(|by| (by, "Un collegamento del messaggio")))?;
+    let sender = lists.sender(address).map(|by| (by, tr!("sender_check.the_sender_s_domain")));
+    let (by, what) = sender.or_else(|| links(html).find_map(|l| lists.link(&l)).map(|by| (by, tr!("sender_check.a_link_in_the_message"))))?;
     Some(Warning {
-        title: "Sito segnalato come pericoloso".into(),
-        text: format!("{what} compare nell’elenco {by}. Non aprire collegamenti o allegati se hai dubbi."),
+        title: tr!("sender_check.site_reported_as_dangerous").into(),
+        text: tr!("sender_check.appears_on_the_list_do_not", what = what, by = by),
         strong: true,
         excused: true,
     })

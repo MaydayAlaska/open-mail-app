@@ -1,4 +1,5 @@
 import type { EmailMessage, MailboxId } from '../types';
+import { t } from '../i18n';
 
 export type ConditionField = 'from' | 'to' | 'subject' | 'body' | 'attachment';
 
@@ -28,12 +29,12 @@ export interface SmartMailbox extends Criteria {
   folderId?: string;
 }
 
-export const FIELDS: { value: ConditionField; label: string }[] = [
-  { value: 'from', label: 'Mittente' },
-  { value: 'to', label: 'Destinatario' },
-  { value: 'subject', label: 'Oggetto' },
-  { value: 'body', label: 'Testo' },
-  { value: 'attachment', label: 'Nome allegato' },
+export const conditionFields = (): { value: ConditionField; label: string }[] => [
+  { value: 'from', label: t('app.sender') },
+  { value: 'to', label: t('app.recipient') },
+  { value: 'subject', label: t('app.subject') },
+  { value: 'body', label: t('app.text') },
+  { value: 'attachment', label: t('app.attachmentName') },
 ];
 
 const text = (m: EmailMessage, field: ConditionField) => {

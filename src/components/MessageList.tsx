@@ -7,6 +7,7 @@ import { listDateTime, listLabel } from '../utils/dates';
 import { formatBytes } from '../utils/attachments';
 import { addressKey } from '../utils/rules';
 import { t } from '../i18n';
+import { subjectLabel } from '../utils/subject';
 
 /** Ciò che ogni riga mostra in più, dal menu Vista. */
 export interface ListDetails {
@@ -191,7 +192,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           const prevSelected = i > 0 && selectedIds.has(list[i - 1].id);
           const nextSelected = i < list.length - 1 && selectedIds.has(list[i + 1].id);
           const mine = (list?: string[]) => list?.some((a) => ownAddresses.has(addressKey(a)));
-          const label = !details.toCc ? null : mine(msg.to) ? 'A' : mine(msg.cc) ? 'Cc' : null;
+          const label = !details.toCc ? null : mine(msg.to) ? t('reader.to') : mine(msg.cc) ? 'Cc' : null;
           return (
             <div
               key={msg.id}
@@ -239,7 +240,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                   </span>
                 </span>
               </div>
-              <div className="msg-subject">{msg.subject}</div>
+              <div className="msg-subject">{subjectLabel(msg.subject)}</div>
               {previewLines > 0 && (
                 <div className="msg-preview" style={{ WebkitLineClamp: previewLines }}>
                   {msg.preview}

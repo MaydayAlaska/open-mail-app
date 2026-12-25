@@ -1,7 +1,8 @@
 /** Categorie e urgenza dei messaggi, decise qui da intestazioni e parole chiave: nessun dato esce. */
 import type { EmailMessage } from '../types';
 import { addressKey, reminderKey } from './rules';
-import type { MessageKey } from '../i18n';
+import { LANGUAGES, type MessageKey } from '../i18n';
+import type { LanguageDefinition } from '../i18n/types';
 
 export type Category = 'primary' | 'social' | 'transactions' | 'updates' | 'promotions';
 
@@ -15,11 +16,14 @@ export const CATEGORIES: { id: Category; label: MessageKey }[] = [
 
 const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.id));
 
-const TRANSACTION =
-  /\b(fattur\w*|ricevut\w*|ordine|pagamento|spedizione|spedit\w*|bonifico|estratto conto|scontrino|receipt|invoice|order|payment|shipped)\b/i;
-const PROMOTION = /(\bscont\w*|\boffert\w*|\bpromo\w*|\bsaldi\b|\bcoupon\b|\bsale\b|\bdeals?\b|\d+\s?%)/i;
+/** La posta arriva in qualsiasi lingua: si cercano le parole di tutte quelle che ci sono. */
+const anyOf = (kind: keyof LanguageDefinition['keywords'], ...more: string[]) =>
+  new RegExp([...Object.values(LANGUAGES).flatMap((l) => l.keywords[kind]), ...more].join('|'), 'i');
+
+const TRANSACTION = anyOf('transaction');
+const PROMOTION = anyOf('promotion', String.raw`\d+\s?%`);
 const AUTOMATIC = /^(no-?reply|do-?not-?reply|notifi\w*|info|news\w*|update\w*|alert\w*|support)@/i;
-const URGENT = /\b(urgent\w*|scadenza|scade|entro (oggi|domani)|azione richiesta|importante|asap)\b/i;
+const URGENT = anyOf('urgent');
 
 export function categoryOf(m: EmailMessage, overrides: Record<string, Category>): Category {
   const chosen = overrides[addressKey(m.fromEmail)];

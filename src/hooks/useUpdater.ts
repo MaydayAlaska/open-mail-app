@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { findUpdate, GithubRelease, RELEASES_API, versionLabel } from '../utils/updates';
 import { canInstallUpdates, installUpdate, restartToUpdate } from '../utils/updater';
 import { backendAvailable, openLink } from '../utils/mailBackend';
+import { t } from '../i18n';
 
 export type UpdatePhase =
   | 'idle'
@@ -57,7 +58,7 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
       if (locked.current) return;
       if (!automatic) {
         setPhase('checking');
-        setMessage('Controllo aggiornamenti su GitHub…');
+        setMessage(t('settings.checkingForUpdatesOnGithubEllipsis'));
       }
       try {
         const res = await fetch(RELEASES_API);
@@ -69,18 +70,18 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
         setCanInstall(installable);
         if (latest) {
           setPhase('available');
-          setMessage(`Nuova versione disponibile: ${versionLabel(latest)}`);
+          setMessage(t('settings.newVersionAvailable', { versionLabel: versionLabel(latest) }));
           if (automatic) setNotify(true);
         } else {
           setPhase('up-to-date');
-          setMessage(`Mail è aggiornata (versione ${currentVersion}).`);
+          setMessage(t('settings.mailIsUpToDate', { currentVersion }));
           setNotify(false);
         }
       } catch {
         // All'avvio, senza rete, non si disturba.
         if (automatic || locked.current) return;
         setPhase('error');
-        setMessage('Impossibile contattare GitHub Releases. Verifica la connessione.');
+        setMessage(t('settings.couldNotReachGithubReleases'));
       }
     },
     [currentVersion, includeBeta]
@@ -101,15 +102,15 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
     if (!release || locked.current) return;
     locked.current = true;
     setPhase('downloading');
-    setMessage('Scaricamento…');
+    setMessage(t('settings.downloadingEllipsis2'));
     setPercent(0);
     try {
       await installUpdate(release.id, (done) => {
         setPercent(done);
-        setMessage(`Scaricamento… ${done}%`);
+        setMessage(t('settings.downloading2', { done }));
       });
       setPhase('installed');
-      setMessage('Aggiornamento pronto. Riavvia Mail per usarlo.');
+      setMessage(t('settings.updateReadyRestartMailTo'));
       setNotify(true);
       if (!busyRef.current) restart();
     } catch (e) {
@@ -128,8 +129,8 @@ export function useUpdater({ currentVersion, includeBeta, autoCheck, busy }: Opt
     }
     // Il browser può aprire la scheda senza venire in primo piano: va detto qui.
     openLink(url)
-      .then(() => setMessage('Pagina di download aperta nel browser.'))
-      .catch(() => setMessage(`Non riesco ad aprire il browser. Scarica da ${url}`))
+      .then(() => setMessage(t('settings.downloadPageOpenedInThe')))
+      .catch(() => setMessage(t('settings.iCantOpenTheBrowser', { url })))
       .finally(() => setPhase('manual'));
   }, [release]);
 

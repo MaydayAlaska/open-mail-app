@@ -89,7 +89,7 @@ fn mail_address(value: &str) -> String {
 pub fn parse(ics: &str) -> Option<Invite> {
     let lines = event(ics)?;
     Some(Invite {
-        summary: text(value(&lines, "SUMMARY").unwrap_or("(senza titolo)")),
+        summary: value(&lines, "SUMMARY").map_or_else(|| tr!("invite.no_title"), |v| text(v)),
         start: date(value(&lines, "DTSTART")?),
         end: value(&lines, "DTEND").map(date).unwrap_or_default(),
         location: text(value(&lines, "LOCATION").unwrap_or_default()),

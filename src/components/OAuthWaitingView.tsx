@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { OAuthGuide } from '../data/providers';
+import { t } from '../i18n';
 
 interface OAuthWaitingViewProps {
   guide: OAuthGuide;
@@ -77,7 +78,7 @@ export const OAuthWaitingView: React.FC<OAuthWaitingViewProps> = ({
           {guide.waitingTitle}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          Accedere lì come <strong>{email}</strong>. Dopo l’accesso, questa finestra prosegue da sola.
+          {t('account.signInThereAs')} <strong>{email}</strong>{t('account.afterYouSignInThis')}
         </div>
         <div
           style={{
@@ -144,10 +145,10 @@ export const OAuthWaitingView: React.FC<OAuthWaitingViewProps> = ({
         <div />
         <div className="assistant-actions">
           <button type="button" className="mac-btn" onClick={onReopen}>
-            Apri di nuovo la pagina
+            {t('account.openThePageAgain')}
           </button>
           <button type="button" className="mac-btn" onClick={onCancel}>
-            Annulla
+            {t('account.cancel')}
           </button>
         </div>
       </div>

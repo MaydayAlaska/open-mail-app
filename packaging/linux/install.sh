@@ -28,5 +28,8 @@ if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$data/applications" || true
 fi
 
-echo "Mail installata. Per rimuoverla:"
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+  it*) echo "Mail installata. Per rimuoverla:" ;;
+  *) echo "Mail installed. To remove it:" ;;
+esac
 echo "  rm '$bin/mail-linux' '$desktop' '$data/icons/hicolor/256x256/apps/mail-linux.png'"

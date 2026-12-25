@@ -8,8 +8,8 @@ import { replyAllRecipients } from './utils/replyRecipients';
 import { DEFAULT_SETTINGS } from './data/defaults';
 import { attachmentKey, toggleKey } from './utils/collapsedAttachments';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
-import { DEMO_ACCOUNTS, DEMO_MESSAGES, DEMO_SIGNATURES, loadDemoFile } from './data/demoMail';
-import { DEMO_BLOCKED_SENDERS, DEMO_SUSPICIOUS_MESSAGES } from './data/demoSuspicious';
+import { DEMO_ACCOUNTS, demoMessages, demoSignatures, loadDemoFile } from './data/demoMail';
+import { DEMO_BLOCKED_SENDERS } from './data/demoSuspicious';
 import { loadProfile, Profile, saveProfile, SCHEMA_VERSION } from './utils/storage';
 import { clearPackages } from './utils/packageStore';
 import { useCustomPackages } from './hooks/useCustomPackages';
@@ -78,7 +78,7 @@ import { useMailFilter } from './hooks/useMailFilter';
 import { useMailActions } from './hooks/useMailActions';
 import { useMessageSelection } from './hooks/useMessageSelection';
 import { resolveActionTargets, shouldMarkRead } from './utils/selection';
-import { fullDate, isToday } from './utils/dates';
+import { isToday } from './utils/dates';
 import { useLanguage } from './hooks/useLanguage';
 import {
   buildMailboxContextMenu,
@@ -110,7 +110,7 @@ import { categoryBoxes } from './components/categoryBoxes';
 import { listView } from './utils/listView';
 import { ReplyDraft, replyWithAttachments } from './utils/replyAttachments';
 import { MenuDialog, MenuDialogs } from './components/MenuDialogs';
-import { HELP_TOPICS } from './data/help';
+import { helpTopics } from './data/help';
 import { useMenuCommands } from './hooks/useMenuCommands';
 import { emlAttachment } from './utils/forward';
 import { previousRecipients } from './utils/recipients';
@@ -121,6 +121,8 @@ import { MenuBar } from './components/MenuBar';
 import { parseMailto } from './utils/mailto';
 import { markTrayNewMail, quitApp, setAutostart } from './utils/appWindow';
 import { useCloseBehavior } from './hooks/useCloseBehavior';
+import { realSubject, subjectLabel } from './utils/subject';
+import { forwardBody, forwardSubject, replyBody, replySubject } from './utils/quoting';
 import { t } from './i18n';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -253,7 +255,7 @@ function MailApp({ initial }: { initial: Profile }) {
   });
   const syncFailure = Object.values(syncStatus).find((s) => s.state === 'error')?.message;
   const banner =
-    actionError || (syncFailure ? `Sincronizzazione non riuscita: ${syncFailure}` : undefined);
+    actionError || (syncFailure ? t('app.synchronizationFailed', { syncFailure }) : undefined);
 
   const recipients = useMemo(
     () => previousRecipients(messages, settings.forgottenRecipients),
@@ -361,8 +363,8 @@ function MailApp({ initial }: { initial: Profile }) {
     const [first] = msgs;
     const [title, body] =
       msgs.length === 1
-        ? [first.fromName, first.subject]
-        : [`${msgs.length} nuovi messaggi`, msgs.map((m) => m.fromName).slice(0, 4).join(', ')];
+        ? [first.fromName, subjectLabel(first.subject)]
+        : [t('app.newMessages', { count: msgs.length }), msgs.map((m) => m.fromName).slice(0, 4).join(', ')];
     void notify(title, body).catch(() => {});
   };
 
@@ -386,7 +388,7 @@ function MailApp({ initial }: { initial: Profile }) {
       if (due.length === 0) return;
       void setRead(due, false);
       if (settings.notifications && backendAvailable()) {
-        void notify('Ricordamelo', due.map((m) => m.subject).join(', ')).catch(() => {});
+        void notify(t('app.remindMe'), due.map((m) => subjectLabel(m.subject)).join(', ')).catch(() => {});
       }
       setSettings((s) => ({
         ...s,
@@ -459,7 +461,7 @@ function MailApp({ initial }: { initial: Profile }) {
     };
     // La riga di una conversazione resta il messaggio più recente: si ordinano solo le righe.
     return sortRows(grouping, settings.sortBy, settings.newestOnTop)
-      .map((m) => (due(m) ? { ...m, scheduledLabel: 'Ricordamelo' } : m))
+      .map((m) => (due(m) ? { ...m, scheduledLabel: t('app.remindMe') } : m))
       .sort((a, b) => due(b) - due(a));
   }, [grouping, settings.sortBy, settings.newestOnTop, settings.reminders]);
 
@@ -560,13 +562,13 @@ function MailApp({ initial }: { initial: Profile }) {
   const startDemo = () => {
     setDemoMode(true);
     setAccounts(DEMO_ACCOUNTS);
-    setMessages(DEMO_MESSAGES);
-    setSelectedId(DEMO_SUSPICIOUS_MESSAGES[0].id);
+    setMessages(demoMessages());
+    setSelectedId('msg-sus-0');
     setSettings((s) => ({
       ...s,
       blockedSenders: DEMO_BLOCKED_SENDERS,
-      signatures: DEMO_SIGNATURES,
-      defaultSignatureMode: DEMO_SIGNATURES[0].id,
+      signatures: demoSignatures(),
+      defaultSignatureMode: demoSignatures()[0].id,
     }));
     setOnboardingCompleted(true);
   };
@@ -637,7 +639,7 @@ function MailApp({ initial }: { initial: Profile }) {
   const handleSend: React.ComponentProps<typeof ComposeModal>['onSend'] = async (payload) => {
     const acc = payload.fromAccount;
     if (!acc.demo) {
-      if (!backendAvailable()) return 'L’invio è disponibile solo nell’app desktop.';
+      if (!backendAvailable()) return t('app.sendingIsOnlyAvailableIn');
       const { draftId, accountId } = composeState;
       const sameAccount = accountId === acc.id;
       const job = sendJob(payload, sameAccount ? draftId : undefined);
@@ -673,7 +675,7 @@ function MailApp({ initial }: { initial: Profile }) {
       cc: mail.cc.join(', '),
       bcc: mail.bcc.join(', '),
       replyTo: mail.replyTo ?? '',
-      subject: mail.subject === '(Nessun oggetto)' ? '' : mail.subject,
+      subject: realSubject(mail.subject),
       body: mail.body,
       html: mail.html ?? undefined,
       attachments: mail.attachments.map(fromRemote),
@@ -730,7 +732,7 @@ function MailApp({ initial }: { initial: Profile }) {
           to: msg.to.join(', '),
           cc: msg.cc?.join(', '),
           bcc: msg.bcc?.join(', '),
-          subject: msg.subject === '(nessun oggetto)' ? '' : msg.subject,
+          subject: realSubject(msg.subject),
           body: msg.body,
           html: content.html ?? undefined,
           attachments: content.attachments.map(fromRemote),
@@ -748,13 +750,13 @@ function MailApp({ initial }: { initial: Profile }) {
     const acc = realAccount(msg.accountId);
     const sample = demoMode && backendAvailable() ? msg.attachments?.[index]?.name : undefined;
     if (!acc && !sample) return;
-    runActivity('Scarico allegato…', 2);
+    runActivity(t('app.downloadingAttachmentEllipsis'), 2);
     const job = acc
       ? openAttachment(acc, msg.id, index, save)
       : demoAttachment(sample!, save ? 'download' : 'open');
     job.then(
       (path) => save && setPrompt({
-        title: 'Allegato salvato',
+        title: t('app.attachmentSaved'),
         message: path ?? '',
         confirmLabel: 'OK',
         onConfirm: () => {},
@@ -781,18 +783,18 @@ function MailApp({ initial }: { initial: Profile }) {
       const acc = realAccount(m.accountId);
       if (acc) return attachmentPreview(acc, m.id, index);
       const name = m.attachments?.[index]?.name;
-      return demoMode && name ? loadDemoFile(name) : Promise.reject(new Error('Account non disponibile.'));
+      return demoMode && name ? loadDemoFile(name) : Promise.reject(new Error(t('app.accountNotAvailable')));
     },
   };
 
   const messageServices = {
     open: (m: EmailMessage) => {
       const acc = realAccount(m.accountId);
-      return acc ? pgpOpen(acc, m.id) : Promise.reject(new Error('Account non disponibile.'));
+      return acc ? pgpOpen(acc, m.id) : Promise.reject(new Error(t('app.accountNotAvailable')));
     },
     reply: async (m: EmailMessage, status: 'ACCEPTED' | 'TENTATIVE' | 'DECLINED') => {
       const acc = realAccount(m.accountId);
-      if (!acc) throw new Error('Account non disponibile.');
+      if (!acc) throw new Error(t('app.accountNotAvailable'));
       const result = await inviteReply(acc, m.id, status);
       if (result.delta) applyDelta(result.delta);
       if (result.warning) setActionError(result.warning);
@@ -842,10 +844,10 @@ function MailApp({ initial }: { initial: Profile }) {
       for (const acc of accounts.filter((a) => !a.demo)) {
         const ids = msgs.filter((m) => m.accountId === acc.id && m.folder).map((m) => m.id);
         if (ids.length === 0) continue;
-        runActivity('Esporto casella di posta…', 2);
+        runActivity(t('app.exportingMailboxEllipsis'), 2);
         paths.push(await exportMail(acc, ids, `${name} ${acc.description}`, true));
       }
-      if (paths.length === 0) setActionError('La casella è vuota: non c’è nulla da esportare.');
+      if (paths.length === 0) setActionError(t('app.theMailboxIsEmptyThere'));
       else showSaved(paths.join('\n'));
     } catch (err) {
       setActionError(errorText(err));
@@ -859,7 +861,7 @@ function MailApp({ initial }: { initial: Profile }) {
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
-      runActivity('Importo messaggi…', 2);
+      runActivity(t('app.importingMessagesEllipsis'), 2);
       try {
         const { data } = await fromFile(file);
         applyDelta(await importMail(acc, mailbox, data!));
@@ -888,7 +890,7 @@ function MailApp({ initial }: { initial: Profile }) {
     const toTrash = msgs.filter((m) => m.mailbox !== 'trash');
     const inTrash = msgs.filter((m) => m.mailbox === 'trash');
     if (inTrash.length === 0) {
-      moveRows(toTrash, 'trash', 'Elimino messaggi');
+      moveRows(toTrash, 'trash', t('app.deletingMessages'));
       return;
     }
     const expanded = inTrash.flatMap((m) => members(m));
@@ -896,13 +898,13 @@ function MailApp({ initial }: { initial: Profile }) {
     setPrompt({
       title:
         doomed.length === 1
-          ? 'Confermi di voler eliminare questo messaggio?'
-          : `Confermi di volere eliminare ${doomed.length} messaggi?`,
-      message: 'L’azione è irreversibile.',
-      confirmLabel: 'Elimina',
+          ? t('app.areYouSureYouWant')
+          : t('app.areYouSureYouWant2', { count: doomed.length }),
+      message: t('app.cannotBeUndone'),
+      confirmLabel: t('account.delete'),
       onConfirm: () => {
-        if (toTrash.length > 0) moveRows(toTrash, 'trash', 'Elimino messaggi');
-        runActivity('Elimino messaggi…', 2);
+        if (toTrash.length > 0) moveRows(toTrash, 'trash', t('app.deletingMessages'));
+        runActivity(t('app.deletingMessagesEllipsis'), 2);
         deleteForever(doomed);
       },
     });
@@ -923,18 +925,18 @@ function MailApp({ initial }: { initial: Profile }) {
     const acc = accounts.find((a) => a.id === accountId);
     if (!acc || acc.demo) return;
     setPrompt({
-      title: `Nuova casella in “${acc.description}”`,
+      title: t('app.newMailboxIn', { description: acc.description }),
       input: '',
-      confirmLabel: 'Crea',
+      confirmLabel: t('app.create'),
       onConfirm: (name) => runFolderOp(acc, { op: 'create', name }),
     });
   };
 
   const renameFolder = (acc: MailAccount, folder: { name: string; path: string }) =>
     setPrompt({
-      title: `Rinomina “${folder.path}”`,
+      title: t('app.rename2', { path: folder.path }),
       input: folder.path.split('/').pop() ?? '',
-      confirmLabel: 'Rinomina',
+      confirmLabel: t('app.rename'),
       onConfirm: (name) => {
         setActiveMailbox('inbox');
         runFolderOp(acc, { op: 'rename', folder: folder.name, name });
@@ -943,9 +945,9 @@ function MailApp({ initial }: { initial: Profile }) {
 
   const deleteFolder = (acc: MailAccount, folder: { name: string; path: string }) =>
     setPrompt({
-      title: `Eliminare “${folder.path}”?`,
-      message: 'La casella, le sue sottocaselle e i messaggi che contengono verranno eliminati definitivamente dal server.',
-      confirmLabel: 'Elimina',
+      title: t('app.delete', { path: folder.path }),
+      message: t('app.theMailboxItsSubMailboxes'),
+      confirmLabel: t('account.delete'),
       onConfirm: () => {
         setActiveMailbox('inbox');
         runFolderOp(acc, { op: 'delete', folder: folder.name });
@@ -966,11 +968,11 @@ function MailApp({ initial }: { initial: Profile }) {
     );
     if (doomed.length === 0) return;
     setPrompt({
-      title: box === 'junk' ? 'Cancellare la posta indesiderata?' : 'Svuotare il Cestino?',
-      message: `${doomed.length} ${doomed.length === 1 ? 'messaggio verrà eliminato' : 'messaggi verranno eliminati'} definitivamente, anche dal server.`,
-      confirmLabel: 'Elimina',
+      title: box === 'junk' ? t('app.eraseJunkMail') : t('app.emptyTheTrash'),
+      message: t('app.willBeDeletedFromServer', { count: doomed.length }),
+      confirmLabel: t('account.delete'),
       onConfirm: () => {
-        runActivity(box === 'junk' ? 'Elimino posta indesiderata…' : 'Elimino Cestino…', 2);
+        runActivity(box === 'junk' ? t('app.erasingJunkMailEllipsis') : t('app.emptyingTrashEllipsis'), 2);
         deleteForever(doomed);
       },
     });
@@ -990,10 +992,8 @@ function MailApp({ initial }: { initial: Profile }) {
       pgp: msg.pgp === 'encrypted' ? { sign: true, encrypt: true } : undefined,
       to: everyone ? everyone.to.join(', ') : msg.fromEmail,
       cc: everyone?.cc.join(', ') || undefined,
-      subject: msg.subject.startsWith('Re:')
-        ? msg.subject
-        : `Re: ${msg.subject}`,
-      body: `\n\nIl giorno ${fullDate(msg.date)}, ${msg.fromName} ha scritto:\n> ${msg.body.replace(/\n/g, '\n> ')}`,
+      subject: replySubject(msg),
+      body: replyBody(msg),
     });
   };
 
@@ -1004,8 +1004,8 @@ function MailApp({ initial }: { initial: Profile }) {
         to: '',
         // Gli allegati di un messaggio cifrato arrivano decifrati: di norma si ricifrano.
         ...(msg.pgp === 'encrypted' ? { pgp: { sign: true, encrypt: true }, fromEncrypted: true } : {}),
-        subject: `Fwd: ${msg.subject}`,
-        body: `\n\n---------- Messaggio inoltrato ----------\nDa: ${msg.fromName} <${msg.fromEmail}>\nOggetto: ${msg.subject}\n\n${msg.body}`,
+        subject: forwardSubject(msg),
+        body: forwardBody(msg),
         attachments: [...attachments, ...extra],
       });
     const acc = realAccount(msg.accountId);
@@ -1027,7 +1027,7 @@ function MailApp({ initial }: { initial: Profile }) {
         openCompose({
           accountId: msg.accountId,
           to: '',
-          subject: `Fwd: ${msg.subject}`,
+          subject: forwardSubject(msg),
           attachments: [attachment],
         }),
       (err) => setActionError(errorText(err))
@@ -1105,7 +1105,7 @@ function MailApp({ initial }: { initial: Profile }) {
         to: msg.to.join(', '),
         cc: msg.cc?.join(', '),
         bcc: msg.bcc?.join(', '),
-        subject: msg.subject === '(nessun oggetto)' ? '' : msg.subject,
+        subject: realSubject(msg.subject),
         body: msg.body,
         html,
         attachments,
@@ -1291,8 +1291,8 @@ function MailApp({ initial }: { initial: Profile }) {
             setSettingsOpen(true);
           }),
         onSync: () => {
-          const name = accounts.find((a) => a.id === accountId)?.description ?? 'tutti gli account';
-          runActivity(`Sincronizzo “${name}”`, 4);
+          const name = accounts.find((a) => a.id === accountId)?.description ?? t('app.allAccounts');
+          runActivity(t('app.synchronizing', { name }), 4);
           setActionError('');
           syncNow(accountId);
         },
@@ -1400,8 +1400,8 @@ function MailApp({ initial }: { initial: Profile }) {
       openDialog: setMenuDialog,
       addLink: () => {
         const apply = prepareLink();
-        if (!apply) return setActionError('Metti il cursore nel testo del messaggio.');
-        setPrompt({ title: 'Aggiungi link', input: '', confirmLabel: 'OK', onConfirm: apply });
+        if (!apply) return setActionError(t('app.placeTheCursorInThe'));
+        setPrompt({ title: t('app.addLink'), input: '', confirmLabel: 'OK', onConfirm: apply });
       },
       addContact: saveContact.ask,
       windowControl: handleWindowControl,
@@ -1531,7 +1531,7 @@ function MailApp({ initial }: { initial: Profile }) {
           openMenu={menuBar.openMenu}
           onOpenMenu={menuBar.setOpenMenu}
           onClose={menuBar.close}
-          topics={HELP_TOPICS.map((t) => t.title)}
+          topics={helpTopics().map((topic) => topic.title)}
           onOpenTopic={(topic) => {
             menuBar.close();
             setMenuDialog({ kind: 'help', topic });
@@ -1540,9 +1540,9 @@ function MailApp({ initial }: { initial: Profile }) {
       )}
       {demoMode && (
         <div className="demo-badge">
-          Modalità demo
+          {t('app.demoMode')}
           <button type="button" className="mac-btn" onClick={resetAllData}>
-            Esci dalla demo
+            {t('app.leaveTheDemo')}
           </button>
         </div>
       )}
@@ -1836,10 +1836,10 @@ function MailApp({ initial }: { initial: Profile }) {
             if (acc?.accountType !== 'POP' || acc.demo) return removeAccount(id);
             // La posta POP può esistere solo qui: serve una conferma.
             setPrompt({
-              title: `Rimuovere “${acc.description}”?`,
+              title: t('app.remove', { description: acc.description }),
               message:
-                'I messaggi di un account POP sono conservati su questo computer e verranno eliminati. Quelli già tolti dal server non si potranno recuperare.',
-              confirmLabel: 'Rimuovi',
+                t('app.messagesOfAPopAccount'),
+              confirmLabel: t('settings.remove'),
               onConfirm: () => removeAccount(id),
             });
           }}
@@ -1875,27 +1875,27 @@ function MailApp({ initial }: { initial: Profile }) {
           onAdd={(acc) => {
             setAccounts((prev) => [...prev, acc]);
             setAddAccountOpen(false);
-            runActivity(`Aggiungo account “${acc.description}”…`, 3);
+            runActivity(t('app.addingAccountEllipsis', { description: acc.description }), 3);
           }}
         />
       )}
 
       {pendingUndo && (
         <div className="undo-bar" role="status">
-          <span>Il messaggio sta per essere inviato.</span>
+          <span>{t('app.theMessageIsAboutTo')}</span>
           <button type="button" className="mac-btn" onClick={() => takeBack(pendingUndo.id, true)}>
-            Annulla invio
+            {t('app.cancelSending')}
           </button>
         </div>
       )}
 
       {savedPath && (
         <div className="update-card" role="status">
-          <div className="update-card-title">File salvato</div>
+          <div className="update-card-title">{t('app.fileSaved')}</div>
           <div className="update-card-text">{savedPath}</div>
           <div className="update-card-actions">
             <button type="button" className="mac-btn" onClick={() => setSavedPath(null)}>
-              Chiudi
+              {t('reader.close')}
             </button>
           </div>
         </div>
@@ -1913,7 +1913,7 @@ function MailApp({ initial }: { initial: Profile }) {
             />
             <div className="assistant-footer">
               <button type="button" className="mac-btn primary" onClick={() => setOpenedFile(null)}>
-                Chiudi
+                {t('reader.close')}
               </button>
             </div>
           </div>
@@ -1988,7 +1988,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
       {editingSender && (
         <ContactDialog
-          heading="Modifica contatto"
+          heading={t('account.editContact')}
           initial={editingSender}
           book={LOCAL_BOOK}
           isSaved={saveContact.isSaved}
@@ -2002,7 +2002,7 @@ function MailApp({ initial }: { initial: Profile }) {
 
       {saveContact.pending && (
         <ContactDialog
-          heading="Aggiungi a Contatti"
+          heading={t('app.addToContacts')}
           initial={saveContact.pending}
           destinations={saveContact.destinations}
           book={saveContact.destinations[0].value}

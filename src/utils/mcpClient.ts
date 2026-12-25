@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { backendAvailable } from './mailBackend';
+import { t } from '../i18n';
 
 export interface McpServerConfig {
   id: string;
@@ -26,14 +27,14 @@ export interface McpTestResult {
 export async function testMcpConnection(server: McpServerConfig): Promise<McpTestResult> {
   const fail = (message: string): McpTestResult => ({ ok: false, tools: [], message });
   const http = server.transport === 'http';
-  if (http && !server.endpoint.trim()) return fail('Inserisci un URL endpoint MCP valido.');
-  if (!http && !server.command.trim()) return fail('Inserisci un comando eseguibile.');
-  if (!backendAvailable()) return fail('La prova dei server MCP è disponibile solo nell’app.');
+  if (http && !server.endpoint.trim()) return fail(t('settings.enterAValidMcpEndpoint'));
+  if (!http && !server.command.trim()) return fail(t('settings.enterAnExecutableCommand'));
+  if (!backendAvailable()) return fail(t('settings.testingMcpServersIsOnly'));
   try {
     const tools = await (http
       ? invoke<McpToolInfo[]>('mcp_http_tools', { url: server.endpoint })
       : invoke<McpToolInfo[]>('mcp_stdio_tools', { command: server.command.trim(), args: server.args }));
-    return { ok: true, tools, message: `Connesso (${tools.length} tool disponibili).` };
+    return { ok: true, tools, message: t('settings.connectedToolsAvailable', { count: tools.length }) };
   } catch (err) {
     return fail(String(err));
   }

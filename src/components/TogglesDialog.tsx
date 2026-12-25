@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../i18n';
 
 export interface Toggle {
   label: string;
@@ -31,7 +32,7 @@ export const TogglesDialog: React.FC<{ title: string; toggles: Toggle[]; onClose
         <div className="assistant-footer">
           <span />
           <button type="button" className="mac-btn primary" autoFocus onClick={onClose}>
-            Chiudi
+            {t('reader.close')}
           </button>
         </div>
       </div>

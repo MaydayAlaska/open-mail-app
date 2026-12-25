@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { deletePackage, listPackages, PackageKind, StoredPackage } from '../utils/packageStore';
+import { t } from '../i18n';
 
 /**
  * Pacchetti di un tipo presenti in archivio.
@@ -13,7 +14,7 @@ export function usePackageList(kind: PackageKind, selectedId?: string) {
   const reload = useCallback(() => {
     listPackages(kind)
       .then(setPackages)
-      .catch(() => setError('Impossibile leggere i pacchetti caricati.'));
+      .catch(() => setError(t('settings.couldNotReadTheLoaded')));
   }, [kind]);
 
   useEffect(reload, [reload, selectedId]);
@@ -26,7 +27,7 @@ export function usePackageList(kind: PackageKind, selectedId?: string) {
       reload();
       return true;
     } catch {
-      setError('Impossibile eliminare il pacchetto.');
+      setError(t('settings.couldNotDeleteThePackage'));
       return false;
     }
   };

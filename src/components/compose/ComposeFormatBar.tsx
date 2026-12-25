@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppIcon } from '../AppIcon';
 import { MacSelect } from '../MacSelect';
+import { t } from '../../i18n';
 
 interface ComposeFormatBarProps {
   textStyle: 'p' | 'h1' | 'h2' | 'pre';
@@ -43,10 +44,10 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
         value={textStyle}
         onChange={onChangeTextStyle}
         options={[
-          { value: 'p', label: 'Body' },
-          { value: 'h1', label: 'Titolo' },
-          { value: 'h2', label: 'Sottotitolo' },
-          { value: 'pre', label: 'Codice' },
+          { value: 'p', label: t('compose.body') },
+          { value: 'h1', label: t('compose.title') },
+          { value: 'h2', label: t('compose.subtitle') },
+          { value: 'pre', label: t('compose.code') },
         ]}
       />
       <MacSelect
@@ -87,7 +88,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           className="compose-color-swatch"
           style={{ backgroundColor: textColor }}
           onClick={onToggleColorOpen}
-          title="Colore testo"
+          title={t('compose.textColor')}
         />
         {colorOpen && (
           <div className="mac-select-menu compose-color-pop">
@@ -110,22 +111,22 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
         type="button"
         className="tb-btn"
         onClick={() => onApplyFormat('removeFormat')}
-        title="Cancella formattazione"
+        title={t('compose.clearFormatting')}
       >
         <AppIcon id="clearFormat" size={13} />
       </button>
 
       <div className="tb-segmented">
-        <button type="button" className="tb-btn" onClick={() => onApplyFormat('bold')} title="Grassetto">
+        <button type="button" className="tb-btn" onClick={() => onApplyFormat('bold')} title={t('compose.bold')}>
           <AppIcon id="bold" size={12} />
         </button>
-        <button type="button" className="tb-btn" onClick={() => onApplyFormat('italic')} title="Corsivo">
+        <button type="button" className="tb-btn" onClick={() => onApplyFormat('italic')} title={t('compose.italic')}>
           <AppIcon id="italic" size={12} />
         </button>
-        <button type="button" className="tb-btn" onClick={() => onApplyFormat('underline')} title="Sottolineato">
+        <button type="button" className="tb-btn" onClick={() => onApplyFormat('underline')} title={t('compose.underline')}>
           <AppIcon id="underline" size={12} />
         </button>
-        <button type="button" className="tb-btn" onClick={() => onApplyFormat('strikeThrough')} title="Barrato">
+        <button type="button" className="tb-btn" onClick={() => onApplyFormat('strikeThrough')} title={t('compose.strikethrough')}>
           <AppIcon id="strikethrough" size={12} />
         </button>
       </div>
@@ -135,7 +136,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           type="button"
           className={`tb-btn ${alignment === 'left' ? 'active' : ''}`}
           onClick={() => onChangeAlignment('left')}
-          title="Allinea a sinistra"
+          title={t('compose.alignLeft')}
         >
           <AppIcon id="alignLeft" size={12} />
         </button>
@@ -143,7 +144,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           type="button"
           className={`tb-btn ${alignment === 'center' ? 'active' : ''}`}
           onClick={() => onChangeAlignment('center')}
-          title="Centra"
+          title={t('compose.center')}
         >
           <AppIcon id="alignCenter" size={12} />
         </button>
@@ -151,7 +152,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           type="button"
           className={`tb-btn ${alignment === 'right' ? 'active' : ''}`}
           onClick={() => onChangeAlignment('right')}
-          title="Allinea a destra"
+          title={t('compose.alignRight')}
         >
           <AppIcon id="alignRight" size={12} />
         </button>
@@ -162,7 +163,7 @@ export const ComposeFormatBar: React.FC<ComposeFormatBarProps> = ({
           type="button"
           className="tb-btn"
           onClick={() => onApplyFormat('insertUnorderedList')}
-          title="Elenco puntato"
+          title={t('compose.bulletedList')}
           style={{ gap: 2 }}
         >
           <AppIcon id="list" size={12} />

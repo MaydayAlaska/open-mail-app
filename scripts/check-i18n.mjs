@@ -14,7 +14,9 @@ const baselinePath = join(root, 'scripts/i18n-baseline.json');
 const SKIPPED = /^src\/(i18n\/|data\/demo)|\.d\.ts$/;
 /** Attributi e proprietà che non arrivano sullo schermo. */
 const TECHNICAL = new Set(['className', 'style', 'id', 'key', 'type', 'href', 'src', 'd', 'viewBox', 'rel', 'target', 'name', 'data-theme']);
-const WORDS = /[A-ZÀ-Ú][a-zàèéìòù]{2,}|[a-zàèéìòù]{2,}[’']?\s+[a-zàèéìòù]{2,}/;
+const WORDS = /[A-ZÀ-Ú][a-zàèéìòù]{2,}|[a-zàèéìòù]{2,}[’']?\s+[a-zàèéìòù]{2,}|\b[A-ZÀ-Ú][a-z]?\s+[a-zàèéìòù]{3,}/;
+/** Nel JSX basta una parola: quel testo si vede di sicuro. */
+const SCREEN = /[A-Za-zàèéìòù]{3,}/;
 /** Chiavi di traduzione, comandi, selettori e comandi dell'editor in camelCase: non sono testi. */
 const CODE = /^([a-z]+(\.[A-Za-z0-9_]+)+|[a-z]+([A-Z][a-z0-9]*)+)$/;
 /** Nomi di tasti, comandi ed elementi: non sono testi. */
@@ -22,7 +24,7 @@ const IDENTIFIER = /^([A-Z][a-z]+)+$/;
 const KEYS = /^(Escape|Enter|Tab|Delete|Backspace|Arrow\w+|Bold)$/;
 
 function isText(node, text) {
-  if (!WORDS.test(text) || KEYS.test(text) || CODE.test(text)) return false;
+  if (!(ts.isJsxText(node) ? SCREEN : WORDS).test(text) || KEYS.test(text) || CODE.test(text)) return false;
   const parent = node.parent;
   if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isLiteralTypeNode(parent)) return false;
   if (ts.isBinaryExpression(parent) && IDENTIFIER.test(text)) return false;
@@ -53,6 +55,21 @@ const files = readdirSync(join(root, 'src'), { recursive: true })
   .filter((f) => /\.tsx?$/.test(f) && !SKIPPED.test(f))
   .sort();
 
+/** Un `t()` fuori da una funzione si risolve all'avvio e non segue più la lingua. */
+function frozenIn(path) {
+  const source = ts.createSourceFile(path, readFileSync(join(root, path), 'utf8'), ts.ScriptTarget.Latest, true);
+  const lines = [];
+  const visit = (node) => {
+    if (ts.isFunctionLike(node)) return;
+    if (ts.isCallExpression(node) && node.expression.getText() === 't') {
+      lines.push(source.getLineAndCharacterOfPosition(node.getStart()).line + 1);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return lines;
+}
+
 const arg = process.argv[2];
 if (arg && arg !== '--update') {
   for (const { line, text } of textsIn(arg)) console.log(`${arg}:${line}  ${text}`);
@@ -61,6 +78,35 @@ if (arg && arg !== '--update') {
 
 const counts = Object.fromEntries(files.map((f) => [f, textsIn(f).length]).filter(([, n]) => n > 0));
 const total = Object.values(counts).reduce((a, b) => a + b, 0);
+
+const frozen = files.flatMap((f) => frozenIn(f).map((line) => `${f}:${line}`));
+if (frozen.length) {
+  console.error(`t() fuori da una funzione:\n${frozen.join('\n')}`);
+  process.exit(1);
+}
+
+// Ogni lingua oltre all'italiano ha guida e novità della versione in corso.
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const release = `## ${version.replace('-b', 'b')}`;
+const undocumented = readdirSync(join(root, 'src/i18n'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && entry.name !== 'it')
+  .flatMap(({ name }) => {
+    const read = (file) => {
+      try {
+        return readFileSync(join(root, 'src/i18n', name, file), 'utf8');
+      } catch {
+        return '';
+      }
+    };
+    return [
+      !read('help.md') && `src/i18n/${name}/help.md manca`,
+      !read('changelog.md').split('\n').includes(release) && `src/i18n/${name}/changelog.md: manca «${release}»`,
+    ].filter(Boolean);
+  });
+if (undocumented.length) {
+  console.error(undocumented.join('\n'));
+  process.exit(1);
+}
 
 if (arg === '--update') {
   writeFileSync(baselinePath, `${JSON.stringify(counts, null, 2)}\n`);

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { EmailMessage } from '../../types';
 import type { MailRule } from '../../utils/rules';
 import { changed, ruleEffect } from '../../utils/ruleApply';
+import { t } from '../../i18n';
 
 interface Props {
   rule: MailRule;
@@ -21,7 +22,7 @@ export const RulePreview: React.FC<Props> = ({ rule, messages, onApply }) => {
   return (
     <div className="settings-row" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <span style={{ flex: 1, color: 'var(--text-secondary)' }}>
-        {found === 1 ? 'Corrisponde 1 messaggio' : `Corrispondono ${found} messaggi`} tra quelli ricevuti
+        {found === 1 ? t('settings.1MessageMatches') : t('settings.messagesMatch', { found })} {t('settings.amongThoseReceived')}
       </span>
       <button
         type="button"
@@ -33,7 +34,7 @@ export const RulePreview: React.FC<Props> = ({ rule, messages, onApply }) => {
           onApply(rule);
         }}
       >
-        {confirming ? `Conferma: modifica ${count}` : 'Applica a quelli esistenti'}
+        {confirming ? t('settings.confirmChange', { count }) : t('settings.applyToExistingOnes')}
       </button>
     </div>
   );

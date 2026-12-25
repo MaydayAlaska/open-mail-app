@@ -1,0 +1,128 @@
+{
+  "signature": {
+    "name": "Personale",
+    "content": "Un saluto,\nAlex"
+  },
+  "messages": {
+    "msg-1": {
+      "fromName": "Giulia Ferri",
+      "subject": "Weekend al lago: ci sei?",
+      "body": "Ciao Alex,\n\nho trovato una casetta libera sul lago dal 19 al 21. Siamo già in cinque, manchi solo tu!\n\nIl programma per ora è questo:\n• venerdì sera arrivo e pizza\n• sabato giro in barca (se non piove)\n• domenica pranzo e rientro con calma\n\nFammi sapere entro giovedì, così confermo.\n\nUn abbraccio,\nGiulia",
+      "preview": "Ho trovato una casetta libera dal 19 al 21. Siamo in cinque, manchi solo tu!"
+    },
+    "msg-2": {
+      "fromName": "Marco Bellini",
+      "subject": "Re: Calcetto di giovedì",
+      "body": "Ciao Alex,\n\ncampo prenotato giovedì alle 20:00. Ci manca un portiere, conosci qualcuno?\n\nTi mando la foto dell'ultima partita, così ti ricordi come è andata a finire.\n\nA presto,\nMarco",
+      "preview": "Campo prenotato alle 20:00. Ci manca un portiere, conosci qualcuno?"
+    },
+    "msg-3": {
+      "fromName": "Sara Neri",
+      "subject": "Ordine del giorno di lunedì",
+      "body": "Ciao Alex,\n\nti giro i punti per la riunione di lunedì:\n- budget del prossimo trimestre\n- ferie di fine anno\n- avvio del nuovo cliente\n\nSe vuoi aggiungere qualcosa, scrivimi entro venerdì.\n\nGrazie,\nSara",
+      "preview": "Ti giro i punti per la riunione: budget, ferie di fine anno e nuovo cliente."
+    },
+    "msg-4": {
+      "fromName": "Elena Rossi",
+      "subject": "Conferma riunione di venerdì",
+      "body": "Ciao Alex,\n\nti confermo l'appuntamento di venerdì alle 10:30 in sala grande.\n\nPorta per favore i numeri aggiornati del progetto.\n\nUn saluto,\nElena",
+      "preview": "Ti confermo l’appuntamento di venerdì alle 10:30 in sala grande."
+    },
+    "msg-5": {
+      "fromName": "Alex",
+      "subject": "Per giovedì ci sono",
+      "body": "Ciao Marco,\n\nconfermo, giovedì ci sono. Provo a sentire Davide per la porta.\n\nAlex",
+      "preview": "Confermo, ci sono. Provo a sentire Davide per la porta."
+    },
+    "msg-7": {
+      "fromName": "Servizio Clienti",
+      "subject": "Novità dal tuo account",
+      "body": "Novità dal tuo account.",
+      "preview": "Messaggio HTML con un’immagine remota: mostra la barra dei contenuti bloccati.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\">\n<img src=\"{banner}\" alt=\"Banner\" width=\"420\" style=\"max-width:100%;height:auto\">\n<h2 style=\"color:#0a6ebd\">Novità per te</h2>\n<p>Questo è un messaggio di prova con un’immagine remota.</p>\n<p>Finché non carichi i contenuti remoti, l’immagine resta bloccata.</p>\n</div>"
+    },
+    "msg-6": {
+      "fromName": "Alex",
+      "subject": "Cena di compleanno",
+      "body": "Ciao a tutti,\n\nsabato 27 cena da me per il compleanno. Alla torta penso io.\nChi si occupa delle bevande?",
+      "preview": "Bozza: sabato 27 da me, porto io la torta. Chi pensa alle bevande?"
+    },
+    "msg-sus-0": {
+      "fromName": "Guida di Mail",
+      "subject": "Prova gli avvisi sulla posta sospetta",
+      "body": "I messaggi qui sotto sono finti e servono a mostrare gli avvisi: aprili uno alla volta.\n\n• dominio che ne imita un altro, o con lettere di un altro alfabeto\n• nome che mostra un indirizzo diverso, o quello di un’azienda\n• marchio di un’azienda nel messaggio\n• persona o azienda che scrive da un indirizzo insolito\n• indirizzo privato che si presenta come una banca\n• mittente che il servizio di posta non conferma\n• collegamento che porta altrove\n• sito presente in un elenco di siti malevoli\n\nDall’avviso puoi bloccare il mittente o dire “Mi fido”. In Indesiderata trovi la posta filtrata e un mittente bloccato.\n\nGli elenchi veri si attivano in Impostazioni › Sicurezza: nella demo ne basta uno dimostrativo, con il solo sito sito-pericoloso.example. Il filtro della posta indesiderata si attiva in Impostazioni › Indesiderata e agisce sulla posta in arrivo di un account vero."
+    },
+    "msg-sus-1": {
+      "fromName": "PayPal",
+      "subject": "Il tuo conto è limitato",
+      "body": "Il dominio usa la cifra 1 al posto della lettera l.\n\nAccedi entro 24 ore per riattivare il conto."
+    },
+    "msg-sus-2": {
+      "fromName": "Ufficio spedizioni",
+      "subject": "Pacco in giacenza",
+      "body": "Il dominio contiene una lettera di un altro alfabeto, identica alla “o”.\n\nPaga le spese per ricevere il pacco."
+    },
+    "msg-sus-3": {
+      "fromName": "assistenza@banca.example",
+      "subject": "Verifica la tua utenza",
+      "body": "Il nome del mittente mostra un indirizzo che non è quello da cui arriva il messaggio."
+    },
+    "msg-sus-4": {
+      "fromName": "Poste Italiane",
+      "subject": "La tua carta è sospesa",
+      "body": "Il nome dice Poste Italiane, ma l’indirizzo non è il loro."
+    },
+    "msg-sus-5": {
+      "fromName": "Consegne",
+      "subject": "Spedizione in attesa",
+      "body": "Il messaggio mostra il marchio DHL, ma arriva da un altro dominio.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\"><h2 style=\"background:#ffcc00;color:#d40511;padding:8px\"><img alt=\"DHL\"> La tua spedizione</h2><p>Il messaggio mostra il marchio DHL, ma arriva da un altro dominio.</p></div>"
+    },
+    "msg-sus-6": {
+      "fromName": "Marco Bellini",
+      "subject": "Mi serve un favore urgente",
+      "body": "Ciao Alex,\n\nho cambiato indirizzo. Riesci ad anticiparmi 300 euro oggi?"
+    },
+    "msg-sus-7": {
+      "fromName": "Lumenbank",
+      "subject": "Nuovo dispositivo collegato",
+      "body": "Di solito Lumenbank scrive da un altro dominio: guarda i loro estratti conto in Archivio."
+    },
+    "msg-sus-8": {
+      "fromName": "Banca Sicurezza",
+      "subject": "Controllo di sicurezza",
+      "body": "Un indirizzo gratuito che si presenta come una banca."
+    },
+    "msg-sus-9": {
+      "fromName": "Amministrazione",
+      "subject": "Nuovo IBAN per i pagamenti",
+      "body": "Il servizio di posta non ha potuto confermare il mittente (DMARC)."
+    },
+    "msg-sus-10": {
+      "fromName": "Area clienti",
+      "subject": "Accedi per vedere il tuo ordine",
+      "body": "Il collegamento mostra un sito e porta a un altro.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\"><p>Il testo del collegamento nomina un sito, ma porta altrove: cliccalo per vedere la conferma.</p><p><a href=\"http://203.0.113.9/accesso?utm_source=demo\">https://www.negozio.example/ordini</a></p></div>"
+    },
+    "msg-sus-11": {
+      "fromName": "Premi e sconti",
+      "subject": "Ritira il tuo buono",
+      "body": "Contiene un collegamento a un sito presente in un elenco.",
+      "html": "<div style=\"font-family:Arial,sans-serif;background:#ffffff;color:#222;padding:16px\"><p>Questo collegamento porta a un sito dell’elenco dimostrativo.</p><p><a href=\"https://sito-pericoloso.example/buono\">Ritira il buono</a></p></div>"
+    },
+    "msg-junk-0": {
+      "fromName": "Vincite Online",
+      "subject": "HAI VINTO! Ritira il premio",
+      "body": "Mittente bloccato: lo trovi in Impostazioni › Indesiderata, fra i mittenti bloccati."
+    },
+    "msg-junk-1": {
+      "fromName": "Offerte Lampo",
+      "subject": "Sconto del 90% solo oggi",
+      "body": "La posta che sposti in Indesiderata insegna al filtro, sul tuo computer, che cosa scartare."
+    }
+  },
+  "statement": {
+    "subject": "Estratto conto n. {number}",
+    "body": "Il tuo estratto conto è disponibile."
+  }
+}

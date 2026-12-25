@@ -13,18 +13,18 @@ export type ExtendedDialog =
   | { kind: 'quickOpen' | 'favorite' | 'related' | 'toolbar' | 'substitutions' | 'categoryInfo' }
   | { kind: 'source'; headersOnly: boolean; load: () => Promise<string> };
 
-const CATEGORY_HELP = [
+const categoryHelp = () => [
   {
-    title: 'Come si assegnano le categorie',
+    title: t('app.howCategoriesAreAssigned'),
     blocks: [
-      { kind: 'text' as const, text: 'Per gli account Gmail in Entrata vengono usate le categorie assegnate da Gmail (Principale, Social, Aggiornamenti, Promozioni).' },
-      { kind: 'text' as const, text: 'Per gli altri account tutto avviene su questo computer, guardando oggetto, mittente e intestazioni.' },
-      { kind: 'item' as const, text: 'Transazioni: ordini, fatture, ricevute, spedizioni e pagamenti.' },
-      { kind: 'item' as const, text: 'Social: notifiche dai social network (da Gmail).' },
-      { kind: 'item' as const, text: 'Promozioni: messaggi di liste che parlano di sconti e offerte.' },
-      { kind: 'item' as const, text: 'Aggiornamenti: liste e mittenti automatici.' },
-      { kind: 'item' as const, text: 'Principale: tutto il resto.' },
-      { kind: 'text' as const, text: 'Con Messaggio › Categorizza mittente scegli tu la categoria di un mittente.' },
+      { kind: 'text' as const, text: t('app.forGmailAccountsTheInbox') },
+      { kind: 'text' as const, text: t('app.forOtherAccountsEverythingHappens') },
+      { kind: 'item' as const, text: t('app.transactionsOrdersInvoicesReceiptsShipments') },
+      { kind: 'item' as const, text: t('app.socialNotificationsFromSocialNetworks') },
+      { kind: 'item' as const, text: t('app.promotionsMessagesFromMailingLists') },
+      { kind: 'item' as const, text: t('app.updatesMailingListsAndAutomated') },
+      { kind: 'item' as const, text: t('app.primaryEverythingElse') },
+      { kind: 'text' as const, text: t('app.withMessageCategorizeSenderYou') },
     ],
   },
 ];
@@ -50,11 +50,11 @@ export const ExtendedDialogs: React.FC<Props> = (props) => {
   });
   switch (dialog?.kind) {
     case 'quickOpen':
-      return <QuickOpenDialog title="Apri rapidamente" boxes={boxes} onPick={props.onOpenBox} onClose={onClose} />;
+      return <QuickOpenDialog title={t('app.openQuickly')} boxes={boxes} onPick={props.onOpenBox} onClose={onClose} />;
     case 'favorite':
       return (
         <QuickOpenDialog
-          title="Aggiungi casella preferita"
+          title={t('app.addFavoriteMailbox')}
           boxes={boxes.filter((b) => b.id.startsWith('folder:') && !settings.favoriteMailboxes.includes(b.id))}
           onPick={props.onFavorite}
           onClose={onClose}
@@ -72,7 +72,7 @@ export const ExtendedDialogs: React.FC<Props> = (props) => {
     case 'toolbar':
       return (
         <TogglesDialog
-          title="Personalizza la barra strumenti"
+          title={t('app.customizeToolbar')}
           toggles={TOOLBAR_GROUPS.map(({ id, label: key }) => ({
             label: t(key),
             on: !settings.toolbarHidden.includes(id),
@@ -90,20 +90,20 @@ export const ExtendedDialogs: React.FC<Props> = (props) => {
     case 'substitutions':
       return (
         <TogglesDialog
-          title="Sostituzioni"
+          title={t('app.substitutions')}
           toggles={[
-            typing('spellcheck', 'Controlla l’ortografia'),
-            typing('quotes', 'Virgolette smart'),
-            typing('dashes', 'Trattini smart'),
-            typing('links', 'Link smart'),
-            typing('replacements', 'Sostituzione testo'),
-            typing('lists', 'Elenchi smart'),
+            typing('spellcheck', t('app.checkSpelling')),
+            typing('quotes', t('app.smartQuotes')),
+            typing('dashes', t('app.smartDashes')),
+            typing('links', t('app.smartLinks')),
+            typing('replacements', t('app.textReplacement')),
+            typing('lists', t('app.smartLists')),
           ]}
           onClose={onClose}
         />
       );
     case 'categoryInfo':
-      return <DocDialog title="Informazioni sulle categorie" sections={CATEGORY_HELP} onClose={onClose} />;
+      return <DocDialog title={t('app.aboutCategories')} sections={categoryHelp()} onClose={onClose} />;
     case 'source':
       return <SourceDialog headersOnly={dialog.headersOnly} load={dialog.load} onClose={onClose} />;
     default:

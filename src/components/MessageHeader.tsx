@@ -4,6 +4,8 @@ import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
 import { headerDate } from '../utils/dates';
 import { headerFields } from '../utils/headerFields';
+import { t } from '../i18n';
+import { subjectLabel } from '../utils/subject';
 
 /** Sotto questa larghezza Mail.app usa la data breve e nasconde la casella. */
 const WIDE = 640;
@@ -69,7 +71,7 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
             <span className="mh-address"> &lt;{m.fromEmail}&gt;</span>
           )}
         </div>
-        {showSubject && <div className="mh-subject">{m.subject}</div>}
+        {showSubject && <div className="mh-subject">{subjectLabel(m.subject)}</div>}
         <div ref={line} className={expanded ? 'mh-fields' : 'mh-fields mh-collapsed'}>
           {fields.map((f) => (
             <div key={f.label} className={expanded ? 'mh-field' : 'mh-field mh-inline'}>
@@ -92,7 +94,7 @@ export const MessageHeader: React.FC<Props> = ({ message: m, singleton, showSubj
         {hasAttachments && <AppIcon id="attachment" size={12} className="mh-clip" />}
         {showButton && (
           <button type="button" className="mh-details" onClick={toggle}>
-            {expanded ? 'Nascondi' : 'Dettagli'}
+            {expanded ? t('reader.hide') : t('reader.details')}
           </button>
         )}
       </div>

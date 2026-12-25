@@ -1,4 +1,5 @@
 import { ATTACHMENT_LIMIT, decodedSize } from './attachments';
+import { t } from '../i18n';
 
 /** Il limite per un account: `declared` è vero se lo indica il server, falso se è un valore prudente. */
 export interface SizeLimit {
@@ -48,6 +49,6 @@ export function sizeProblem(estimate: number, limit: SizeLimit | null): string |
   const max = limit?.declared ? limit.bytes : ATTACHMENT_LIMIT * ENCODED;
   if (estimate <= max) return null;
   const mb = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-  const source = limit?.declared ? 'Il server di posta accetta messaggi fino a' : 'Il limite è di circa';
-  return `Il messaggio pesa circa ${mb(estimate)}. ${source} ${mb(max)}: togli allegati o immagini.`;
+  const source = limit?.declared ? t('compose.theMailServerAcceptsMessages') : t('compose.theLimitIsAbout');
+  return t('compose.theMessageIsAboutRemove', { mb: mb(estimate), source, mb2: mb(max) });
 }

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppIcon } from './AppIcon';
 import { EmailMessage } from '../types';
 import { listLabel } from '../utils/dates';
+import { t } from '../i18n';
+import { subjectLabel } from '../utils/subject';
 
 export interface SearchToken {
   id: string;
@@ -99,14 +101,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       <div className={`search-box ${focused ? 'focused' : ''}`}>
         <AppIcon id="search" size={13} color="var(--text-muted)" style={{ flexShrink: 0 }} />
         <div className="search-tokens-row">
-          {tokens.map((t) => (
-            <span key={t.id} className="search-token">
-              <span className="search-token-kind">{t.label}</span>
+          {tokens.map((token) => (
+            <span key={token.id} className="search-token">
+              <span className="search-token-kind">{token.label}</span>
               <button
                 type="button"
                 className="search-token-x"
-                onClick={() => removeToken(t.id)}
-                title="Rimuovi filtro"
+                onClick={() => removeToken(token.id)}
+                title={t('reader.removeFilter')}
               >
                 <AppIcon id="close" size={10} />
               </button>
@@ -124,7 +126,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 removeToken(tokens[tokens.length - 1].id);
               }
             }}
-            placeholder={tokens.length === 0 ? 'Cerca' : ''}
+            placeholder={tokens.length === 0 ? t('account.search') : ''}
           />
         </div>
         {(query.length > 0 || tokens.length > 0) && (
@@ -135,7 +137,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onQueryChange('');
               onTokensChange([]);
             }}
-            title="Cancella ricerca"
+            title={t('reader.clearSearch')}
           >
             <AppIcon id="close" size={11} />
           </button>
@@ -144,19 +146,19 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {showPopover && (
         <div className="search-popover">
-          <div className="search-pop-section">Suggerimenti di ricerca</div>
+          <div className="search-pop-section">{t('reader.searchSuggestions')}</div>
           {peopleSuggestions.map((p) => (
             <button
               key={p.email}
               type="button"
               className="search-pop-item"
               onClick={() =>
-                addToken({ kind: 'from', label: `Da: ${p.name}`, value: p.email })
+                addToken({ kind: 'from', label: t('reader.fromToken', { name: p.name }), value: p.email })
               }
             >
               <AppIcon id="user" size={13} />
               <span>
-                Messaggi da <strong>{p.name}</strong>
+                {t('reader.messagesFrom')} <strong>{p.name}</strong>
               </span>
             </button>
           ))}
@@ -168,14 +170,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onClick={() =>
                 addToken({
                   kind: 'subject',
-                  label: `Oggetto: ${query.trim()}`,
+                  label: t('reader.subject', { trim: query.trim() }),
                   value: query.trim(),
                 })
               }
             >
               <AppIcon id="document" size={13} />
               <span>
-                L’oggetto contiene <strong>“{query.trim()}”</strong>
+                {t('reader.subjectContains')} <strong>“{query.trim()}”</strong>
               </span>
             </button>
           )}
@@ -184,39 +186,39 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             type="button"
             className="search-pop-item"
             onClick={() =>
-              addToken({ kind: 'attachment', label: 'Con allegati', value: 'yes' })
+              addToken({ kind: 'attachment', label: t('reader.withAttachments'), value: 'yes' })
             }
           >
             <AppIcon id="attachment" size={13} />
-            <span>Messaggi con allegati</span>
+            <span>{t('reader.messagesWithAttachments')}</span>
           </button>
 
           <button
             type="button"
             className="search-pop-item"
             onClick={() =>
-              addToken({ kind: 'unread', label: 'Non letti', value: 'yes' })
+              addToken({ kind: 'unread', label: t('reader.unread'), value: 'yes' })
             }
           >
             <AppIcon id="mail" size={13} />
-            <span>Messaggi non letti</span>
+            <span>{t('reader.unreadMessages')}</span>
           </button>
 
           <button
             type="button"
             className="search-pop-item"
             onClick={() =>
-              addToken({ kind: 'flagged', label: 'Contrassegnati', value: 'yes' })
+              addToken({ kind: 'flagged', label: t('reader.flagged'), value: 'yes' })
             }
           >
             <AppIcon id="flag" size={13} />
-            <span>Messaggi contrassegnati</span>
+            <span>{t('reader.flaggedMessages')}</span>
           </button>
 
           {query.trim().length > 0 && (
             <>
               <div className="ctx-divider" />
-              <div className="search-pop-section">Migliori risultati</div>
+              <div className="search-pop-section">{t('reader.topHits')}</div>
               {topHits.length > 0 ? (
                 topHits.map((m) => (
                   <button
@@ -231,14 +233,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   >
                     <div className="search-hit-top">
                       <strong>{m.fromName}</strong>
-                      <span>{m.scheduledLabel ? 'Programmata' : listLabel(m.date)}</span>
+                      <span>{m.scheduledLabel ? t('reader.scheduled') : listLabel(m.date)}</span>
                     </div>
-                    <div className="search-hit-sub">{m.subject}</div>
+                    <div className="search-hit-sub">{subjectLabel(m.subject)}</div>
                   </button>
                 ))
               ) : (
                 <div className="search-pop-empty">
-                  Nessun messaggio trovato
+                  {t('reader.noMessagesFound')}
                   {searchScope === 'current' && (
                     <button
                       type="button"
@@ -248,7 +250,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         setFocused(false);
                       }}
                     >
-                      Cerca in tutte le caselle
+                      {t('reader.searchAllMailboxes')}
                     </button>
                   )}
                 </div>
@@ -270,7 +272,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               className={`scope-chip ${searchScope === 'all' ? 'active' : ''}`}
               onClick={() => onScopeChange('all')}
             >
-              Tutte le caselle
+              {t('reader.allMailboxes')}
             </button>
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
   userOf,
 } from '../utils/mailBackend';
 import { forgetPhotoCache } from '../utils/photoCache';
+import { t } from '../i18n';
 
 /** La rubrica remota di un account: attivazione, scaricamento, disattivazione. */
 export function useAddressBook(settings: MailSettings, onChange: (next: MailSettings) => void, account: MailAccount) {
@@ -53,20 +54,20 @@ export function useAddressBook(settings: MailSettings, onChange: (next: MailSett
       addressBooks: { ...settings.addressBooks, [account.id]: { url, username } },
       contacts: replaceBook(settings.contacts, account.id, fresh),
     });
-    return fresh.length === 1 ? '1 indirizzo scaricato.' : `${fresh.length} indirizzi scaricati.`;
+    return fresh.length === 1 ? t('account.1ContactDownloaded') : t('account.contactsDownloaded', { count: fresh.length });
   };
 
   const enable = () =>
-    run('Cerco la rubrica…', async () => {
+    run(t('account.lookingForTheAddressBookEllipsis'), async () => {
       const url = await enableContacts(account);
       // Annullata la conferma: nessun messaggio.
       return url ? download(url, userOf(account)) : '';
     });
 
-  const refresh = () => run('Scarico la rubrica…', async () => (book ? download(book.url, book.username) : ''));
+  const refresh = () => run(t('account.downloadingContactsEllipsis'), async () => (book ? download(book.url, book.username) : ''));
 
   const disable = () =>
-    run('Disattivo…', async () => {
+    run(t('account.turningOffEllipsis'), async () => {
       await forgetPassword(`carddav-${account.id}`);
       await clearPhotos(account.id);
       forgetPhotoCache();

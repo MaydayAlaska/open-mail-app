@@ -11,19 +11,20 @@ import {
   storePassword,
   testConnection,
 } from '../utils/mailBackend';
-import { PROVIDERS } from '../data/providers';
+import { providers } from '../data/providers';
 import { AppPasswordGuide } from './AppPasswordGuide';
 import { OAuthWaitingView } from './OAuthWaitingView';
+import { t } from '../i18n';
 
 export type RemoveAfter = 'never' | 'now' | 'day' | 'week' | 'month' | 'inbox';
 
-export const REMOVE_AFTER: { value: RemoveAfter; label: string }[] = [
-  { value: 'never', label: 'Mai' },
-  { value: 'now', label: 'Subito dopo lo scaricamento' },
-  { value: 'day', label: 'Dopo un giorno' },
-  { value: 'week', label: 'Dopo una settimana' },
-  { value: 'month', label: 'Dopo un mese' },
-  { value: 'inbox', label: 'Quando lasciano la posta in arrivo' },
+export const removeAfterOptions = (): { value: RemoveAfter; label: string }[] => [
+  { value: 'never', label: t('account.never') },
+  { value: 'now', label: t('account.rightAfterDownloading') },
+  { value: 'day', label: t('account.afterOneDay') },
+  { value: 'week', label: t('account.afterOneWeek') },
+  { value: 'month', label: t('account.afterOneMonth') },
+  { value: 'inbox', label: t('account.whenTheyLeaveTheInbox') },
 ];
 
 export interface MailAccount {
@@ -84,7 +85,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   accounts = [],
   onCancel,
   onAdd,
-  cancelLabel = 'Annulla',
+  cancelLabel = t('account.cancel'),
 }) => {
   const [step, setStep] = useState<1 | 2>(1);
   const [provider, setProvider] = useState<MailAccount['provider']>('google');
@@ -105,7 +106,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const selectedProvider = PROVIDERS.find((p) => p.id === provider)!;
+  const selectedProvider = providers().find((p) => p.id === provider)!;
   const guide = selectedProvider.appPasswordGuide;
 
   const handleOpenUrl = (url: string) => {
@@ -164,7 +165,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
     const address = email.trim().toLowerCase();
     if (accounts.some((a) => a.email.toLowerCase() === address)) {
       setError(
-        'Questo indirizzo è già configurato. Per cambiarne i dati usa “Modifica…” in Impostazioni › Account.'
+        t('account.thisAddressIsAlreadySet')
       );
       return;
     }
@@ -209,7 +210,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
         const message = err instanceof Error ? err.message : String(err);
         setError(
           provider === 'google' && !oauth && /auth|credential|password|login/i.test(message)
-            ? `${message}\nGoogle non accetta la password dell’account né la conferma sul telefono: crea una password per app (myaccount.google.com/apppasswords) o scegli «OAuth2 (nel browser)» in Accesso.`
+            ? t('account.googleAcceptsNeitherTheAccount', { message })
             : message,
         );
         setBusy(false);
@@ -224,9 +225,9 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
     <>
         {step === 1 ? (
           <div className="assistant-body">
-            <div className="assistant-heading">Scegli un provider di account Mail…</div>
+            <div className="assistant-heading">{t('account.chooseAMailAccountProviderEllipsis')}</div>
             <div className="provider-list">
-              {PROVIDERS.map((p) => (
+              {providers().map((p) => (
                 <label
                   key={p.id}
                   className={`provider-row ${provider === p.id ? 'selected' : ''}`}
@@ -251,7 +252,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                   {cancelLabel}
                 </button>
                 <button type="button" className="mac-btn primary" onClick={handleContinue}>
-                  Continua
+                  {t('reader.continue')}
                 </button>
               </div>
             </div>
@@ -268,12 +269,12 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
         ) : (
           <form className="assistant-body" onSubmit={handleCreate}>
             <div className="assistant-heading">
-              Configura account {selectedProvider.label}
+              {t('account.setUpAccount', { label: selectedProvider.label })}
             </div>
             <div style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5 }}>
               {backendAvailable()
-                ? 'Il collegamento viene verificato prima di aggiungere l’account. La password è salvata nel portachiavi di sistema.'
-                : 'Anteprima nel browser: l’account viene aggiunto ma non può collegarsi al server. Usa l’app desktop.'}
+                ? t('account.theConnectionIsCheckedBefore')
+                : t('account.browserPreviewTheAccountIs')}
               {guide ? (
                 <>
                   <div style={{ marginTop: 6, color: 'var(--text-primary)' }}>
@@ -287,8 +288,8 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                         onClick={() => setAuth(oauth ? 'password' : 'oauth2')}
                       >
                         {oauth
-                          ? 'Usa invece una password per le app'
-                          : `Usa invece l’accesso con ${selectedProvider.label}`}
+                          ? t('account.useAnAppPasswordInstead')
+                          : t('account.signInWithInstead', { label: selectedProvider.label })}
                       </button>
                     </div>
                   )}
@@ -309,25 +310,25 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
             </div>
             <div className="assistant-form">
               <div className="settings-row">
-                <span className="settings-label">Descrizione:</span>
+                <span className="settings-label">{t('account.description')}</span>
                 <input
                   className="mac-input"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder={provider === 'other' ? 'Es. Lavoro' : selectedProvider.label}
+                  placeholder={provider === 'other' ? t('account.eGWork') : selectedProvider.label}
                 />
               </div>
               <div className="settings-row">
-                <span className="settings-label">Nome:</span>
+                <span className="settings-label">{t('account.name')}</span>
                 <input
                   className="mac-input"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Nome completo"
+                  placeholder={t('account.fullName')}
                 />
               </div>
               <div className="settings-row">
-                <span className="settings-label">Indirizzo e-mail:</span>
+                <span className="settings-label">{t('account.emailAddress')}</span>
                 <input
                   className="mac-input"
                   type="email"
@@ -335,18 +336,18 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                   autoFocus
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nome@esempio.com"
+                  placeholder={t('compose.addressExample')}
                 />
               </div>
               {canOauth && type === 'IMAP' && !guide && (
                 <div className="settings-row">
-                  <span className="settings-label">Accesso:</span>
+                  <span className="settings-label">{t('account.signIn')}</span>
                   <MacSelect
                     value={auth}
                     onChange={setAuth}
                     options={[
-                      { value: 'password', label: 'Password' },
-                      { value: 'oauth2', label: 'OAuth2 (nel browser)' },
+                      { value: 'password', label: t('account.password2') },
+                      { value: 'oauth2', label: t('account.oauth2InTheBrowser') },
                     ]}
                   />
                 </div>
@@ -354,7 +355,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
               {oauth ? (
                 <>
                   <div className="settings-row">
-                    <span className="settings-label">ID client:</span>
+                    <span className="settings-label">{t('account.clientId')}</span>
                     <input
                       className="mac-input"
                       required
@@ -363,12 +364,12 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                     />
                   </div>
                   <div className="settings-row">
-                    <span className="settings-label">Segreto client:</span>
+                    <span className="settings-label">{t('account.clientSecret')}</span>
                     <input
                       className="mac-input"
                       type="password"
                       autoComplete="off"
-                      placeholder={provider === 'google' ? '' : 'Non necessario'}
+                      placeholder={provider === 'google' ? '' : t('account.notRequired')}
                       value={clientSecret}
                       onChange={(e) => setClientSecret(e.target.value)}
                     />
@@ -376,7 +377,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                 </>
               ) : (
                 <div className="settings-row">
-                  <span className="settings-label">Password:</span>
+                  <span className="settings-label">{t('account.password')}</span>
                   <div style={{ display: 'flex', flex: 1, gap: 4, alignItems: 'center' }}>
                     <input
                       className="mac-input"
@@ -391,8 +392,8 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                       type="button"
                       className="mac-btn"
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Nascondi password' : 'Mostra password'}
-                      title={showPassword ? 'Nascondi password' : 'Mostra password'}
+                      aria-label={showPassword ? t('account.hidePassword') : t('account.showPassword')}
+                      title={showPassword ? t('account.hidePassword') : t('account.showPassword')}
                       style={{ padding: '4px 8px', display: 'flex', alignItems: 'center' }}
                     >
                       {showPassword ? (
@@ -413,7 +414,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
               )}
               {POP_SERVERS[provider] && (
                 <div className="settings-row">
-                  <span className="settings-label">Tipo di account:</span>
+                  <span className="settings-label">{t('account.accountType')}</span>
                   <MacSelect
                     value={type}
                     onChange={changeType}
@@ -426,14 +427,14 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
               )}
               {pop && (
                 <div className="settings-row">
-                  <span className="settings-label">Rimuovi dal server:</span>
-                  <MacSelect value={removeAfter} onChange={setRemoveAfter} options={REMOVE_AFTER} />
+                  <span className="settings-label">{t('account.removeFromServer')}</span>
+                  <MacSelect value={removeAfter} onChange={setRemoveAfter} options={removeAfterOptions()} />
                 </div>
               )}
               {provider === 'other' && (
                 <>
                   <div className="settings-row">
-                    <span className="settings-label">Server di posta in entrata:</span>
+                    <span className="settings-label">{t('account.incomingMailServer')}</span>
                     <input
                       className="mac-input"
                       value={incomingServer}
@@ -441,7 +442,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                     />
                   </div>
                   <div className="settings-row">
-                    <span className="settings-label">Porta {type} (TLS):</span>
+                    <span className="settings-label">{t('account.portTls', { type })}</span>
                     <input
                       className="mac-input"
                       inputMode="numeric"
@@ -450,7 +451,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                     />
                   </div>
                   <div className="settings-row">
-                    <span className="settings-label">Server di posta in uscita:</span>
+                    <span className="settings-label">{t('account.outgoingMailServer')}</span>
                     <input
                       className="mac-input"
                       value={outgoingServer}
@@ -458,7 +459,7 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
                     />
                   </div>
                   <div className="settings-row">
-                    <span className="settings-label">Porta SMTP (465 TLS, 587 STARTTLS):</span>
+                    <span className="settings-label">{t('account.smtpPort465Tls587')}</span>
                     <input
                       className="mac-input"
                       inputMode="numeric"
@@ -477,14 +478,14 @@ export const AccountAssistant: React.FC<AccountAssistantProps> = ({
             )}
             <div className="assistant-footer">
               <button type="button" className="mac-btn" disabled={busy} onClick={() => setStep(1)}>
-                Indietro
+                {t('account.back')}
               </button>
               <div className="assistant-actions">
                 <button type="button" className="mac-btn" onClick={onCancel}>
                   {cancelLabel}
                 </button>
                 <button type="submit" className="mac-btn primary" disabled={busy}>
-                  {busy ? 'Verifica in corso…' : 'Aggiungi'}
+                  {busy ? t('account.checkingEllipsis') : t('account.add')}
                 </button>
               </div>
             </div>
@@ -499,7 +500,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({ accounts, onCl
     <div className="assistant-window" onClick={(e) => e.stopPropagation()}>
       <div className="settings-titlebar">
         <WindowControls variant={windowControlsStyle} onAction={(a) => a !== 'maximize' && onClose()} />
-        <div className="settings-title">Aggiungi account</div>
+        <div className="settings-title">{t('account.addAccount')}</div>
         <div style={{ width: 52 }} />
       </div>
       <AccountAssistant accounts={accounts} onCancel={onClose} onAdd={onAdd} />

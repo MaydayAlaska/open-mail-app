@@ -2,15 +2,15 @@ import React from 'react';
 import type { ActivityState } from '../hooks/useActivity';
 import type { SyncStatus } from '../hooks/useMailSync';
 import type { MailAccount } from './AddAccountModal';
-import { locale } from '../i18n';
+import { locale, t } from '../i18n';
 
 const describe = (status?: SyncStatus) => {
-  if (!status) return 'Ferma';
-  if (status.state === 'syncing') return 'Scarico la posta…';
-  if (status.state === 'error') return `Errore: ${status.message ?? 'sconosciuto'}`;
+  if (!status) return t('app.stop');
+  if (status.state === 'syncing') return t('app.downloadingMailEllipsis');
+  if (status.state === 'error') return t('settings.error', { message: status.message ?? t('app.unknown') });
   return status.at
-    ? `Aggiornata alle ${new Date(status.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`
-    : 'Aggiornata';
+    ? t('app.updatedAt', { time: new Date(status.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })
+    : t('app.updated');
 };
 
 /** «Attività»: ciò che l'app sta facendo, account per account. */
@@ -24,25 +24,25 @@ export const ActivityDialog: React.FC<{
     <div
       className="assistant-window"
       role="dialog"
-      aria-label="Attività"
+      aria-label={t('app.activity')}
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <div className="assistant-body">
-        <div className="assistant-heading">Attività</div>
-        <div>{activity ? `${activity.title} (${activity.current} di ${activity.total})` : 'Nessuna operazione in corso.'}</div>
+        <div className="assistant-heading">{t('app.activity')}</div>
+        <div>{activity ? t('app.progress', { title: activity.title, current: activity.current, total: activity.total }) : t('app.noActivityInProgress')}</div>
         {accounts.map((account) => (
           <div className="settings-row" key={account.id}>
             <span className="settings-label">{account.description}:</span>
             <span style={{ color: 'var(--text-secondary)' }}>
-              {account.demo ? 'Demo, non connesso' : describe(status[account.id])}
+              {account.demo ? t('app.demoNotConnected') : describe(status[account.id])}
             </span>
           </div>
         ))}
         <div className="assistant-footer">
           <span />
           <button type="button" className="mac-btn primary" autoFocus onClick={onClose}>
-            Chiudi
+            {t('reader.close')}
           </button>
         </div>
       </div>

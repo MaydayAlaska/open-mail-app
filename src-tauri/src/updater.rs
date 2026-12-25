@@ -170,12 +170,12 @@ async fn find_asset(client: &reqwest::Client, release_id: u64, suffix: &str) -> 
         .send()
         .await
         .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("Impossibile contattare GitHub: {e}"))?
+        .map_err(|e| tr!("updater.could_not_contact_github", e = e))?
         .json()
         .await
-        .map_err(|e| format!("Risposta di GitHub non valida: {e}"))?;
+        .map_err(|e| tr!("updater.invalid_response_from_github", e = e))?;
     if release.draft {
-        return Err("La nuova versione non ha un file per questo computer.".into());
+        return Err(tr!("updater.the_new_version_has_no_file").into());
     }
     let official = |a: &&Asset| a.browser_download_url.starts_with(DOWNLOADS);
     let file = release
@@ -183,19 +183,19 @@ async fn find_asset(client: &reqwest::Client, release_id: u64, suffix: &str) -> 
         .iter()
         .filter(official)
         .find(|a| a.name.ends_with(suffix))
-        .ok_or("La nuova versione non ha un file per questo computer.")?;
+        .ok_or(tr!("updater.the_new_version_has_no_file"))?;
     let signature = release
         .assets
         .iter()
         .filter(official)
         .find(|a| a.name == format!("{}.sig", file.name))
-        .ok_or("La nuova versione non è firmata: installazione annullata.")?;
+        .ok_or(tr!("updater.the_new_version_is_not_signed"))?;
     Ok((file.clone(), signature.clone()))
 }
 
 /// Versione e firma di un file: un breve testo `versione\nfirma-in-base64`, scaricato dalla release.
 async fn fetch_signature(client: &reqwest::Client, asset: &Asset) -> Result<(String, Vec<u8>), String> {
-    let invalid = || "La firma della nuova versione non è valida: installazione annullata.".to_string();
+    let invalid = || tr!("updater.the_signature_of_the_new_version").to_string();
     if asset.size == 0 || asset.size > 512 {
         return Err(invalid());
     }
@@ -204,10 +204,10 @@ async fn fetch_signature(client: &reqwest::Client, asset: &Asset) -> Result<(Str
         .send()
         .await
         .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("Scaricamento della firma non riuscito: {e}"))?
+        .map_err(|e| tr!("updater.could_not_download_the_signature", e = e))?
         .text()
         .await
-        .map_err(|e| format!("Scaricamento della firma non riuscito: {e}"))?;
+        .map_err(|e| tr!("updater.could_not_download_the_signature", e = e))?;
     parse_signature_file(&text).ok_or_else(invalid)
 }
 
@@ -230,21 +230,21 @@ async fn download(
         .digest
         .as_deref()
         .and_then(|d| d.strip_prefix("sha256:"))
-        .ok_or("GitHub non ha pubblicato l’impronta del file: installazione annullata.")?;
+        .ok_or(tr!("updater.github_has_not_published_the_file"))?;
     let mut response = client
         .get(&asset.browser_download_url)
         .send()
         .await
         .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("Scaricamento non riuscito: {e}"))?;
-    let write_error = |e: std::io::Error| format!("Impossibile salvare l’aggiornamento in {}: {e}", to.display());
+        .map_err(|e| tr!("updater.download_failed", e = e))?;
+    let write_error = |e: std::io::Error| tr!("updater.could_not_save_the_update_in", p0 = to.display(), e = e);
     let mut file = std::fs::File::create(to).map_err(write_error)?;
     let mut hash = ring::digest::Context::new(&ring::digest::SHA256);
     let (mut received, mut shown) = (0u64, 0u64);
-    while let Some(chunk) = response.chunk().await.map_err(|e| format!("Scaricamento interrotto: {e}"))? {
+    while let Some(chunk) = response.chunk().await.map_err(|e| tr!("updater.download_interrupted", e = e))? {
         received += chunk.len() as u64;
         if received > asset.size {
-            return Err("Il file scaricato è più grande del previsto.".into());
+            return Err(tr!("updater.the_downloaded_file_is_larger_than").into());
         }
         hash.update(&chunk);
         file.write_all(&chunk).map_err(write_error)?;
@@ -257,7 +257,7 @@ async fn download(
     file.sync_all().map_err(write_error)?;
     let hash = hash.finish();
     if !matches_digest(hash.as_ref(), expected) {
-        return Err("Il file scaricato è danneggiato: l’impronta non corrisponde.".into());
+        return Err(tr!("updater.the_downloaded_file_is_damaged_the").into());
     }
     // L'impronta calcolata qui, non quella dichiarata da GitHub, è ciò che la firma deve coprire.
     Ok(hash.as_ref().iter().map(|b| format!("{b:02x}")).collect())
@@ -273,12 +273,12 @@ fn replace_appimage(downloaded: &Path, current: &Path) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(downloaded, std::fs::Permissions::from_mode(0o755))
         .and_then(|_| std::fs::rename(downloaded, current))
-        .map_err(|e| format!("Impossibile sostituire {}: {e}", current.display()))
+        .map_err(|e| tr!("updater.could_not_replace", p0 = current.display(), e = e))
 }
 
 #[cfg(not(unix))]
 fn replace_appimage(_: &Path, _: &Path) -> Result<(), String> {
-    Err("AppImage non disponibile su questo sistema.".into())
+    Err(tr!("updater.appimage_not_available_on_this_system").into())
 }
 
 /// Anche con un archivio firmato: nessun proprietario imposto dall'archivio.
@@ -286,7 +286,7 @@ const TAR_SAFE: [&str; 1] = ["--no-same-owner"];
 
 /// Estrae dal tar.gz il solo programma e lo mette al posto di quello attuale.
 fn replace_from_tar(archive: &Path, current: &Path) -> Result<(), String> {
-    let error = |e: std::io::Error| format!("Impossibile sostituire {}: {e}", current.display());
+    let error = |e: std::io::Error| tr!("updater.could_not_replace", p0 = current.display(), e = e);
     let work = current.with_extension("aggiornamento-dir");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir(&work).map_err(error)?;
@@ -305,7 +305,7 @@ fn replace_from_tar(archive: &Path, current: &Path) -> Result<(), String> {
             .filter_map(|e| Some(e.ok()?.path().join("mail-linux")))
             .find(|p| p.is_file())
             .filter(|_| unpacked.success())
-            .ok_or("L’archivio scaricato non contiene l’app.")?;
+            .ok_or(tr!("updater.the_downloaded_archive_does_not_contain"))?;
         replace_appimage(&new, current)
     })();
     let _ = std::fs::remove_dir_all(&work);
@@ -317,7 +317,7 @@ fn replace_from_tar(archive: &Path, current: &Path) -> Result<(), String> {
 
 /// Scompatta la nuova `.app` in una cartella di lavoro e la scambia con quella attuale.
 fn replace_bundle(archive: &Path, bundle: &Path) -> Result<(), String> {
-    let error = |e: std::io::Error| format!("Impossibile sostituire {}: {e}", bundle.display());
+    let error = |e: std::io::Error| tr!("updater.could_not_replace", p0 = bundle.display(), e = e);
     let work = bundle.with_extension("aggiornamento-dir");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir(&work).map_err(error)?;
@@ -334,7 +334,7 @@ fn replace_bundle(archive: &Path, bundle: &Path) -> Result<(), String> {
         .filter_map(|e| Some(e.ok()?.path()))
         .find(|p| p.extension().is_some_and(|e| e == "app"))
         .filter(|_| unpacked.success())
-        .ok_or("L’archivio scaricato non contiene l’app.")?;
+        .ok_or(tr!("updater.the_downloaded_archive_does_not_contain"))?;
     let old = work.join("precedente");
     std::fs::rename(bundle, &old).map_err(error)?;
     if let Err(e) = std::fs::rename(&new, bundle) {
@@ -353,7 +353,7 @@ pub fn update_install_supported() -> bool {
 
 #[tauri::command]
 pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), String> {
-    let target = Target::current().ok_or("Questa installazione non si può aggiornare da sola.")?;
+    let target = Target::current().ok_or(tr!("updater.this_installation_cannot_update_itself"))?;
     let client = reqwest::Client::builder()
         .user_agent("open-mail-app")
         .https_only(true)
@@ -363,7 +363,7 @@ pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), Strin
     let (version, signature) = fetch_signature(&client, &signature).await?;
     // Con la versione ancora da confermare con la firma: se è più vecchia si evita il download.
     if !is_not_older(&version, env!("CARGO_PKG_VERSION")) {
-        return Err("La versione offerta è più vecchia di quella installata: installazione annullata.".into());
+        return Err(tr!("updater.the_offered_version_is_older_than").into());
     }
     let file = target.download_path();
     let progress = |percent| {
@@ -373,7 +373,7 @@ pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), Strin
         Err(e) => Err(e),
         // Prima di sostituire l'app: senza una firma valida il file scaricato non si usa.
         Ok(hash) if !verify_signature(&UPDATE_PUBLIC_KEY, &version, &asset.name, &hash, &signature) => {
-            Err("La firma della nuova versione non è valida: installazione annullata.".into())
+            Err(tr!("updater.the_signature_of_the_new_version").into())
         }
         Ok(_) => match &target {
             Target::AppImage(current) => replace_appimage(&file, current),
@@ -392,7 +392,7 @@ pub async fn update_install(app: AppHandle, release_id: u64) -> Result<(), Strin
 /// Chiude l'app e avvia la versione appena installata (su Windows, l'installer).
 #[tauri::command]
 pub fn update_restart(app: AppHandle) -> Result<(), String> {
-    let target = Target::current().ok_or("Riavvio non disponibile.")?;
+    let target = Target::current().ok_or(tr!("updater.restart_not_available"))?;
     let started = match &target {
         Target::Windows => external::command(target.download_path()).args(["/P", "/R"]).spawn(),
         Target::AppImage(path) | Target::Tar(path) | Target::Mac(path) => {
@@ -407,7 +407,7 @@ pub fn update_restart(app: AppHandle) -> Result<(), String> {
                 .spawn()
         }
     };
-    started.map_err(|e| format!("Impossibile riavviare: {e}. Chiudi e riapri Mail."))?;
+    started.map_err(|e| tr!("updater.could_not_restart_close_and_reopen", e = e))?;
     app.exit(0);
     Ok(())
 }

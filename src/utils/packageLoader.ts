@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { MailboxId } from '../types';
 import { APP_ICON_IDS } from '../data/appIcons';
+import { t } from '../i18n';
 
 export const VALID_MAILBOX_IDS: MailboxId[] = [
   'inbox',
@@ -66,7 +67,7 @@ function readEntry(entry: JSZip.JSZipObject, maxBytes: number): Promise<Uint8Arr
         if (size > maxBytes) {
           failed = true;
           stream.pause();
-          reject(new Error(`Il file ${entry.name} nel pacchetto è troppo grande.`));
+          reject(new Error(t('settings.theFileInThePackage', { name: entry.name })));
           return;
         }
         chunks.push(chunk);
@@ -101,10 +102,10 @@ export async function parseIconPackZip(file: File): Promise<{
   icons: IconMap;
 }> {
   if (!file.name.toLowerCase().endsWith('.zip')) {
-    throw new Error('Il pacchetto icone deve essere un file .zip.');
+    throw new Error(t('settings.theIconPackageMustBe'));
   }
   if (file.size > MAX_ICON_ZIP_BYTES) {
-    throw new Error('Il pacchetto icone supera il limite di 20 MB.');
+    throw new Error(t('settings.theIconPackageExceedsThe'));
   }
 
   const zip = await JSZip.loadAsync(file);
@@ -156,7 +157,7 @@ export async function parseIconPackZip(file: File): Promise<{
 
   if (Object.keys(icons).length === 0) {
     throw new Error(
-      'Nessuna icona valida trovata nello .zip (usa inbox.svg, reply.svg, bold.svg, ecc. o manifest.json).'
+      t('settings.noValidIconFoundIn')
     );
   }
 
@@ -178,18 +179,18 @@ export async function parseFontPackage(file: File): Promise<{
   if (isFontExt(lower)) {
     const buffer = await file.arrayBuffer();
     if (buffer.byteLength > MAX_FONT_BYTES) {
-      throw new Error('Il file font supera il limite di 15 MB.');
+      throw new Error(t('settings.theFontFileExceedsThe'));
     }
     const fontFamily = `CustomFont_${Date.now()}`;
     return { displayName: file.name, fontFamily, buffer };
   }
 
   if (!lower.endsWith('.zip')) {
-    throw new Error('Seleziona un pacchetto .zip o un file .ttf/.otf/.woff/.woff2.');
+    throw new Error(t('settings.selectAZipPackageOr'));
   }
 
   if (file.size > MAX_FONT_ZIP_BYTES) {
-    throw new Error('Il pacchetto font supera il limite di 20 MB.');
+    throw new Error(t('settings.theFontPackageExceedsThe'));
   }
 
   const zip = await JSZip.loadAsync(file);
@@ -213,7 +214,7 @@ export async function parseFontPackage(file: File): Promise<{
 
   if (!targetEntry) {
     throw new Error(
-      'Nessun file font (.ttf, .otf, .woff, .woff2) trovato nel pacchetto .zip.'
+      t('settings.noFontFileTtfOtf')
     );
   }
 

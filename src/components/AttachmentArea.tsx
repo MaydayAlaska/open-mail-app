@@ -42,7 +42,7 @@ const Preview: React.FC<{
   loadRef.current = load;
   const failRef = useRef(onFail);
   failRef.current = onFail;
-  const [status, setStatus] = useState('Carico l’anteprima…');
+  const [status, setStatus] = useState(t('reader.loadingPreviewEllipsis'));
 
   useEffect(() => {
     const target = host.current;
@@ -60,7 +60,7 @@ const Preview: React.FC<{
           if (abort.signal.aborted) return;
           setStatus(
             total > PDF_MAX_PAGES
-              ? `Mostrate ${PDF_MAX_PAGES} pagine di ${total}: apri l’allegato per leggerle tutte.`
+              ? t('reader.showingPagesOfOpenThe', { PDF_MAX_PAGES, total })
               : ''
           );
         } else {
@@ -105,7 +105,7 @@ async function copyPicture(box: HTMLElement) {
     canvas.getContext('2d')?.drawImage(drawn, 0, 0);
   }
   const blob = new Promise<Blob>((done, fail) =>
-    canvas.toBlob((b) => (b ? done(b) : fail(new Error('Immagine vuota'))), 'image/png')
+    canvas.toBlob((b) => (b ? done(b) : fail(new Error(t('reader.emptyImage')))), 'image/png')
   );
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
 }
@@ -230,7 +230,7 @@ export const AttachmentArea: React.FC<Props> = ({
                 onClick={() => onToggle(index)}
                 onContextMenu={events(index).onContextMenu}
                 aria-expanded={!isCollapsed(index)}
-                title={isCollapsed(index) ? 'Espandi l’anteprima' : 'Comprimi l’anteprima'}
+                title={isCollapsed(index) ? t('reader.expandPreview') : t('reader.collapsePreview')}
               >
                 {isCollapsed(index) ? <AppIcon id="chevronRight" size={14} /> : <AppIcon id="chevronDown" size={14} />}
                 <span>{att.name}</span>
@@ -273,7 +273,7 @@ export const AttachmentArea: React.FC<Props> = ({
           <div className="quicklook-window" onClick={(e) => e.stopPropagation()}>
             <div className="quicklook-title">
               <button type="button" className="mac-btn" onClick={() => setQuickLook(null)}>
-                Chiudi
+                {t('reader.close')}
               </button>
               <span>{attachments[quickLook].name}</span>
             </div>

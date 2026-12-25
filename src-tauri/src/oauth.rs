@@ -35,7 +35,7 @@ fn provider(name: &str) -> Result<Provider, String> {
             scope: "offline_access https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send",
             hosts: &["outlook.office365.com", "imap-mail.outlook.com", "smtp.office365.com", "smtp-mail.outlook.com"],
         }),
-        _ => Err("OAuth2 è disponibile solo per Google e Microsoft.".into()),
+        _ => Err(tr!("oauth.oauth2_is_available_for_google_and").into()),
     }
 }
 
@@ -75,8 +75,8 @@ pub fn reopen() -> Result<(), String> {
         .unwrap_or_else(|p| p.into_inner())
         .as_ref()
         .map(|s| s.url.clone())
-        .ok_or_else(|| "Nessun accesso OAuth2 in corso.".to_string())?;
-    crate::external::open(&url).map_err(|e| format!("Impossibile aprire il browser: {e}"))
+        .ok_or_else(|| tr!("oauth.none_pending").to_string())?;
+    crate::external::open(&url).map_err(|e| tr!("oauth.could_not_open_the_browser", e = e))
 }
 
 /// Annulla subito la sessione OAuth2 attiva e libera la porta locale.
@@ -99,7 +99,7 @@ fn allowed(provider_name: &str, hosts: &[&str]) -> Result<(), String> {
     let known = provider(provider_name)?.hosts;
     match hosts.iter().find(|h| !known.contains(&mail::host_key(h).as_str())) {
         None => Ok(()),
-        Some(host) => Err(format!("Il token OAuth2 non si invia a {host}: non è un server di questo provider.")),
+        Some(host) => Err(tr!("oauth.the_oauth2_token_is_not_sent", host = host)),
     }
 }
 
@@ -128,7 +128,7 @@ fn random() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     ring::rand::SystemRandom::new()
         .fill(&mut bytes)
-        .map_err(|_| "Impossibile generare un numero casuale.".to_string())?;
+        .map_err(|_| tr!("oauth.could_not_generate_a_random_number").to_string())?;
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
 }
 
@@ -138,7 +138,7 @@ fn challenge(verifier: &str) -> String {
 }
 
 async fn request(url: &str, form: &[(&str, &str)]) -> Result<Tokens, String> {
-    let fail = |e: reqwest::Error| format!("Richiesta al provider non riuscita: {e}");
+    let fail = |e: reqwest::Error| tr!("oauth.request_to_the_provider_failed", e = e);
     let client = reqwest::Client::builder()
         .https_only(true)
         .timeout(Duration::from_secs(30))
@@ -146,10 +146,7 @@ async fn request(url: &str, form: &[(&str, &str)]) -> Result<Tokens, String> {
         .map_err(fail)?;
     let tokens: Tokens = client.post(url).form(form).send().await.map_err(fail)?.json().await.map_err(fail)?;
     if let Some(error) = &tokens.error {
-        return Err(format!(
-            "Il provider ha rifiutato l’accesso: {}",
-            tokens.error_description.as_deref().unwrap_or(error)
-        ));
+        return Err(tr!("oauth.the_provider_refused_access", p0 = tokens.error_description.as_deref().unwrap_or(error)));
     }
     Ok(tokens)
 }
@@ -164,7 +161,7 @@ fn callback(request: &str, state: &str) -> Option<Result<String, String>> {
     }
     Some(match q.get("code") {
         Some(code) => Ok(code.clone()),
-        None => Err("Accesso annullato.".into()),
+        None => Err(tr!("oauth.sign_in_canceled").into()),
     })
 }
 
@@ -178,9 +175,9 @@ async fn wait_for_code(listener: TcpListener, state: &str) -> Result<String, Str
         };
         let result = callback(&String::from_utf8_lossy(&buf[..n]), state);
         let page = if matches!(result, Some(Ok(_))) {
-            "Accesso completato. Puoi chiudere questa pagina e tornare a Mail."
+            tr!("oauth.sign_in_complete_you_can_close")
         } else {
-            "Accesso non riuscito."
+            tr!("oauth.sign_in_failed")
         };
         let _ = stream
             .write_all(
@@ -207,7 +204,7 @@ pub async fn login(
 ) -> Result<(), String> {
     let p = provider(name)?;
     if client_id.is_empty() {
-        return Err("Indica l’ID client registrato presso il provider.".into());
+        return Err(tr!("oauth.enter_the_client_id_registered_with").into());
     }
     let listener = TcpListener::bind("127.0.0.1:0").await.map_err(|e| e.to_string())?;
     let redirect = format!("http://localhost:{}", listener.local_addr().map_err(|e| e.to_string())?.port());
@@ -244,13 +241,13 @@ pub async fn login(
     }
     if let Err(e) = crate::external::open(&url_str) {
         clear_active(&url_str);
-        return Err(format!("Impossibile aprire il browser: {e}"));
+        return Err(tr!("oauth.could_not_open_the_browser", e = e));
     }
     let code = tokio::select! {
         res = tokio::time::timeout(Duration::from_secs(300), wait_for_code(listener, &state)) => {
-            res.map_err(|_| "Tempo scaduto in attesa dell’autorizzazione.".to_string())?
+            res.map_err(|_| tr!("oauth.timed_out_waiting_for_authorization").to_string())?
         }
-        _ = cancel_rx => Err("Accesso annullato.".into()),
+        _ = cancel_rx => Err(tr!("oauth.sign_in_canceled").into()),
     };
     clear_active(&url_str);
     let code = code?;
@@ -270,7 +267,7 @@ pub async fn login(
         provider: name.into(),
         client_id: client_id.into(),
         client_secret: client_secret.into(),
-        refresh_token: tokens.refresh_token.clone().ok_or("Il provider non ha concesso il rinnovo dell’accesso.")?,
+        refresh_token: tokens.refresh_token.clone().ok_or(tr!("oauth.the_provider_did_not_grant_renewal"))?,
     };
     mail::store_password(&key(account_id), &serde_json::to_string(&grant).map_err(|e| e.to_string())?)?;
     remember(account_id, name, &tokens);
@@ -286,7 +283,7 @@ pub async fn access_token(account_id: &str, hosts: &[&str]) -> Result<String, St
         }
     }
     let saved = mail::read_password(&key(account_id))?;
-    let mut grant: Grant = serde_json::from_str(&saved).map_err(|_| "Accesso OAuth2 da rifare.".to_string())?;
+    let mut grant: Grant = serde_json::from_str(&saved).map_err(|_| tr!("oauth.sign_in_with_oauth2_again").to_string())?;
     allowed(&grant.provider, hosts)?;
     let p = provider(&grant.provider)?;
     let mut form = vec![
@@ -304,7 +301,7 @@ pub async fn access_token(account_id: &str, hosts: &[&str]) -> Result<String, St
         mail::store_password(&key(account_id), &serde_json::to_string(&grant).map_err(|e| e.to_string())?)?;
     }
     remember(account_id, &grant.provider, &tokens);
-    tokens.access_token.ok_or_else(|| "Il provider non ha dato un token di accesso.".into())
+    tokens.access_token.ok_or_else(|| tr!("oauth.the_provider_did_not_return_an").into())
 }
 
 #[cfg(test)]

@@ -1,5 +1,6 @@
 import type { Prompt } from '../components/PromptDialog';
 import { backendAvailable, inspectLink, SenderWarningInfo } from '../utils/mailBackend';
+import { t } from '../i18n';
 
 export type FollowLink = (url: string, shown?: string, warning?: SenderWarningInfo | null) => void;
 
@@ -14,19 +15,19 @@ export function useSafeLinks(open: (url: string) => void, ask: (prompt: Prompt) 
       (link) => {
         const go = () => open(link.url);
         const confirm = (title: string, message: string) =>
-          ask({ title, message, confirmLabel: `Apri ${link.real ?? 'il collegamento'}`, onConfirm: go, cautious: true });
+          ask({ title, message, confirmLabel: t('reader.open', { link: link.real ?? t('reader.theLink') }), onConfirm: go, cautious: true });
         if (link.listed) {
           confirm(
-            'Sito segnalato come pericoloso',
-            `${link.real} compare nell’elenco ${link.listed}. Aprilo solo se sei certo che sia un errore.`
+            t('reader.siteReportedAsDangerous'),
+            t('reader.isOnTheListOpen', { real: link.real ?? '', listed: link.listed })
           );
         } else if (link.said) {
           confirm(
-            'Questo collegamento porta altrove',
-            `Il testo dice ${link.said}, ma il collegamento porta a ${link.real}. È un trucco comune per rubare le password.`
+            t('reader.thisLinkLeadsElsewhere'),
+            t('reader.theTextSaysButThe', { said: link.said, real: link.real ?? '' })
           );
         } else if (warning?.strong) {
-          confirm(warning.title, `${warning.text} Il collegamento porta a ${link.real}: non inserire password se hai dubbi.`);
+          confirm(warning.title, t('reader.theLinkLeadsToDont', { text: warning.text, real: link.real ?? '' }));
         } else go();
       },
       () => open(url)

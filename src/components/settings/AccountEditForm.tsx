@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { MailAccount } from '../AddAccountModal';
 import { backendAvailable, openLink, storePassword, testConnection } from '../../utils/mailBackend';
-import { PROVIDERS } from '../../data/providers';
+import { providers } from '../../data/providers';
+import { t } from '../../i18n';
 
 interface AccountEditFormProps {
   account: MailAccount;
@@ -12,7 +13,7 @@ interface AccountEditFormProps {
 /** Indirizzo e tipo non si cambiano: la posta salvata sul computer appartiene a quella casella. */
 export const AccountEditForm: React.FC<AccountEditFormProps> = ({ account, onSave, onCancel }) => {
   const oauth = account.auth === 'oauth2';
-  const guide = PROVIDERS.find((p) => p.id === account.provider)?.appPasswordGuide;
+  const guide = providers().find((p) => p.id === account.provider)?.appPasswordGuide;
   const defaultIncomingPort = account.accountType === 'POP' ? 995 : 993;
   const initial = {
     description: account.description,
@@ -83,24 +84,24 @@ export const AccountEditForm: React.FC<AccountEditFormProps> = ({ account, onSav
 
   return (
     <form className="settings-group" onSubmit={submit}>
-      {field('description', 'Descrizione', { autoFocus: true })}
-      {field('name', 'Nome completo')}
+      {field('description', t('settings.description'), { autoFocus: true })}
+      {field('name', t('account.fullName'))}
       <div className="settings-row">
-        <span className="settings-label">Indirizzo e-mail:</span>
+        <span className="settings-label">{t('account.emailAddress')}</span>
         <span style={{ color: 'var(--text-secondary)' }}>{account.email}</span>
       </div>
       {!oauth && (
         <>
-          {field('username', 'Nome utente', { placeholder: account.email })}
+          {field('username', t('settings.userName'), { placeholder: account.email })}
           <div className="settings-row">
-            <span className="settings-label">Password:</span>
+            <span className="settings-label">{t('account.password')}</span>
             <input
               className="mac-input"
               type="password"
               autoComplete="off"
               disabled={busy}
               required={verify}
-              placeholder={connectionChanged ? 'Necessaria per verificare' : 'Invariata'}
+              placeholder={connectionChanged ? t('settings.requiredToVerify') : t('settings.unchanged')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -124,10 +125,10 @@ export const AccountEditForm: React.FC<AccountEditFormProps> = ({ account, onSav
               </a>
             </div>
           )}
-          {field('incomingServer', 'Server in entrata')}
-          {field('incomingPort', `Porta ${account.accountType} (TLS)`, { inputMode: 'numeric' })}
-          {field('outgoingServer', 'Server in uscita')}
-          {field('outgoingPort', 'Porta SMTP', { inputMode: 'numeric' })}
+          {field('incomingServer', t('settings.incomingServer2'))}
+          {field('incomingPort', t('settings.portTls', { accountType: account.accountType }), { inputMode: 'numeric' })}
+          {field('outgoingServer', t('settings.outgoingServer2'))}
+          {field('outgoingPort', t('settings.smtpPort'), { inputMode: 'numeric' })}
         </>
       )}
       {error && (
@@ -139,10 +140,10 @@ export const AccountEditForm: React.FC<AccountEditFormProps> = ({ account, onSav
         <span />
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="mac-btn" disabled={busy} onClick={onCancel}>
-            Annulla
+            {t('account.cancel')}
           </button>
           <button type="submit" className="mac-btn primary" disabled={busy}>
-            {busy ? 'Verifica in corso…' : 'Salva'}
+            {busy ? t('account.checkingEllipsis') : t('account.save')}
           </button>
         </div>
       </div>

@@ -19,19 +19,17 @@ fn is_plain_http(url: &str) -> bool {
 #[tauri::command]
 pub async fn open_link(app: AppHandle, url: String) -> Result<(), String> {
     if !allowed(&url) {
-        return Err("Collegamento non ammesso.".into());
+        return Err(tr!("link.link_not_allowed").into());
     }
     if is_plain_http(&url) {
         let shown: String = url.chars().filter(|c| !crate::is_invisible(*c)).take(300).collect();
-        let message = format!(
-            "Questo collegamento non è cifrato (http://): chi è sulla tua rete potrebbe leggere o modificare la pagina.\n\n{shown}"
-        );
+        let message = tr!("link.this_link_is_not_encrypted_http", shown = shown);
         // Chi annulla ha deciso: non è un errore da mostrare.
-        if confirm::ask(app, "Aprire un collegamento non cifrato?", message).await.is_err() {
+        if confirm::ask(app, tr!("link.open_an_unencrypted_link"), message).await.is_err() {
             return Ok(());
         }
     }
-    external::open(&url).map_err(|e| format!("Impossibile aprire il collegamento: {e}"))
+    external::open(&url).map_err(|e| tr!("link.could_not_open_the_link", e = e))
 }
 
 #[cfg(test)]

@@ -1,14 +1,15 @@
-import changelog from '../../CHANGELOG.md?raw';
-import readme from '../../README.md?raw';
-import { sections } from '../utils/docSections';
+import { activeLanguage, LANGUAGES } from '../i18n';
+import { sections, type Section } from '../utils/docSections';
 
-/** Le novità della versione indicata, se descritte. */
-export const releaseNotes = (version: string) =>
-  sections(changelog, 2).find((s) => s.title === version);
+/** Le novità della versione indicata, nella lingua attiva; se mancano, in inglese o in italiano. */
+export const releaseNotes = (version: string): Section | undefined =>
+  [activeLanguage(), 'en', 'it']
+    .map((code) => sections(LANGUAGES[code].docs.changelog, 2).find((s) => s.title === version))
+    .find(Boolean);
 
-/** Gli argomenti dell'aiuto: le parti del README che riguardano chi usa l'app. */
-const TOPICS = ['Funzionalità principali', 'Limiti noti', 'Requisiti su Linux', 'Regole per i Pacchetti'];
-
-export const HELP_TOPICS = [...sections(readme, 2), ...sections(readme, 3)].filter((s) =>
-  TOPICS.some((t) => s.title.startsWith(t))
-);
+/** Gli argomenti dell'aiuto nella lingua attiva. */
+export const helpTopics = (): Section[] => {
+  const { help, topics } = LANGUAGES[activeLanguage()].docs;
+  if (!topics) return sections(help, 2);
+  return [...sections(help, 2), ...sections(help, 3)].filter((s) => topics.some((t) => s.title.startsWith(t)));
+};

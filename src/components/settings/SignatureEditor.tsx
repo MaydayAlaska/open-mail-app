@@ -6,6 +6,7 @@ import {
   adaptSignatureColors,
 } from '../../utils/signatureHtml';
 import { sanitizeSignature } from '../../utils/mailBackend';
+import { t } from '../../i18n';
 
 interface SignatureEditorProps {
   /** Cambia quando si seleziona un'altra firma: riallinea l'editor. */
@@ -57,7 +58,7 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
   };
 
   const addLink = () => {
-    const url = window.prompt('Indirizzo del link', 'https://');
+    const url = window.prompt(t('settings.linkAddress'), 'https://');
     if (url) run('createLink', url);
   };
 
@@ -66,7 +67,7 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
     try {
       run('insertImage', await readImageAsDataUrl(file));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Immagine non valida.');
+      setError(e instanceof Error ? e.message : t('settings.invalidImage'));
     }
     if (fileRef.current) fileRef.current.value = '';
   };
@@ -75,7 +76,7 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
     <div className="sig-rich">
       <div className="sig-tabs">
         <button type="button" className={mode === 'preview' ? 'active' : ''} onClick={() => setMode('preview')}>
-          Anteprima
+          {t('settings.preview')}
         </button>
         <button type="button" className={mode === 'html' ? 'active' : ''} onClick={() => setMode('html')}>
           HTML
@@ -85,11 +86,11 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
       {mode === 'preview' ? (
         <>
           <div className="sig-toolbar">
-            <button type="button" title="Grassetto" onMouseDown={(e) => e.preventDefault()} onClick={() => run('bold')}><AppIcon id="bold" size={13} /></button>
-            <button type="button" title="Corsivo" onMouseDown={(e) => e.preventDefault()} onClick={() => run('italic')}><AppIcon id="italic" size={13} /></button>
-            <button type="button" title="Sottolineato" onMouseDown={(e) => e.preventDefault()} onClick={() => run('underline')}><AppIcon id="underline" size={13} /></button>
-            <button type="button" title="Link" onMouseDown={(e) => e.preventDefault()} onClick={addLink}><AppIcon id="link" size={13} /></button>
-            <button type="button" title="Immagine" onClick={() => fileRef.current?.click()}><AppIcon id="image" size={13} /></button>
+            <button type="button" title={t('compose.bold')} onMouseDown={(e) => e.preventDefault()} onClick={() => run('bold')}><AppIcon id="bold" size={13} /></button>
+            <button type="button" title={t('compose.italic')} onMouseDown={(e) => e.preventDefault()} onClick={() => run('italic')}><AppIcon id="italic" size={13} /></button>
+            <button type="button" title={t('compose.underline')} onMouseDown={(e) => e.preventDefault()} onClick={() => run('underline')}><AppIcon id="underline" size={13} /></button>
+            <button type="button" title={t('settings.link')} onMouseDown={(e) => e.preventDefault()} onClick={addLink}><AppIcon id="link" size={13} /></button>
+            <button type="button" title={t('settings.image')} onClick={() => fileRef.current?.click()}><AppIcon id="image" size={13} /></button>
             <input
               ref={fileRef}
               type="file"
@@ -117,11 +118,11 @@ export const SignatureEditor: React.FC<SignatureEditorProps> = ({ signatureId, h
             setError(problem ?? '');
             if (!problem) onChange(e.target.value);
           }}
-          placeholder="<div>Il tuo HTML…</div>"
+          placeholder={t('settings.yourHtml')}
         />
       )}
       <div className="sig-hint">
-        {error || 'La dimensione massima del testo è di 100 KB e delle immagini di 200 KB'}
+        {error || t('settings.theMaximumSizeIs100')}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 /** «Formato sorgente» e «Tutte le intestazioni» del messaggio. */
 export const SourceDialog: React.FC<{
@@ -7,7 +8,7 @@ export const SourceDialog: React.FC<{
   load: () => Promise<string>;
   onClose: () => void;
 }> = ({ headersOnly, load, onClose }) => {
-  const [text, setText] = useState('Scarico il messaggio…');
+  const [text, setText] = useState(t('app.downloadingMessageEllipsis'));
   useEffect(() => {
     let current = true;
     load().then(
@@ -22,7 +23,7 @@ export const SourceDialog: React.FC<{
       current = false;
     };
   }, []);
-  const title = headersOnly ? 'Tutte le intestazioni' : 'Formato sorgente';
+  const title = headersOnly ? t('app.allHeaders') : t('app.rawSource');
   return (
     <div className="compose-overlay" onMouseDown={onClose}>
       <div
@@ -38,7 +39,7 @@ export const SourceDialog: React.FC<{
           <div className="assistant-footer">
             <span />
             <button type="button" className="mac-btn primary" autoFocus onClick={onClose}>
-              Chiudi
+              {t('reader.close')}
             </button>
           </div>
         </div>

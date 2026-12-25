@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { MailSettings } from '../SettingsModal';
 import type { MailTemplate } from '../../utils/templates';
+import { t } from '../../i18n';
 
 interface Props {
   settings: MailSettings;
@@ -23,11 +24,11 @@ export const TemplatesTab: React.FC<Props> = ({ settings, onChange }) => {
   return (
     <>
       <div className="settings-note">
-        I modelli si inseriscono dalla finestra di scrittura, dal menu «Modello».
+        {t('settings.templatesAreInsertedFromThe')}
       </div>
       <div className="rules-layout">
         <div className="rules-table">
-          <div className="rules-table-head">Nome</div>
+          <div className="rules-table-head">{t('settings.name')}</div>
           <div className="rules-table-body">
             {templates.map((t) => (
               <div
@@ -42,7 +43,7 @@ export const TemplatesTab: React.FC<Props> = ({ settings, onChange }) => {
         </div>
         <div className="rules-buttons">
           <button type="button" className="mac-btn" onClick={add}>
-            Aggiungi modello
+            {t('settings.addTemplate')}
           </button>
           <button
             type="button"
@@ -50,27 +51,27 @@ export const TemplatesTab: React.FC<Props> = ({ settings, onChange }) => {
             disabled={!template}
             onClick={() => template && save(templates.filter((t) => t.id !== template.id))}
           >
-            Rimuovi
+            {t('settings.remove')}
           </button>
         </div>
       </div>
       {template && (
         <div className="settings-group rule-card" key={template.id}>
           <div className="settings-row">
-            <span className="settings-label">Nome:</span>
+            <span className="settings-label">{t('account.name')}</span>
             <input className="mac-input" value={template.name} onChange={(e) => update({ name: e.target.value })} />
           </div>
           <div className="settings-row">
-            <span className="settings-label">Oggetto:</span>
+            <span className="settings-label">{t('compose.subject')}</span>
             <input
               className="mac-input"
               value={template.subject}
-              placeholder="Facoltativo"
+              placeholder={t('settings.optional')}
               onChange={(e) => update({ subject: e.target.value })}
             />
           </div>
           <div className="settings-row">
-            <span className="settings-label">Testo:</span>
+            <span className="settings-label">{t('settings.text')}</span>
             <textarea
               className="mac-input"
               rows={7}

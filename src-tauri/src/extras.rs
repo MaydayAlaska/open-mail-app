@@ -49,7 +49,7 @@ pub struct Opened {
 
 #[tauri::command]
 pub async fn pgp_open(state: State<'_, MailState>, account: AccountRef, id: String) -> Result<Opened, String> {
-    let stored = state.store.message(&account.account_id, &id)?.ok_or("Messaggio non trovato.")?;
+    let stored = state.store.message(&account.account_id, &id)?.ok_or(tr!("extras.message_not_found"))?;
     let raw = state.raw(&account, &id).await?;
     let sender = stored.from_email.clone();
     tauri::async_runtime::spawn_blocking(move || open_protected(&raw, &sender, stored))
@@ -59,7 +59,7 @@ pub async fn pgp_open(state: State<'_, MailState>, account: AccountRef, id: Stri
 
 fn open_protected(raw: &[u8], sender: &str, stored: RemoteMessage) -> Result<Opened, String> {
     if stored.pgp.as_deref() == Some("encrypted") {
-        let block = pgp::encrypted_block(raw).ok_or("Il blocco cifrato non è leggibile.")?;
+        let block = pgp::encrypted_block(raw).ok_or(tr!("extras.the_encrypted_block_cannot_be_read"))?;
         let (plain, mut signature) = pgp::decrypt(block, sender)?;
         // PGP/MIME contiene un messaggio completo; il blocco nel testo solo il testo.
         let mime = mail::is_multipart_encrypted(raw);
@@ -68,7 +68,7 @@ fn open_protected(raw: &[u8], sender: &str, stored: RemoteMessage) -> Result<Ope
         message.attachments = vec![];
         if mime {
             let inner = parse_message(&plain, "pgp", "inbox", 0, false, false, None)
-                .ok_or("Il contenuto decifrato non è leggibile.")?;
+                .ok_or(tr!("extras.the_decrypted_content_cannot_be_read"))?;
             if signature.is_none() {
                 signature = check_signed(&plain, sender);
             }
@@ -80,7 +80,7 @@ fn open_protected(raw: &[u8], sender: &str, stored: RemoteMessage) -> Result<Ope
         }
         return Ok(Opened { message: Some(message), signature });
     }
-    let signature = check_signed(raw, sender).ok_or("Impossibile verificare la firma.")?;
+    let signature = check_signed(raw, sender).ok_or(tr!("extras.could_not_verify_the_signature"))?;
     Ok(Opened { message: None, signature: Some(signature) })
 }
 
@@ -106,13 +106,13 @@ pub async fn invite_reply(
     from_email: String,
 ) -> Result<SendResult, String> {
     let raw = state.raw(&account, &id).await?;
-    let ics = mail::calendar_text(&raw).ok_or("Il messaggio non contiene un invito.")?;
-    let details = invite::parse(&ics).ok_or("L’invito non è leggibile.")?;
-    let reply = invite::reply(&ics, &from_email, &status).ok_or("Risposta non valida.")?;
+    let ics = mail::calendar_text(&raw).ok_or(tr!("extras.the_message_does_not_contain_an"))?;
+    let details = invite::parse(&ics).ok_or(tr!("extras.the_invitation_cannot_be_read"))?;
+    let reply = invite::reply(&ics, &from_email, &status).ok_or(tr!("extras.invalid_reply"))?;
     let verb = match status.as_str() {
-        "ACCEPTED" => "Accettato",
-        "TENTATIVE" => "Forse",
-        _ => "Rifiutato",
+        "ACCEPTED" => tr!("invite.accepted"),
+        "TENTATIVE" => tr!("invite.tentative"),
+        _ => tr!("invite.declined"),
     };
     let mail = mail::OutgoingMail {
         from_name: from_name.clone(),
@@ -132,7 +132,7 @@ fn book_password(book: &str, url: &str) -> Result<String, String> {
     let host = reqwest::Url::parse(url)
         .ok()
         .and_then(|u| u.host_str().map(str::to_string))
-        .ok_or("Indirizzo della rubrica non valido.")?;
+        .ok_or(tr!("extras.invalid_address_book_address"))?;
     mail::password_for(&crate::carddav::keyring_id(book)?, Some(&host), None)
 }
 
@@ -216,22 +216,22 @@ pub async fn contacts_enable(
     let key = crate::carddav::keyring_id(&book)?;
     let servers = crate::carddav::candidates(&email, &incoming);
     if servers.is_empty() {
-        return Err("Questo account può usare solo la rubrica locale.".into());
+        return Err(tr!("extras.this_account_can_only_use_the").into());
     }
     // I server dipendono da ciò che passa la pagina: li approva l'utente, in una finestra di sistema.
     let message = crate::carddav::consent(&email, &incoming, &servers);
-    if crate::confirm::ask(app, "Usare la password anche per la rubrica?", message).await.is_err() {
+    if crate::confirm::ask(app, tr!("extras.use_the_password_for_the_address"), message).await.is_err() {
         return Ok(None);
     }
     let password = mail::password_for(&book, Some(&incoming), None)?;
-    let mut failure = "Questo account può usare solo la rubrica locale.".to_string();
+    let mut failure = tr!("extras.this_account_can_only_use_the").to_string();
     for server in servers {
         match crate::carddav::discover(&server, &username, &password).await {
             Ok(url) => {
                 let host = reqwest::Url::parse(&url)
                     .ok()
                     .and_then(|u| u.host_str().map(str::to_string))
-                    .ok_or("Indirizzo della rubrica non valido.")?;
+                    .ok_or(tr!("extras.invalid_address_book_address"))?;
                 mail::seal_password(&key, &password, &host, None)?;
                 return Ok(Some(url));
             }
@@ -243,12 +243,12 @@ pub async fn contacts_enable(
 
 #[derive(Serialize)]
 pub struct Check {
-    name: &'static str,
+    name: String,
     ok: bool,
     detail: String,
 }
 
-fn check(name: &'static str, result: Result<String, String>) -> Check {
+fn check(name: String, result: Result<String, String>) -> Check {
     match result {
         Ok(detail) => Check { name, ok: true, detail },
         Err(detail) => Check { name, ok: false, detail },
@@ -260,7 +260,7 @@ fn check(name: &'static str, result: Result<String, String>) -> Check {
 pub async fn mail_diagnose(account: AccountRef, outgoing: mail::Endpoint) -> Vec<Check> {
     let secret = match account.secret_for(Some(&outgoing)).await {
         Ok(s) => s,
-        Err(e) => return vec![check("Credenziali", Err(e))],
+        Err(e) => return vec![check(tr!("check.credentials"), Err(e))],
     };
     let ep = &account.incoming;
     let incoming = if account.is_pop() {
@@ -269,9 +269,9 @@ pub async fn mail_diagnose(account: AccountRef, outgoing: mail::Endpoint) -> Vec
         mail::test_imap(ep, &account.username, &secret, account.is_oauth()).await
     };
     let mut out = vec![
-        check("Posta in entrata", incoming.map(|_| format!("{}:{}", ep.host, ep.port))),
+        check(tr!("check.incoming"), incoming.map(|_| format!("{}:{}", ep.host, ep.port))),
         check(
-            "Posta in uscita",
+            tr!("check.outgoing"),
             mail::test_smtp(&outgoing, &account.username, &secret, account.is_oauth())
                 .await
                 .map(|_| format!("{}:{}", outgoing.host, outgoing.port)),
@@ -280,11 +280,11 @@ pub async fn mail_diagnose(account: AccountRef, outgoing: mail::Endpoint) -> Vec
     if !account.is_pop() {
         match sync::quota(&account.creds(&secret)).await {
             Ok(Some((used, limit))) if limit > 0 => out.push(check(
-                "Spazio",
-                Ok(format!("{} MB su {} MB ({}%)", used / 1024, limit / 1024, used * 100 / limit)),
+                tr!("check.quota"),
+                Ok(tr!("check.quota_used", used = used / 1024, total = limit / 1024, percent = used * 100 / limit)),
             )),
-            Ok(_) => out.push(check("Spazio", Ok("Il server non indica una quota.".into()))),
-            Err(e) => out.push(check("Spazio", Err(e))),
+            Ok(_) => out.push(check(tr!("check.quota"), Ok(tr!("extras.the_server_does_not_report_a").into()))),
+            Err(e) => out.push(check(tr!("check.quota"), Err(e))),
         }
     }
     out

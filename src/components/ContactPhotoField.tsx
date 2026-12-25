@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { useContactPhoto } from '../hooks/useContactPhoto';
+import { t } from '../i18n';
 
 /** Il cerchio con l'anteprima e i modi per scegliere la foto. */
 export const ContactPhotoField: React.FC<{ photo: ReturnType<typeof useContactPhoto>; initial: string }> = ({
@@ -17,11 +18,11 @@ export const ContactPhotoField: React.FC<{ photo: ReturnType<typeof useContactPh
   return (
     <div className="contact-photo">
       <span className="avatar-circle contact-photo-preview sender-avatar">
-        {photo.preview ? <img src={photo.preview} alt="Foto del contatto" /> : initial}
+        {photo.preview ? <img src={photo.preview} alt={t('account.contactPhoto')} /> : initial}
       </span>
       <div className="contact-photo-actions">
         <button type="button" className="mac-btn" disabled={!photo.available || photo.busy} onClick={() => file.current?.click()}>
-          Scegli file…
+          {t('account.chooseFileEllipsis')}
         </button>
         <button
           type="button"
@@ -29,11 +30,11 @@ export const ContactPhotoField: React.FC<{ photo: ReturnType<typeof useContactPh
           disabled={!photo.available || photo.busy}
           onClick={() => setLink(link === null ? '' : null)}
         >
-          Da un link…
+          {t('account.fromALinkEllipsis')}
         </button>
         {photo.preview && (
           <button type="button" className="mac-btn" disabled={photo.busy} onClick={photo.remove}>
-            Rimuovi
+            {t('settings.remove')}
           </button>
         )}
       </div>
@@ -53,7 +54,7 @@ export const ContactPhotoField: React.FC<{ photo: ReturnType<typeof useContactPh
           <input
             className="mac-input"
             autoFocus
-            aria-label="Link dell’immagine"
+            aria-label={t('account.imageLink')}
             placeholder="https://…"
             value={link}
             onChange={(e) => setLink(e.target.value)}
@@ -65,11 +66,11 @@ export const ContactPhotoField: React.FC<{ photo: ReturnType<typeof useContactPh
             }}
           />
           <button type="button" className="mac-btn" onClick={download}>
-            Scarica
+            {t('settings.download')}
           </button>
         </div>
       )}
-      {photo.busy && <div className="settings-note">Carico l’immagine…</div>}
+      {photo.busy && <div className="settings-note">{t('account.loadingImageEllipsis')}</div>}
       {photo.error && <div className="settings-note" role="alert">{photo.error}</div>}
     </div>
   );

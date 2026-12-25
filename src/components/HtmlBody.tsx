@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDarkMessages } from '../hooks/useDarkMessages';
+import { t } from '../i18n';
 
 const REMOTE = /(?:src|background)\s*=\s*["']?\s*https?:|url\(\s*["']?\s*https?:/i;
 
@@ -162,16 +163,16 @@ export const HtmlBody: React.FC<{
     <>
       {!offline && !remote && REMOTE.test(html) && (
         <div className="remote-content-bar">
-          <span>I contenuti remoti sono bloccati per proteggere la tua privacy.</span>
+          <span>{t('reader.remoteContentIsBlockedTo')}</span>
           <button type="button" className="mac-btn" onClick={() => setRemote(true)}>
-            Carica contenuti remoti
+            {t('reader.loadRemoteContent')}
           </button>
         </div>
       )}
       <iframe
         ref={frame}
         className="viewer-html"
-        title="Contenuto del messaggio"
+        title={t('reader.messageContent')}
         sandbox="allow-same-origin allow-scripts"
         // Con lo sfondo scelto a mano il fondo non è più quello dell'app.
         style={scheme ? { background: dark ? DARK_BACKDROP : '#fff' } : undefined}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { EmailMessage } from '../types';
 import type { OpenedMessage } from '../utils/mailBackend';
 import { describeSignature, inviteDate, SignatureInfo } from '../utils/protected';
+import { t } from '../i18n';
 
 /** Ciò che richiede il server o gpg; manca per la demo e per i file aperti dal disco. */
 export interface MessageServices {
@@ -23,7 +24,7 @@ export const InviteCard: React.FC<{ message: EmailMessage; services?: MessageSer
     setBusy(true);
     try {
       await services!.reply(message, status);
-      setResult(`Risposta inviata: ${label}.`);
+      setResult(t('reader.replySent', { label }));
     } catch (err) {
       setResult(errorText(err));
     }
@@ -38,14 +39,14 @@ export const InviteCard: React.FC<{ message: EmailMessage; services?: MessageSer
         {invite.end && ` – ${inviteDate(invite.end)}`}
       </span>
       {invite.location && <span>{invite.location}</span>}
-      <span>Organizza {invite.organizer}</span>
+      <span>{t('reader.organizedBy', { organizer: invite.organizer })}</span>
       {services && (
         <div className="message-card-actions">
           {(
             [
-              ['ACCEPTED', 'Accetta'],
-              ['TENTATIVE', 'Forse'],
-              ['DECLINED', 'Rifiuta'],
+              ['ACCEPTED', t('reader.accept')],
+              ['TENTATIVE', t('reader.maybe')],
+              ['DECLINED', t('reader.decline')],
             ] as const
           ).map(([status, label]) => (
             <button
@@ -95,14 +96,14 @@ export const ProtectedBar: React.FC<{
           (signature
             ? describeSignature(signature)
             : opened
-              ? 'Messaggio decifrato, senza firma.'
+              ? t('reader.messageDecryptedNotSigned')
               : encrypted
-                ? 'Messaggio cifrato con OpenPGP.'
-                : 'Messaggio firmato con OpenPGP.')}
+                ? t('reader.messageEncryptedWithOpenpgp')
+                : t('reader.messageSignedWithOpenpgp'))}
       </span>
       {!opened && (
         <button type="button" className="mac-btn" disabled={busy} onClick={run}>
-          {encrypted ? 'Decifra' : 'Verifica firma'}
+          {encrypted ? t('reader.decrypt') : t('reader.verifySignature')}
         </button>
       )}
     </div>

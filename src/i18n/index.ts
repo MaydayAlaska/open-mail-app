@@ -2,41 +2,40 @@
  * Traduzioni dell'interfaccia. La lingua attiva è unica per finestra: la imposta `useLanguage`
  * prima che i componenti si disegnino, e la leggono `t` e `locale`.
  */
-import { en } from './en';
-import { it } from './it';
-import type { Dictionary, MessageKey } from './types';
+import type { LanguageDefinition, MessageKey } from './types';
 
 export type { MessageKey } from './types';
 
-/** Per aggiungere una lingua: un dizionario e una riga qui (più il catalogo in `src-tauri/src/i18n.rs`). */
-export const LANGUAGES = {
-  it: { name: 'Italiano', locale: 'it-IT', dictionary: it as Dictionary },
-  en: { name: 'English', locale: 'en-GB', dictionary: en },
-};
+/** Una lingua è una cartella di `src/i18n/`: compare da sé, col file `src-tauri/locales/<codice>.json`. */
+export const LANGUAGES: Record<string, LanguageDefinition> = Object.fromEntries(
+  Object.entries(import.meta.glob<LanguageDefinition>('./*/index.ts', { eager: true, import: 'language' })).map(
+    ([path, definition]) => [path.split('/')[1], definition]
+  )
+);
 
-export type Language = keyof typeof LANGUAGES;
+/** Il codice di una cartella di `src/i18n/`. */
+export type Language = string;
 export type LanguagePreference = 'system' | Language;
-
-/**
- * Finché l'interfaccia è tradotta solo in parte, le altre lingue si vedono soltanto in sviluppo.
- * Diventa `true` quando sono tradotti anche i testi del backend.
- */
-export const TRANSLATIONS_READY = import.meta.env.DEV;
 
 const REFERENCE: Language = 'it';
 /** La lingua di chi ha il sistema in una lingua che non c'è. */
 const FALLBACK: Language = 'en';
 
-const isLanguage = (code: string): code is Language => code in LANGUAGES;
+const match = (tag: string) => {
+  const wanted = tag.toLowerCase();
+  const codes = Object.keys(LANGUAGES);
+  return (
+    codes.find((code) => code.toLowerCase() === wanted) ??
+    codes.find((code) => code.toLowerCase().split('-')[0] === wanted.split('-')[0])
+  );
+};
 
 export function resolveLanguage(
   preference: LanguagePreference,
-  system: readonly string[] = navigator.languages,
-  ready: boolean = TRANSLATIONS_READY
+  system: readonly string[] = navigator.languages
 ): Language {
-  if (!ready) return REFERENCE;
-  if (preference !== 'system' && isLanguage(preference)) return preference;
-  return system.map((tag) => tag.slice(0, 2).toLowerCase()).find(isLanguage) ?? FALLBACK;
+  if (preference in LANGUAGES) return preference;
+  return system.map(match).find(Boolean) ?? FALLBACK;
 }
 
 let active: Language = REFERENCE;
@@ -44,6 +43,8 @@ let active: Language = REFERENCE;
 export const setActiveLanguage = (language: Language) => {
   active = language;
 };
+
+export const activeLanguage = () => active;
 
 /** Il codice per date, numeri, ordinamenti e maiuscole nella lingua attiva. */
 export const locale = () => LANGUAGES[active].locale;
@@ -53,6 +54,6 @@ export function t(key: MessageKey, params: Record<string, string | number> = {})
   const text =
     typeof message === 'string'
       ? message
-      : message[new Intl.PluralRules(locale()).select(Number(params.count)) === 'one' ? 'one' : 'other'];
+      : (message[new Intl.PluralRules(locale()).select(Number(params.count))] ?? message.other);
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
 }

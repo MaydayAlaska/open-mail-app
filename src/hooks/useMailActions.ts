@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Attachment, EmailMessage, MailboxId } from '../types';
 import { MailAccount } from '../components/AddAccountModal';
 import { deleteMail, MailDelta, setMailFlags, transferMail } from '../utils/mailBackend';
+import { t } from '../i18n';
 
 interface UseMailActionsParams {
   accounts: MailAccount[];
@@ -76,11 +77,11 @@ export function useMailActions({
       const moving = msgs.filter((m) => m.mailbox !== target);
       if (moving.length === 0) return;
       const defaults: Record<string, string> = {
-        archive: 'Archivio messaggi',
-        trash: 'Elimino messaggi',
-        junk: 'Sposto in Indesiderati',
+        archive: t('app.archivingMessages'),
+        trash: t('app.deletingMessages'),
+        junk: t('app.movingToJunk'),
       };
-      runActivity(activityLabel || defaults[target] || 'Spostamento messaggi', 2);
+      runActivity(activityLabel || defaults[target] || t('app.movingMessages'), 2);
       patch(moving, { mailbox: target });
       onServer(moving, async (acc, mine) => {
         const delta = await transferMail(acc, mine.map((m) => m.id), target, false);
@@ -102,7 +103,7 @@ export function useMailActions({
   const copyMessages = useCallback(
     (msgs: EmailMessage[], target: MailboxId) => {
       if (msgs.length === 0) return;
-      runActivity('Copio messaggi', 2);
+      runActivity(t('app.copyingMessages'), 2);
       const remote = msgs.filter((m) => m.folder);
       const local = msgs.filter((m) => !m.folder);
       if (remote.length > 0) {
@@ -198,7 +199,7 @@ export function useMailActions({
           .map((a) => a.trim())
           .filter(Boolean);
 
-      runActivity(payload.scheduledLabel ? 'Programmo invio…' : 'Invio…', 3);
+      runActivity(payload.scheduledLabel ? t('app.schedulingSendEllipsis') : t('app.sendingEllipsis'), 3);
       const newMsg: EmailMessage = {
         id: `msg-${Date.now()}`,
         accountId: payload.fromAccount.id,

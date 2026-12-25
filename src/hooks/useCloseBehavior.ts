@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MailSettings } from '../components/SettingsModal';
 import type { Prompt } from '../components/PromptDialog';
 import { closeWindow, hideToTray, onCloseRequested } from '../utils/appWindow';
+import { t } from '../i18n';
 
 type Choice = Exclude<MailSettings['closeBehavior'], 'ask'>;
 
@@ -30,12 +31,12 @@ export function useCloseBehavior(options: Options) {
       }
       const choose = (choice: Choice) => void remember(choice).finally(() => apply(choice));
       ask({
-        title: 'Lasciare Mail attiva quando chiudi la finestra?',
+        title: t('settings.keepMailRunningWhenYou'),
         message:
-          'Mail resta nell’area di notifica e continua ad avvisarti della nuova posta. Puoi cambiare scelta in Impostazioni › Generali.',
-        confirmLabel: 'Resta attiva',
+          t('settings.mailStaysInTheNotification'),
+        confirmLabel: t('settings.keepRunning'),
         onConfirm: () => choose('tray'),
-        alternative: { label: 'Chiudi l’app', run: () => choose('quit') },
+        alternative: { label: t('settings.quitTheApp'), run: () => choose('quit') },
       });
       return true;
     });

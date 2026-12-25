@@ -5,13 +5,13 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 /// Chiede conferma con una finestra di sistema, che uno script nella pagina non può premere.
 /// `Ok` se l'utente sceglie "Continua", errore se annulla.
-pub async fn ask(app: AppHandle, title: &'static str, message: String) -> Result<(), String> {
+pub async fn ask(app: AppHandle, title: String, message: String) -> Result<(), String> {
     let allowed = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .message(message)
             .title(title)
             .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom("Continua".into(), "Annulla".into()))
+            .buttons(MessageDialogButtons::OkCancelCustom(tr!("confirm.continue"), tr!("confirm.cancel")))
             .blocking_show()
     })
     .await
@@ -19,6 +19,6 @@ pub async fn ask(app: AppHandle, title: &'static str, message: String) -> Result
     if allowed {
         Ok(())
     } else {
-        Err("Operazione annullata.".into())
+        Err(tr!("confirm.cancelled"))
     }
 }

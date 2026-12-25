@@ -76,14 +76,14 @@ pub struct Target {
 }
 
 fn read_eml(path: &str) -> Result<RemoteMessage, String> {
-    let fail = |e: std::io::Error| format!("Impossibile leggere {path}: {e}");
+    let fail = |e: std::io::Error| tr!("desktop.could_not_read", path = path, e = e);
     let meta = std::fs::metadata(path).map_err(fail)?;
     if !meta.is_file() || meta.len() > MAX_FILE {
-        return Err(format!("{path} non è un messaggio leggibile."));
+        return Err(tr!("desktop.is_not_a_readable_message", path = path));
     }
     let raw = std::fs::read(path).map_err(fail)?;
     parse_message(&raw, "file", "inbox", 0, false, false, None)
-        .ok_or_else(|| format!("{path} non è un messaggio leggibile."))
+        .ok_or_else(|| tr!("desktop.is_not_a_readable_message", path = path))
 }
 
 #[tauri::command]
@@ -116,7 +116,7 @@ pub async fn notify(title: String, body: String) -> Result<(), String> {
         notification
             .show()
             .map(drop)
-            .map_err(|e| format!("Notifica non riuscita: {e}"))
+            .map_err(|e| tr!("desktop.notification_failed", e = e))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -210,7 +210,7 @@ pub async fn mail_export(
     let (data, extension) = match (mbox, raws.first()) {
         (true, _) => (write_mbox(&raws), "mbox"),
         (false, Some(raw)) => (raw.clone(), "eml"),
-        (false, None) => return Err("Nessun messaggio da salvare.".into()),
+        (false, None) => return Err(tr!("desktop.no_message_to_save").into()),
     };
     let dir: PathBuf = app.path().download_dir().map_err(|e| e.to_string())?;
     let path = write_new(&dir, &safe_name(&format!("{name}.{extension}")), &data)?;
@@ -234,10 +234,10 @@ pub async fn mail_import(
 ) -> Result<Delta, String> {
     let data = base64::engine::general_purpose::STANDARD
         .decode(data)
-        .map_err(|_| "Il file non è leggibile.".to_string())?;
+        .map_err(|_| tr!("desktop.the_file_cannot_be_read").to_string())?;
     let messages = split_messages(&data);
     if messages.is_empty() {
-        return Err("Il file non contiene messaggi.".into());
+        return Err(tr!("desktop.the_file_contains_no_messages").into());
     }
     let _turn = state.turn(&account.account_id).await;
     if account.is_pop() {

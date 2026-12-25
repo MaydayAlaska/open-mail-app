@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ConditionsEditor } from './ConditionsEditor';
 import type { SmartMailbox } from '../utils/rules';
+import { t } from '../i18n';
 
 export const SmartMailboxDialog: React.FC<{
   mailbox: SmartMailbox;
@@ -20,10 +21,10 @@ export const SmartMailboxDialog: React.FC<{
         }}
       >
         <div className="assistant-body">
-          <div className="assistant-heading">Casella smart</div>
+          <div className="assistant-heading">{t('app.smartMailbox')}</div>
           <div className="assistant-form">
             <div className="settings-row">
-              <span className="settings-label">Nome:</span>
+              <span className="settings-label">{t('account.name')}</span>
               <input
                 className="mac-input"
                 autoFocus
@@ -36,7 +37,7 @@ export const SmartMailboxDialog: React.FC<{
         </div>
         <div className="assistant-footer">
           <button type="button" className="mac-btn" onClick={onClose}>
-            Annulla
+            {t('account.cancel')}
           </button>
           <button type="submit" className="mac-btn primary" disabled={!draft.name.trim()}>
             OK

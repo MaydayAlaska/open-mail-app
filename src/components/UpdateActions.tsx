@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Updater } from '../hooks/useUpdater';
+import { t } from '../i18n';
 
 /** Il passo successivo dell'aggiornamento: installa, scarica a mano o riavvia. */
 export const UpdateActions: React.FC<{ updater: Updater }> = ({ updater }) => {
@@ -8,16 +9,16 @@ export const UpdateActions: React.FC<{ updater: Updater }> = ({ updater }) => {
   if (phase === 'installed') {
     return (
       <button type="button" className="mac-btn primary" onClick={restart}>
-        Riavvia ora
+        {t('settings.restartNow')}
       </button>
     );
   }
   if (phase === 'downloading') {
-    return <progress className="update-progress" max={100} value={percent} aria-label="Scaricamento" />;
+    return <progress className="update-progress" max={100} value={percent} aria-label={t('settings.downloading')} />;
   }
   return (
     <button type="button" className="mac-btn primary" onClick={canInstall ? install : openRelease}>
-      {canInstall ? 'Installa ora' : 'Scarica'}
+      {canInstall ? t('settings.installNow') : t('settings.download')}
     </button>
   );
 };

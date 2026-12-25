@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import { AppIcon } from './AppIcon';
 import { useMaximized } from '../hooks/useMaximized';
+import { t } from '../i18n';
 
 export type ControlsSide = 'left' | 'right';
 
@@ -23,21 +24,21 @@ export const WindowControls: React.FC<WindowControlsProps> = ({ variant, onActio
         <button
           className="win-std-btn"
           onClick={() => onAction('minimize')}
-          title="Riduci a icona"
+          title={t('app.minimize')}
         >
           <AppIcon id="windowMinimize" size={13} />
         </button>
         <button
           className="win-std-btn"
           onClick={() => onAction('maximize')}
-          title="Ridimensiona"
+          title={t('app.zoom')}
         >
           <AppIcon id="windowMaximize" size={11} />
         </button>
         <button
           className="win-std-btn win-std-close"
           onClick={() => onAction('close')}
-          title="Chiudi"
+          title={t('reader.close')}
         >
           <AppIcon id="windowClose" size={13} />
         </button>
@@ -50,17 +51,17 @@ export const WindowControls: React.FC<WindowControlsProps> = ({ variant, onActio
       <button
         className="traffic-btn traffic-close"
         onClick={() => onAction('close')}
-        title="Chiudi"
+        title={t('reader.close')}
       />
       <button
         className="traffic-btn traffic-min"
         onClick={() => onAction('minimize')}
-        title="Riduci a icona"
+        title={t('app.minimize')}
       />
       <button
         className={`traffic-btn traffic-max ${maximized ? 'maximized' : ''}`}
         onClick={() => onAction('maximize')}
-        title="Ridimensiona"
+        title={t('app.zoom')}
       />
     </div>
   );

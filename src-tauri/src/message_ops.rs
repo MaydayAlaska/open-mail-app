@@ -28,7 +28,7 @@ pub async fn mail_strip_attachments(
     id: String,
 ) -> Result<Delta, String> {
     let raw = state.raw(&account, &id).await?;
-    let stripped = mail::without_attachments(&raw)?.ok_or("Il messaggio non ha allegati da rimuovere.")?;
+    let stripped = mail::without_attachments(&raw)?.ok_or(tr!("message_ops.the_message_has_no_attachments_to"))?;
     let _turn = state.turn(&account.account_id).await;
     if account.is_pop() {
         return local::rewrite(&state.store, &account.account_id, &id, &stripped);
@@ -46,7 +46,7 @@ pub async fn mail_rebuild(
     mailbox: String,
 ) -> Result<(), String> {
     if account.is_pop() {
-        return Err("Con POP i messaggi stanno solo su questo computer: non c’è nulla da riscaricare.".into());
+        return Err(tr!("message_ops.with_pop_the_messages_are_only").into());
     }
     let _turn = state.turn(&account.account_id).await;
     let password = account.secret().await?;

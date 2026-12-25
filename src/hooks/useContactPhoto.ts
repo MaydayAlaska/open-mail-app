@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { backendAvailable, chosenPhoto, photoFromFile, photoFromLink, senderPhoto } from '../utils/mailBackend';
+import { t } from '../i18n';
 
 const MAX_FILE = 10 * 1024 * 1024;
 
@@ -7,7 +8,7 @@ const readFile = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('File non leggibile.'));
+    reader.onerror = () => reject(new Error(t('account.unreadableFile')));
     reader.readAsDataURL(file);
   });
 
@@ -44,7 +45,7 @@ export function useContactPhoto(email: string, book?: string) {
     available: backendAvailable(),
     fromFile: (file: File) =>
       load(async () => {
-        if (file.size > MAX_FILE) throw new Error('L’immagine supera i 10 MB.');
+        if (file.size > MAX_FILE) throw new Error(t('account.theImageExceeds10Mb'));
         return photoFromFile(await readFile(file));
       }),
     fromLink: (url: string) => load(() => photoFromLink(url)),

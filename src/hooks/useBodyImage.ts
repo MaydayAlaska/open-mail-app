@@ -1,5 +1,6 @@
 import { RefObject, useCallback } from 'react';
 import { readImageAsDataUrl } from '../utils/signatureHtml';
+import { t } from '../i18n';
 
 /** Oltre questa misura un'immagine non si inserisce nel testo: pesa nel messaggio e nell'editor. */
 export const MAX_BODY_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -40,7 +41,7 @@ export function useBodyImage(editor: RefObject<HTMLElement>, onError: (message: 
         document.execCommand('insertHTML', false, `<img src="${url}" width="${width}" alt="">`);
         onError('');
       } catch (e) {
-        onError(e instanceof Error ? e.message : 'Immagine non valida.');
+        onError(e instanceof Error ? e.message : t('settings.invalidImage'));
       }
     },
     [editor, onError]
