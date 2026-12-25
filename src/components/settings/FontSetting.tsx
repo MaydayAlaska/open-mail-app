@@ -6,6 +6,7 @@ import { parseFontPackage } from '../../utils/packageLoader';
 import { savePackage, StoredPackage } from '../../utils/packageStore';
 import { selectBuiltinFont, selectFontPackage, withoutPackage } from '../../utils/packageSelection';
 import { BuiltinChoice, PackageList } from './PackageList';
+import { locale } from '../../i18n';
 
 const sample = (family?: string) => (
   <span className="package-sample" style={{ fontFamily: family }} aria-hidden="true">
@@ -26,7 +27,7 @@ const BUILTINS: BuiltinChoice[] = BUILTIN_FONTS.map(({ id, name, detail, family 
 const fontSize = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toLocaleString('it-IT', { maximumFractionDigits: 1 })} MB`;
+    : `${(bytes / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
 
 interface FontSettingProps {
   settings: MailSettings;

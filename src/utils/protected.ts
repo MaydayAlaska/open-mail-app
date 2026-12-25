@@ -1,3 +1,5 @@
+import { locale } from '../i18n';
+
 export interface SignatureInfo {
   status: 'valid' | 'partial' | 'invalid' | 'unknown';
   signer: string;
@@ -21,7 +23,7 @@ export function inviteDate(value: string): string {
   const day = value.length === 10;
   const date = new Date(day ? `${value}T00:00:00` : value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('it-IT', {
+  return date.toLocaleString(locale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'long',

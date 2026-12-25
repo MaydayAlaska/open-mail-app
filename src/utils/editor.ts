@@ -1,3 +1,5 @@
+import { locale } from '../i18n';
+
 /** Operazioni sul testo che si sta scrivendo, sulla selezione corrente. */
 const exec = (name: string, value?: string) => void document.execCommand(name, false, value);
 
@@ -8,8 +10,8 @@ const selectedText = () => {
     : window.getSelection()?.toString() ?? '';
 };
 
-export const upperCase = (text: string) => text.toLocaleUpperCase('it');
-export const lowerCase = (text: string) => text.toLocaleLowerCase('it');
+export const upperCase = (text: string) => text.toLocaleUpperCase(locale());
+export const lowerCase = (text: string) => text.toLocaleLowerCase(locale());
 export const capitalize = (text: string) =>
   lowerCase(text).replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + upperCase(letter));
 

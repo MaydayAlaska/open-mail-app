@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import type { MailboxId } from '../types';
+import { locale } from '../i18n';
 
 export interface BoxOption {
   id: MailboxId;
   label: string;
 }
 
-const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('it');
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(locale());
 
 /** Elenco di caselle con filtro: «Apri rapidamente» e «Aggiungi casella preferita». */
 export const QuickOpenDialog: React.FC<{

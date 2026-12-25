@@ -2,6 +2,7 @@ import type { MailSettings } from '../components/SettingsModal';
 
 /** Impostazioni iniziali neutre: nessun account, nessuna firma, nessun dato personale. */
 export const DEFAULT_SETTINGS: MailSettings = {
+  language: 'system',
   checkFrequency: 'auto',
   followUpSuggestions: true,
   mailDrop: true,

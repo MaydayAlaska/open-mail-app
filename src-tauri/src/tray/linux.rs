@@ -55,13 +55,13 @@ impl ksni::Tray for MailTray {
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         vec![
             StandardItem {
-                label: super::OPEN_LABEL.into(),
+                label: crate::i18n::text().tray_open.into(),
                 activate: Box::new(|tray: &mut Self| open(&tray.app)),
                 ..Default::default()
             }
             .into(),
             StandardItem {
-                label: super::QUIT_LABEL.into(),
+                label: crate::i18n::text().tray_quit.into(),
                 activate: Box::new(|tray: &mut Self| tray.app.exit(0)),
                 ..Default::default()
             }
@@ -81,6 +81,15 @@ pub fn show_icon(app: &AppHandle) -> Result<(), String> {
     let sandboxed = std::path::Path::new("/.flatpak-info").exists();
     *icon = Some(tray.disable_dbus_name(sandboxed).spawn().map_err(|e| e.to_string())?);
     Ok(())
+}
+
+/// `ksni` richiede il menu a ogni aggiornamento: basta chiederne uno.
+pub fn refresh(_app: &AppHandle) {
+    if let Ok(icon) = ICON.lock() {
+        if let Some(handle) = icon.as_ref() {
+            handle.update(|_| {});
+        }
+    }
 }
 
 pub fn mark_unread(_app: &AppHandle) {

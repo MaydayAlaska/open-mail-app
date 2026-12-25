@@ -13,12 +13,14 @@ use tauri::{AppHandle, Manager};
 const PLAIN: Image<'static> = tauri::include_image!("icons/tray/mail.png");
 const UNREAD: Image<'static> = tauri::include_image!("icons/tray/mail-dot.png");
 
-const OPEN_LABEL: &str = "Apri Mail";
-const QUIT_LABEL: &str = "Esci da Mail";
-
 /// Mette l'icona all'avvio. Se l'area di notifica non c'è ancora, ci riprova `hide_to_tray`.
 pub fn init(app: &AppHandle) {
     let _ = platform::show_icon(app);
+}
+
+/// Riscrive il menu dell'icona, dopo un cambio di lingua.
+pub fn refresh(app: &AppHandle) {
+    platform::refresh(app);
 }
 
 /// Riporta la finestra principale davanti e segna la posta come vista.
@@ -34,9 +36,9 @@ pub fn show(app: &AppHandle) {
 /// Nasconde la finestra. Se l'icona non si può mostrare torna un errore e la finestra resta.
 #[tauri::command]
 pub fn hide_to_tray(app: AppHandle) -> Result<(), String> {
-    const UNAVAILABLE: &str = "L’area di notifica non è disponibile.";
-    platform::show_icon(&app).map_err(|_| UNAVAILABLE.to_string())?;
-    let window = app.get_webview_window("main").ok_or(UNAVAILABLE)?;
+    let unavailable = crate::i18n::text().tray_unavailable;
+    platform::show_icon(&app).map_err(|_| unavailable.to_string())?;
+    let window = app.get_webview_window("main").ok_or(unavailable)?;
     window.hide().map_err(|e| e.to_string())
 }
 

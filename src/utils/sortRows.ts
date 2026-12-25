@@ -1,9 +1,10 @@
 import type { EmailMessage } from '../types';
+import { locale } from '../i18n';
 
 export type SortKey =
   | 'date' | 'attachments' | 'flags' | 'from' | 'mailbox' | 'size' | 'subject' | 'to' | 'unread';
 
-const text = (a: string, b: string) => a.localeCompare(b, 'it', { sensitivity: 'base' });
+const text = (a: string, b: string) => a.localeCompare(b, locale(), { sensitivity: 'base' });
 const bare = (subject: string) => subject.replace(/^((re|fwd?|r|i):\s*)+/i, '');
 
 /** Confronti in ordine crescente. */

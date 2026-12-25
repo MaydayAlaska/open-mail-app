@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import type { Blocklists } from '../../hooks/useBlocklists';
 import type { BlocklistStatus } from '../../utils/mailBackend';
+import { locale } from '../../i18n';
 
 const when = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+  new Date(seconds * 1000).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' });
 
 const KeyField: React.FC<{ source: BlocklistStatus; onSave: (key: string) => void }> = ({ source, onSave }) => {
   const [key, setKey] = useState('');
@@ -57,7 +58,7 @@ export const SecurityTab: React.FC<{ lists: Blocklists }> = ({ lists }) => (
             <div className="settings-row">
               <span className="settings-note" role="status">
                 {source.updated
-                  ? `${source.entries.toLocaleString('it-IT')} voci, aggiornato il ${when(source.updated)}`
+                  ? `${source.entries.toLocaleString(locale())} voci, aggiornato il ${when(source.updated)}`
                   : lists.busy
                   ? 'Scarico…'
                   : 'Non ancora scaricato'}

@@ -5,6 +5,7 @@ import { MacSelect } from '../MacSelect';
 import { AccountEditForm } from './AccountEditForm';
 import { backendAvailable, ConnectionCheck, diagnose } from '../../utils/mailBackend';
 import type { SyncStatus } from '../../hooks/useMailSync';
+import { locale } from '../../i18n';
 
 interface AccountsTabProps {
   accounts: MailAccount[];
@@ -19,7 +20,7 @@ function describeStatus(acc: MailAccount, s?: SyncStatus): string {
   if (!s) return 'Non connesso';
   if (s.state === 'syncing') return 'Sincronizzazione in corso…';
   if (s.state === 'error') return `Errore: ${s.message ?? 'sconosciuto'}`;
-  return s.at ? `Connesso, aggiornato alle ${new Date(s.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : 'Connesso';
+  return s.at ? `Connesso, aggiornato alle ${new Date(s.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}` : 'Connesso';
 }
 
 export const AccountsTab: React.FC<AccountsTabProps> = ({

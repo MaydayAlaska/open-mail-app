@@ -1,4 +1,5 @@
 import type { PhotoSource } from '../data/photoSources';
+import type { LanguagePreference } from '../i18n';
 import type { Updater } from '../hooks/useUpdater';
 import type { SortKey } from '../utils/sortRows';
 import type { Category, Priority } from '../utils/categories';
@@ -38,6 +39,7 @@ export interface MailSignature {
 }
 
 export interface MailSettings {
+  language: LanguagePreference;
   checkFrequency: string;
   followUpSuggestions: boolean;
   mailDrop: boolean;
@@ -170,7 +172,7 @@ const TABS: { id: PrefTab; label: string; icon: React.ReactNode }[] = [
 
 /** Parole che la ricerca trova in ogni scheda, oltre al suo nome. */
 const KEYWORDS: Record<PrefTab, string> = {
-  generali: 'nuovi messaggi notifiche aspetto tema chiaro scuro versione interfaccia vetro pulsanti finestra barra dei menu icone mail drop ricontattare ripristina dati',
+  generali: 'lingua language nuovi messaggi notifiche aspetto tema chiaro scuro versione interfaccia vetro pulsanti finestra barra dei menu icone mail drop ricontattare ripristina dati',
   account: 'e-mail indirizzo server in entrata in uscita password imap smtp',
   indesiderata: 'spam posta indesiderata mittenti bloccati filtro',
   sicurezza: 'phishing malware truffa siti malevoli pericolosi elenchi blocklist openphish urlhaus phishing army database chiave',

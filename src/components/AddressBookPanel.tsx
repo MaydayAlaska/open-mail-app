@@ -5,6 +5,7 @@ import { AppIcon } from './AppIcon';
 import { ContactDialog } from './ContactDialog';
 import { MacSelect } from './MacSelect';
 import { useControlsSide, WindowControls } from './WindowControls';
+import { locale } from '../i18n';
 
 interface AddressBookPanelProps {
   sidebarOpen: boolean;
@@ -45,7 +46,7 @@ export const AddressBookPanel: React.FC<AddressBookPanelProps> = (props) => {
   const needle = query.trim().toLowerCase();
   const shown = props.contacts
     .filter((c) => (book === ALL || bookOf(c) === book) && [c.name, c.email, c.phone, c.org, c.note].join(' ').toLowerCase().includes(needle))
-    .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'it'));
+    .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, locale()));
   const labelOf = (c: Contact) => props.books.find((b) => b.value === bookOf(c))?.label ?? '';
 
   // Un contatto sul server si tocca solo se si sa dove sta la sua scheda.

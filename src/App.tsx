@@ -79,6 +79,7 @@ import { useMailActions } from './hooks/useMailActions';
 import { useMessageSelection } from './hooks/useMessageSelection';
 import { resolveActionTargets, shouldMarkRead } from './utils/selection';
 import { fullDate, isToday } from './utils/dates';
+import { useLanguage } from './hooks/useLanguage';
 import {
   buildMailboxContextMenu,
   buildMessageContextMenu,
@@ -151,6 +152,7 @@ function MailApp({ initial }: { initial: Profile }) {
   const [demoMode, setDemoMode] = useState(false);
   usePersistedProfile({ accounts, settings, onboardingCompleted }, 400, !demoMode);
 
+  useLanguage(settings.language);
   const theme = useTheme(settings.theme);
   const maximized = useMaximized();
   useEffect(() => {

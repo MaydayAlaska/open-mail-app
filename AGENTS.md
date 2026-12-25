@@ -37,6 +37,14 @@ Stack: Tauri v2 (Rust), React, TypeScript, Vite.
 - Non aggiungere responsabilità ai file già grandi (`src/App.tsx`, `src-tauri/src/lib.rs`): metti il
   codice nuovo in un hook, un'utility, un componente o un modulo Rust.
 
+## Traduzioni
+
+- Ogni testo che l'utente vede passa da `t('area.chiave')` (`src/i18n/`); nel Rust da `i18n::text()` (`src-tauri/src/i18n.rs`). L'italiano è il riferimento: una chiave nuova si aggiunge in `it/` e in ogni altra lingua.
+- Date, numeri, ordinamenti e maiuscole usano `locale()`, mai un codice fisso.
+- Un testo tradotto non fa da identificatore e non si salva nel profilo: si confrontano e si salvano `id` e chiavi.
+- Le liste definite a livello di modulo (menu, schede, categorie) contengono chiavi: il testo si risolve quando si disegna.
+- `npm run i18n:check` non deve fallire. Dopo aver tradotto dei testi, abbassa il conto con `node scripts/check-i18n.mjs --update`; non usarlo per far passare testi fissi nuovi.
+
 ## Pacchetti personalizzati
 
 I limiti descritti nel README sono vincoli, non suggerimenti: icone `.zip` (max 20 MB, 512 KB per
@@ -61,6 +69,7 @@ icona, `.svg`/`.png`), font `.zip` (max 20 MB) o file singolo (max 15 MB).
 
 ```bash
 npx tsc --noEmit
+npm run i18n:check
 cd src-tauri && cargo test
 graphify update .
 ```

@@ -1,6 +1,8 @@
+import { locale } from '../i18n';
+
 /** Ricerca nel testo mostrato: le occorrenze come intervalli, anche a cavallo di più nodi. */
 export function findRanges(root: Node, query: string): Range[] {
-  const needle = query.toLocaleLowerCase('it');
+  const needle = query.toLocaleLowerCase(locale());
   if (!needle) return [];
   const doc = root.ownerDocument ?? (root as Document);
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -15,7 +17,7 @@ export function findRanges(root: Node, query: string): Range[] {
     nodes.push({ node, start: text.length });
     text += node.textContent ?? '';
   }
-  const haystack = text.toLocaleLowerCase('it');
+  const haystack = text.toLocaleLowerCase(locale());
   const at = (offset: number) => {
     let i = nodes.length - 1;
     while (i > 0 && nodes[i].start > offset) i--;

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { EmailMessage } from '../types';
 import { useTheme } from '../hooks/useTheme';
+import { useLanguage } from '../hooks/useLanguage';
 import { openAttachment, openLink } from '../utils/mailBackend';
 import type { MailAccount } from './AddAccountModal';
 import type { MailSettings } from './SettingsModal';
@@ -15,11 +16,13 @@ export interface OpenedWindow {
   account: MailAccount | null;
   theme: MailSettings['theme'];
   darkMessages: boolean;
+  language: MailSettings['language'];
   trustedSenders: string[];
 }
 
 /** La finestra di un solo messaggio, in sola lettura. */
 export const MessageWindow: React.FC<{ data: OpenedWindow }> = ({ data }) => {
+  useLanguage(data.language);
   const theme = useTheme(data.theme);
   const [error, setError] = useState('');
   useEffect(() => {

@@ -2,13 +2,14 @@ import React from 'react';
 import type { ActivityState } from '../hooks/useActivity';
 import type { SyncStatus } from '../hooks/useMailSync';
 import type { MailAccount } from './AddAccountModal';
+import { locale } from '../i18n';
 
 const describe = (status?: SyncStatus) => {
   if (!status) return 'Ferma';
   if (status.state === 'syncing') return 'Scarico la posta…';
   if (status.state === 'error') return `Errore: ${status.message ?? 'sconosciuto'}`;
   return status.at
-    ? `Aggiornata alle ${new Date(status.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`
+    ? `Aggiornata alle ${new Date(status.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`
     : 'Aggiornata';
 };
 

@@ -3,6 +3,8 @@ import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { IconSetSetting } from './IconSetSetting';
 import { useAutostart } from '../../hooks/useAutostart';
+import { LanguageSetting } from './LanguageSetting';
+import { TRANSLATIONS_READY } from '../../i18n';
 
 interface GeneralTabProps {
   settings: MailSettings;
@@ -72,6 +74,9 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ settings, onChange, onRe
         </label>
       )}
       {autostart.error && <div className="settings-note in-col">{autostart.error}</div>}
+      {TRANSLATIONS_READY && (
+        <LanguageSetting value={settings.language} onChange={(v) => update('language', v)} />
+      )}
       <div className="settings-row gap-above">
         <span className="settings-label">Aspetto interfaccia:</span>
         <MacSelect

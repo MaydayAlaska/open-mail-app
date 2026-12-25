@@ -12,6 +12,7 @@ mod crypt;
 mod desktop;
 mod extras;
 mod html;
+mod i18n;
 mod invite;
 mod link;
 mod oauth;
@@ -824,6 +825,7 @@ pub fn run() {
             tray::hide_to_tray,
             tray::tray_new_mail,
             tray::quit_app,
+            i18n::set_language,
             startup::autostart_enabled,
             startup::autostart_set
         ])

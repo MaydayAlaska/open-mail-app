@@ -1,8 +1,9 @@
 import type { EmailMessage, MailboxId } from '../types';
 import { addressKey } from './rules';
+import { locale } from '../i18n';
 
 const words = (subject: string) =>
-  subject.toLocaleLowerCase('it').match(/[\p{L}\p{N}]{4,}/gu) ?? [];
+  subject.toLocaleLowerCase(locale()).match(/[\p{L}\p{N}]{4,}/gu) ?? [];
 
 /**
  * La casella in cui probabilmente va il messaggio, guardando dove sono già finiti quelli dello

@@ -8,6 +8,11 @@ import type { Attachment, EmailMessage, MailboxId, MailFolder } from '../types';
 export const backendAvailable = () =>
   typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
+/** Dice al backend la lingua dei testi che mostra da sé (area di notifica). */
+export async function setBackendLanguage(code: string): Promise<void> {
+  if (backendAvailable()) await call<void>('set_language', { code });
+}
+
 async function call<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
   const { invoke } = await import('@tauri-apps/api/core');
   try {

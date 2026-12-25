@@ -97,6 +97,7 @@ export function useExtendedCommands(p: Params) {
       account: account ?? null,
       theme: settings.theme,
       darkMessages: settings.darkMessages,
+      language: settings.language,
       trustedSenders: settings.trustedSenders,
     }).catch((err) => p.setError(errorText(err)));
   };

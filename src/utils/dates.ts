@@ -1,4 +1,4 @@
-const LOCALE = 'it-IT';
+import { locale, t } from '../i18n';
 
 const startOfDay = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
@@ -12,7 +12,7 @@ const parse = (iso: string): Date | null => {
 };
 
 const time = (d: Date): string =>
-  d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false });
+  d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** The date column of a message list: the time today, "Ieri" yesterday, else "8 dic" (with the year before this one). */
 export function listLabel(iso: string, now: Date = new Date()): string {
@@ -20,12 +20,12 @@ export function listLabel(iso: string, now: Date = new Date()): string {
   if (!d) return '';
   const days = daysBetween(d, now);
   if (days === 0) return time(d);
-  if (days === 1) return 'Ieri';
+  if (days === 1) return t('date.yesterday');
   const opts: Intl.DateTimeFormatOptions =
     d.getFullYear() === now.getFullYear()
       ? { day: 'numeric', month: 'short' }
       : { day: 'numeric', month: 'short', year: 'numeric' };
-  return d.toLocaleDateString(LOCALE, opts).replace(/\.$/, '');
+  return d.toLocaleDateString(locale(), opts).replace(/\.$/, '');
 }
 
 /** Date and time together for a list row: "8 dic, 14:05". */
@@ -40,8 +40,8 @@ export function listDateTime(iso: string, now: Date = new Date()): string {
 export function fullDate(iso: string): string {
   const d = parse(iso);
   if (!d) return '';
-  const day = d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
-  return `${day} alle ${time(d)}`;
+  const day = d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+  return t('date.dayAt', { day, time: time(d) });
 }
 
 /**
@@ -53,7 +53,7 @@ export function headerDate(iso: string, wide: boolean, now: Date = new Date()): 
   if (!d) return '';
   const days = daysBetween(d, now);
   if (days === 0) return time(d);
-  if (days === 1) return `Ieri alle ${time(d)}`;
+  if (days === 1) return t('date.yesterdayAt', { time: time(d) });
   return wide ? fullDate(iso) : listLabel(iso, now);
 }
 
