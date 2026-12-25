@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
-    "mtime": 1798231637.3303995,
-    "seen": 1798231975.2492807,
-    "ast_hash": "5f205eadc8a6650d8dffe1800c2da58f",
+    "mtime": 1798233243.3442116,
+    "seen": 1798233352.1885772,
+    "ast_hash": "b6f25d279d9a172ecda305cbc6391c11",
     "semantic_hash": ""
   },
   "src-tauri/capabilities/default.json": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1798232604.0853872,
-    "seen": 1798232772.34492,
-    "ast_hash": "0ea5e43d5a32de7bbb4a1b882f07a664",
+    "mtime": 1798233167.795691,
+    "seen": 1798233352.1886487,
+    "ast_hash": "8423b882cecbaab4fd089e40d1ff27a0",
     "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1798232715.6802468,
-    "seen": 1798232772.3450165,
-    "ast_hash": "21727626393e8004ee5e48caeca7eee4",
+    "mtime": 1798233243.3430166,
+    "seen": 1798233352.188753,
+    "ast_hash": "e31720f9492a696721dd931bb161f4c1",
     "semantic_hash": ""
   },
   "src/components/AddAccountModal.tsx": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "src/components/ComposeModal.tsx": {
-    "mtime": 1798232706.1218324,
-    "seen": 1798232772.3450449,
-    "ast_hash": "1828214750dfa5423aa459e7b869b1ff",
+    "mtime": 1798233328.1266873,
+    "seen": 1798233352.1887722,
+    "ast_hash": "d8e0df467c5a6a732e8538585fcc4fef",
     "semantic_hash": ""
   },
   "src/components/ContextMenu.tsx": {
@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "src/components/SearchBar.tsx": {
-    "mtime": 1798231546.8326132,
-    "seen": 1798231975.2495415,
-    "ast_hash": "2581439974402152d99961e51131b6ae",
+    "mtime": 1798233310.5130167,
+    "seen": 1798233352.1888502,
+    "ast_hash": "f2c5b92c5e530519eec6c4edbb62ffab",
     "semantic_hash": ""
   },
   "src/components/SettingsModal.tsx": {
@@ -1698,9 +1698,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/mail.rs": {
-    "mtime": 1798231832.9309494,
-    "seen": 1798231975.2493658,
-    "ast_hash": "88fe88d3952247241accee268448536b",
+    "mtime": 1798233177.705004,
+    "seen": 1798233352.1886568,
+    "ast_hash": "f666890bc0e93061c55b7cbd64a114cc",
     "semantic_hash": ""
   },
   "src/components/Onboarding.tsx": {
@@ -1716,9 +1716,9 @@
     "semantic_hash": ""
   },
   "src/data/demoMail.ts": {
-    "mtime": 1798231930.8027198,
-    "seen": 1798231975.2496386,
-    "ast_hash": "2e8c9fa030599471f28bef22cce7f61b",
+    "mtime": 1798233243.3389041,
+    "seen": 1798233352.1889522,
+    "ast_hash": "2764fcde17c290e6004570da559b7b44",
     "semantic_hash": ""
   },
   "src/data/mailboxes.ts": {
@@ -1758,15 +1758,15 @@
     "semantic_hash": ""
   },
   "src-tauri/src/store.rs": {
-    "mtime": 1798231743.4298904,
-    "seen": 1798231975.2494018,
-    "ast_hash": "f04331baa9ac3de305fa556ffe580156",
+    "mtime": 1798233167.805558,
+    "seen": 1798233352.1886973,
+    "ast_hash": "85ceeb0bb4d582083d4673a6f611fd69",
     "semantic_hash": ""
   },
   "src-tauri/src/sync.rs": {
-    "mtime": 1798231743.4427388,
-    "seen": 1798231975.2494044,
-    "ast_hash": "471e29b091b6be3cf946f4fa44abfd51",
+    "mtime": 1798233167.8035433,
+    "seen": 1798233352.1887,
+    "ast_hash": "f358d57d59ad858071e4d547153bc60c",
     "semantic_hash": ""
   },
   "src-tauri/src/utf7.rs": {
@@ -1836,9 +1836,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/contacts.rs": {
-    "mtime": 1798231637.303629,
-    "seen": 1798231975.2493284,
-    "ast_hash": "6958f110acfae9f7eeb9310518c0ae5b",
+    "mtime": 1798233167.796993,
+    "seen": 1798233352.188621,
+    "ast_hash": "4c3cd3c2cabaae829d38018acbd946e1",
     "semantic_hash": ""
   },
   "src-tauri/src/desktop.rs": {
@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798231953.8569758,
-    "seen": 1798231975.2499783,
-    "ast_hash": "97c04f728acf490aa1e48134b1fd982a",
+    "mtime": 1798233328.127694,
+    "seen": 1798233352.1893249,
+    "ast_hash": "a679aa4b00289078dc44ddf478574195",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -2063,18 +2063,6 @@
     "ast_hash": "e6be31b86856107c0c39c4c8bd08ff62",
     "semantic_hash": ""
   },
-  "public/demo/Ordine-del-giorno.pdf": {
-    "mtime": 1797535394.9022415,
-    "seen": 1798195143.9057698,
-    "ast_hash": "d7d7f88873e96a8ac898bbf0e283e10b",
-    "semantic_hash": ""
-  },
-  "public/demo/Programma-weekend.pdf": {
-    "mtime": 1797535394.9023628,
-    "seen": 1798195143.9057705,
-    "ast_hash": "f7620719d18cad3ad0abaead2f928945",
-    "semantic_hash": ""
-  },
   "src-tauri/src/save_as.rs": {
     "mtime": 1798231637.3148632,
     "seen": 1798231975.2493901,
@@ -2088,15 +2076,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/demo.rs": {
-    "mtime": 1798231637.304235,
-    "seen": 1798231975.249335,
-    "ast_hash": "0a4d92f90ea9f7e4aba6952b33d5a194",
-    "semantic_hash": ""
-  },
-  "public/demo/squadra.jpg": {
-    "mtime": 1797535394.9023628,
-    "seen": 1798195143.9057722,
-    "ast_hash": "20a63386d70e7599f27563f12cdc293b",
+    "mtime": 1798233243.3445249,
+    "seen": 1798233352.1886275,
+    "ast_hash": "42625c2eb85f40f11055c9d954515b67",
     "semantic_hash": ""
   },
   "src/components/PreviousRecipientsDialog.tsx": {
@@ -2682,9 +2664,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/sender_check.rs": {
-    "mtime": 1798231637.3162687,
-    "seen": 1798231975.2493935,
-    "ast_hash": "3bf277d35520dad2ad58b3b18f9e7160",
+    "mtime": 1798233167.7922573,
+    "seen": 1798233352.1886873,
+    "ast_hash": "b5d848e52d0ba2d4390b22a5c1103a58",
     "semantic_hash": ""
   },
   "src/components/SenderWarning.tsx": {
@@ -2736,9 +2718,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/code.rs": {
-    "mtime": 1798196394.5757148,
-    "seen": 1798196519.1512356,
-    "ast_hash": "d11e3b83e84a859ca1dda5918803585d",
+    "mtime": 1798233167.7893589,
+    "seen": 1798233352.1886153,
+    "ast_hash": "841ae0defae5db49600df4b8d5dc70f9",
     "semantic_hash": ""
   },
   "src/components/compose/RecipientInput.tsx": {
@@ -2934,9 +2916,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/carddav.rs": {
-    "mtime": 1798231743.4269125,
-    "seen": 1798231975.2493186,
-    "ast_hash": "2776058a5ead9bb24553e4116360a951",
+    "mtime": 1798233167.7966266,
+    "seen": 1798233352.1886125,
+    "ast_hash": "1414eb1ec46c93f76f620529d769c304",
     "semantic_hash": ""
   },
   "src/hooks/useAddressBook.ts": {
@@ -2976,9 +2958,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/photo.rs": {
-    "mtime": 1798231637.3136954,
-    "seen": 1798231975.2493837,
-    "ast_hash": "ff19f5d4e2c6146267efa2577a62be57",
+    "mtime": 1798233167.797481,
+    "seen": 1798233352.1886773,
+    "ast_hash": "fcc1af7eb54e2465c523f6ce4d1f4afb",
     "semantic_hash": ""
   },
   "src/components/ContactPhotoField.tsx": {
@@ -3006,9 +2988,9 @@
     "semantic_hash": ""
   },
   "scripts/check-i18n.mjs": {
-    "mtime": 1798231876.4563735,
-    "seen": 1798231975.249268,
-    "ast_hash": "d298a7ac011388fbc3492859df03c505",
+    "mtime": 1798233309.3775957,
+    "seen": 1798233352.1885648,
+    "ast_hash": "3739ec7f0dddda4aee6e247de752749a",
     "semantic_hash": ""
   },
   "scripts/i18n-baseline.json": {
@@ -3078,9 +3060,9 @@
     "semantic_hash": ""
   },
   "src/i18n/types.ts": {
-    "mtime": 1798231930.8016284,
-    "seen": 1798231975.2498286,
-    "ast_hash": "8f0e0cc04224fca02d366f3e7f8124b1",
+    "mtime": 1798233243.3371005,
+    "seen": 1798233352.1891704,
+    "ast_hash": "ebde51a21e986bb382e057be2eb7696b",
     "semantic_hash": ""
   },
   "src/i18n/en/mail.ts": {
@@ -3126,9 +3108,9 @@
     "semantic_hash": ""
   },
   "src/i18n/en/reader.ts": {
-    "mtime": 1798231287.2993586,
-    "seen": 1798231329.89952,
-    "ast_hash": "c9ee017e689fdb8f11711d7a8034bd05",
+    "mtime": 1798233310.5140765,
+    "seen": 1798233352.1891367,
+    "ast_hash": "8e99e09db51d6463beccd28b277607e2",
     "semantic_hash": ""
   },
   "src/i18n/it/account.ts": {
@@ -3150,39 +3132,39 @@
     "semantic_hash": ""
   },
   "src/i18n/it/reader.ts": {
-    "mtime": 1798231287.293805,
-    "seen": 1798231329.8995302,
-    "ast_hash": "6a9c7cc3643f8b2b7645a2a6ee3bfe2f",
+    "mtime": 1798233310.5138676,
+    "seen": 1798233352.189165,
+    "ast_hash": "7213d599b2292446fdb886cc560998eb",
     "semantic_hash": ""
   },
   "src-tauri/locales/en.json": {
-    "mtime": 1798231743.4450238,
-    "seen": 1798231975.249302,
-    "ast_hash": "a80db2f60290f5fbeb320047e1b8dc89",
+    "mtime": 1798233310.5150971,
+    "seen": 1798233352.1885962,
+    "ast_hash": "17f763b8637034aa5427bb3c71be0372",
     "semantic_hash": ""
   },
   "src-tauri/locales/it.json": {
-    "mtime": 1798231743.4441226,
-    "seen": 1798231975.2493048,
-    "ast_hash": "9af090649b9502a773e046cb52cc7bee",
+    "mtime": 1798233167.798349,
+    "seen": 1798233352.1885989,
+    "ast_hash": "3c00d155bd4c67732930a5dc0e5c7ea9",
     "semantic_hash": ""
   },
   "src/data/demoTexts.ts": {
-    "mtime": 1798231930.8028722,
-    "seen": 1798231975.2496436,
-    "ast_hash": "5bccf249e19d312e3604f9b1edbda2fa",
+    "mtime": 1798233243.3394208,
+    "seen": 1798233352.1889575,
+    "ast_hash": "13207b17ac031253007033208b2dff90",
     "semantic_hash": ""
   },
   "src/i18n/en/demo.json": {
-    "mtime": 1798231930.8012195,
-    "seen": 1798231975.2497876,
-    "ast_hash": "67bf09e696e7515498aabe6aad8fb80b",
+    "mtime": 1798233243.33664,
+    "seen": 1798233352.1891263,
+    "ast_hash": "4fea3f483fecd6707672fafabb6c4a2a",
     "semantic_hash": ""
   },
   "src/i18n/it/demo.json": {
-    "mtime": 1798231900.6586146,
-    "seen": 1798231975.249814,
-    "ast_hash": "538f125667611396b37f013a90c07aaa",
+    "mtime": 1798233243.3358574,
+    "seen": 1798233352.189155,
+    "ast_hash": "bd461494324b2c94fbd75d924d79f5fd",
     "semantic_hash": ""
   },
   "src/utils/quoting.ts": {
@@ -3222,9 +3204,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useQuoteLanguage.ts": {
-    "mtime": 1798232706.1159585,
-    "seen": 1798232772.3453343,
-    "ast_hash": "166b9b3ab666773de778728ad7e631a7",
+    "mtime": 1798233328.118411,
+    "seen": 1798233352.1890674,
+    "ast_hash": "4620550f5adce01d8eb2fd0328a16281",
     "semantic_hash": ""
   },
   "src/hooks/useSpellInfo.ts": {
@@ -3243,6 +3225,84 @@
     "mtime": 1798232706.1153836,
     "seen": 1798232772.345591,
     "ast_hash": "c7929e2a98403a6066bc3a79ec20b1f2",
+    "semantic_hash": ""
+  },
+  "src-tauri/src/words.rs": {
+    "mtime": 1798233167.7871323,
+    "seen": 1798233352.188722,
+    "ast_hash": "e911275d00e11fef23e6ba8f15e49ea4",
+    "semantic_hash": ""
+  },
+  "src-tauri/words/de.json": {
+    "mtime": 1798233167.7868316,
+    "seen": 1798233352.1887395,
+    "ast_hash": "ac58251f6426aa050dfac69f7022bcec",
+    "semantic_hash": ""
+  },
+  "src-tauri/words/en.json": {
+    "mtime": 1798233167.7866282,
+    "seen": 1798233352.188742,
+    "ast_hash": "05e21a6def38dad11139c7f18f08dbbc",
+    "semantic_hash": ""
+  },
+  "src-tauri/words/es.json": {
+    "mtime": 1798233167.7867396,
+    "seen": 1798233352.1887443,
+    "ast_hash": "46b67096f50e04f26ce33f58a5f176d2",
+    "semantic_hash": ""
+  },
+  "src-tauri/words/fr.json": {
+    "mtime": 1798233167.7869182,
+    "seen": 1798233352.1887465,
+    "ast_hash": "715c871344201d6cc3adb5fca1767993",
+    "semantic_hash": ""
+  },
+  "src-tauri/words/it.json": {
+    "mtime": 1798233167.786451,
+    "seen": 1798233352.1887484,
+    "ast_hash": "3ba7d026236020f006808c3d5e00904b",
+    "semantic_hash": ""
+  },
+  "src-tauri/words/pt.json": {
+    "mtime": 1798233167.787003,
+    "seen": 1798233352.1887503,
+    "ast_hash": "9d17b2a0e5f0664d78e5bb7e71c85f52",
+    "semantic_hash": ""
+  },
+  "public/demo/en/Meeting-agenda.pdf": {
+    "mtime": 1798233243.3351438,
+    "seen": 1798233352.1893451,
+    "ast_hash": "8887b36aa57221652f7a990b2a3ebbe1",
+    "semantic_hash": ""
+  },
+  "public/demo/en/Weekend-plan.pdf": {
+    "mtime": 1798233243.3350163,
+    "seen": 1798233352.1893473,
+    "ast_hash": "c8fff4f2e2c358f8da383c2a5d624a22",
+    "semantic_hash": ""
+  },
+  "public/demo/it/Ordine-del-giorno.pdf": {
+    "mtime": 1797535394.9022415,
+    "seen": 1798233352.1893494,
+    "ast_hash": "d7d7f88873e96a8ac898bbf0e283e10b",
+    "semantic_hash": ""
+  },
+  "public/demo/it/Programma-weekend.pdf": {
+    "mtime": 1797535394.9023628,
+    "seen": 1798233352.189351,
+    "ast_hash": "f7620719d18cad3ad0abaead2f928945",
+    "semantic_hash": ""
+  },
+  "public/demo/en/team.jpg": {
+    "mtime": 1798233243.3320038,
+    "seen": 1798233352.189365,
+    "ast_hash": "20a63386d70e7599f27563f12cdc293b",
+    "semantic_hash": ""
+  },
+  "public/demo/it/squadra.jpg": {
+    "mtime": 1797535394.9023628,
+    "seen": 1798233352.1893668,
+    "ast_hash": "20a63386d70e7599f27563f12cdc293b",
     "semantic_hash": ""
   },
   "package-lock.json": {

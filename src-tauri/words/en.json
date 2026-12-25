@@ -1,0 +1,123 @@
+{
+  "folders": {
+    "sent": [
+      "sent",
+      "sent items",
+      "sent mail"
+    ],
+    "drafts": [
+      "drafts"
+    ],
+    "trash": [
+      "trash",
+      "deleted items",
+      "deleted messages",
+      "bin"
+    ],
+    "junk": [
+      "junk",
+      "spam",
+      "junk e-mail"
+    ],
+    "archive": [
+      "archive"
+    ]
+  },
+  "code": {
+    "called": [
+      "code",
+      "passcode",
+      "otp",
+      "pin"
+    ],
+    "lets_in": [
+      "sign in",
+      "sign-in",
+      "sign up",
+      "log in",
+      "login",
+      "authentic",
+      "one-time",
+      "one time",
+      "otp",
+      "security code",
+      "confirm",
+      "two-factor",
+      "2fa",
+      "passcode"
+    ],
+    "other": [
+      "order",
+      "discount",
+      "promo",
+      "coupon",
+      "tracking",
+      "invoice",
+      "tel",
+      "€",
+      "$",
+      "eur"
+    ]
+  },
+  "sender": {
+    "official": [
+      "account",
+      "admin",
+      "alert",
+      "alerts",
+      "billing",
+      "care",
+      "center",
+      "centre",
+      "customer",
+      "help",
+      "id",
+      "info",
+      "notification",
+      "notifications",
+      "official",
+      "payment",
+      "payments",
+      "security",
+      "service",
+      "services",
+      "support",
+      "team",
+      "update",
+      "verification",
+      "no",
+      "reply",
+      "noreply",
+      "inc",
+      "ltd",
+      "llc",
+      "corp",
+      "group",
+      "the",
+      "contact",
+      "online",
+      "secure",
+      "helpdesk",
+      "express",
+      "promo",
+      "com",
+      "italy",
+      "europe",
+      "logo"
+    ],
+    "claims": [
+      "bank",
+      "security",
+      "billing",
+      "official",
+      "verification",
+      "helpdesk",
+      "refund"
+    ],
+    "passed_on": [
+      "fwd:",
+      "fw:",
+      "re:"
+    ]
+  }
+}

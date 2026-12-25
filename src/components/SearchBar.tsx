@@ -170,7 +170,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onClick={() =>
                 addToken({
                   kind: 'subject',
-                  label: t('reader.subject', { trim: query.trim() }),
+                  label: t('reader.subject', { query: query.trim() }),
                   value: query.trim(),
                 })
               }

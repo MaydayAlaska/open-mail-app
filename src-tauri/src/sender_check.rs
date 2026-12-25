@@ -61,27 +61,8 @@ const COMPANIES: &[(&str, &[&str])] = &[
     ("Fastweb", &[]),
 ];
 
-/// Parole che possono stare accanto al nome di un'azienda in un messaggio che vuole sembrare ufficiale.
-const OFFICIAL: &[&str] = &[
-    "account", "admin", "alert", "alerts", "billing", "care", "center", "centre", "customer", "help", "id", "info",
-    "notification", "notifications", "official", "payment", "payments", "security", "service", "services", "support",
-    "team", "update", "verification", "no", "reply", "noreply", "inc", "ltd", "llc", "corp", "group", "the", "contact",
-    "online", "secure", "helpdesk", "express", "promo", "it", "com", "italia", "italy", "europe", "spa", "srl", "s", "p",
-    "a", "assistenza", "cliente", "clienti", "servizio", "servizi", "sicurezza", "notifica", "notifiche", "avviso",
-    "avvisi", "supporto", "area", "di", "il", "ufficiale", "verifica", "pagamenti", "banca", "logo",
-];
-
 /// Il loro marchio compare nei messaggi di tutti: chi si può seguire o pagare lì.
 const EVERYWHERE: &[&str] = &["Google", "Apple", "Amazon", "Facebook", "Instagram", "WhatsApp", "LinkedIn", "Spotify", "UPS", "Booking.com"];
-
-/// Chi inoltra o risponde mostra le immagini del messaggio di partenza.
-const PASSED_ON: &[&str] = &["fwd:", "fw:", "re:", "r:", "i:", "aw:", "wg:", "tr:", "rv:", "enc:"];
-
-/// Parole con cui un nome si presenta come una banca o un ufficio.
-const CLAIMS: &[&str] = &[
-    "bank", "banca", "security", "sicurezza", "billing", "official", "ufficiale", "verification", "verifica", "helpdesk",
-    "refund", "rimborso",
-];
 
 /// Domini dove chiunque può avere un indirizzo.
 const FREE: &[&str] = &[
@@ -308,7 +289,7 @@ fn plain(name: &str) -> String {
 fn is_named(name: &[String], company: &str) -> bool {
     let its: Vec<String> = words(company).iter().map(|w| shape(w)).collect();
     let form: Vec<String> = name.iter().map(|w| shape(w)).collect();
-    let official = |word: &String| OFFICIAL.iter().any(|o| shape(o) == *word);
+    let official = |word: &String| crate::words::words().sender.official.iter().any(|o| shape(o) == *word);
     form.windows(its.len())
         .position(|w| w == its)
         .is_some_and(|at| form[..at].iter().chain(&form[at + its.len()..]).all(official))
@@ -350,7 +331,7 @@ fn looks(known: &Known, name: &str, local: &str, address: &str, place: &str, sho
     }
 
     // La posta certificata scrive "Per conto di: indirizzo" e spedisce dal gestore.
-    let certified = local == "posta-certificata" && name.to_lowercase().contains("per conto di");
+    let certified = local == "posta-certificata" && crate::words::words().sender.on_behalf.iter().any(|sign| name.to_lowercase().contains(sign));
     let said = name
         .split([' ', '<', '>', '(', ')', '[', ']', '"', '\'', ',', ';', ':'])
         .find(|w| w.split_once('@').is_some_and(|(front, end)| !front.is_empty() && end.contains('.')));
@@ -382,7 +363,7 @@ fn looks(known: &Known, name: &str, local: &str, address: &str, place: &str, sho
         return Some(Doubt::OtherAddress { name: name.into(), known: usual.clone(), from: address.into() });
     }
 
-    let claims = FREE.contains(&place) && form.iter().any(|w| CLAIMS.contains(&w.as_str()));
+    let claims = FREE.contains(&place) && form.iter().any(|w| crate::words::words().sender.claims.contains(w));
     claims.then(|| Doubt::Private { name: name.into(), place: place.into() })
 }
 
@@ -399,7 +380,7 @@ fn sign(html: &str) -> Option<String> {
 /// Un messaggio di uno sconosciuto che porta il marchio di un'azienda che non c'entra col suo dominio.
 fn shows(known: &Known, html: &str, subject: &str, address: &str) -> Option<Doubt> {
     let subject = subject.trim_start().to_lowercase();
-    if PASSED_ON.iter().any(|sign| subject.starts_with(sign)) {
+    if crate::words::words().sender.passed_on.iter().any(|sign| subject.starts_with(sign.as_str())) {
         return None;
     }
     let address = address.trim().to_lowercase();

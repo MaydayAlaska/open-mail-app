@@ -16,6 +16,19 @@ use crate::sync::Folder;
 const CACHE_VERSION: i64 = 3;
 
 /// Connessione, se sta su disco, chiave dei contenuti.
+/// Il testo al posto di un messaggio troppo grande per essere scaricato.
+pub fn too_big() -> String {
+    tr!("sync.the_message_is_too_large_its")
+}
+
+fn localized(mut message: RemoteMessage) -> RemoteMessage {
+    if message.too_big {
+        message.body = too_big();
+        message.preview = too_big();
+    }
+    message
+}
+
 pub struct Store(Mutex<Connection>, bool, Vault);
 
 /// Testo noto, cifrato: dice che l'archivio è cifrato e se la chiave è quella giusta.
@@ -268,7 +281,7 @@ impl Store {
         for row in rows {
             let data = self.unsealed(row.map_err(err)?);
             if let Some(m) = data.and_then(|d| serde_json::from_str(&d).ok()) {
-                out.push(m);
+                out.push(localized(m));
             }
         }
         Ok(out)
@@ -303,6 +316,7 @@ impl Store {
         data.map(|d| {
             self.unsealed(d)
                 .and_then(|d| serde_json::from_str(&d).ok())
+                .map(localized)
                 .ok_or_else(|| tr!("store.unreadable_message_in_the_local_archive").to_string())
         })
         .transpose()

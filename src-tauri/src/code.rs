@@ -1,21 +1,7 @@
 //! Il codice che un messaggio porta per entrare in un servizio, così si copia con un clic. Si cerca
 //! sul computer, dalle parole che gli stanno attorno.
 
-/// Come viene chiamato un codice di questo tipo.
-const CALLED: &[&str] = &["codice", "code", "passcode", "otp", "pin", "password monouso", "código", "codigo"];
-
-/// Parole che dicono che il codice serve a far entrare qualcuno.
-const LETS_IN: &[&str] = &[
-    "verifica", "verifi", "accesso", "accedi", "accedere", "conferma", "autentica", "autorizza", "sicurezza", "monouso",
-    "temporaneo", "registrazione", "sign in", "sign-in", "sign up", "log in", "login", "authentic", "one-time",
-    "one time", "otp", "security code", "confirm", "two-factor", "2fa", "passcode",
-];
-
-/// Parole prima di un numero che dicono che è tutt'altro.
-const OTHER: &[&str] = &[
-    "ordine", "order", "sconto", "discount", "promo", "coupon", "spedizione", "tracking", "fattura", "invoice", "cliente",
-    "fiscale", "postale", "cap", "tel", "telefono", "iban", "€", "$", "eur",
-];
+use crate::words::words;
 
 /// Quanto lontano, in caratteri, il nome del codice può stare dal codice.
 const NEAR: usize = 120;
@@ -29,7 +15,9 @@ fn is_word_start(text: &str, at: usize) -> bool {
 
 /// Dove finiscono, nel testo, i nomi di un codice.
 fn names(small: &str) -> Vec<usize> {
-    CALLED
+    words()
+        .code
+        .called
         .iter()
         .flat_map(|name| {
             small.match_indices(name).filter_map(move |(at, _)| {
@@ -94,7 +82,7 @@ fn before(small: &str, at: usize) -> Vec<&str> {
 fn find(subject: &str, body: &str) -> Option<String> {
     let text: String = format!("{subject}\n{body}").chars().take(MOST).collect();
     let small = text.to_ascii_lowercase();
-    let lets_in = LETS_IN.iter().any(|w| small.match_indices(w).any(|(at, _)| is_word_start(&small, at)));
+    let lets_in = words().code.lets_in.iter().any(|w| small.match_indices(w).any(|(at, _)| is_word_start(&small, at)));
     let names = names(&small);
     if !lets_in || names.is_empty() {
         return None;
@@ -102,7 +90,7 @@ fn find(subject: &str, body: &str) -> Option<String> {
     candidates(&text)
         .into_iter()
         .filter(|(at, code)| {
-            let other = before(&small, *at).iter().any(|w| OTHER.contains(w));
+            let other = before(&small, *at).iter().any(|w| words().code.other.iter().any(|o| o == w));
             let money = small[*at + code.len().min(small.len() - *at)..].trim_start().starts_with(['€', '$', '%']);
             !other && !money
         })

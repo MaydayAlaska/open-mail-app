@@ -1,0 +1,96 @@
+{
+  "folders": {
+    "sent": [
+      "inviati",
+      "posta inviata"
+    ],
+    "drafts": [
+      "bozze"
+    ],
+    "trash": [
+      "cestino"
+    ],
+    "junk": [
+      "indesiderata",
+      "posta indesiderata"
+    ],
+    "archive": [
+      "archivio"
+    ]
+  },
+  "code": {
+    "called": [
+      "codice",
+      "password monouso"
+    ],
+    "lets_in": [
+      "verifica",
+      "verifi",
+      "accesso",
+      "accedi",
+      "accedere",
+      "conferma",
+      "autentica",
+      "autorizza",
+      "sicurezza",
+      "monouso",
+      "temporaneo",
+      "registrazione"
+    ],
+    "other": [
+      "ordine",
+      "sconto",
+      "spedizione",
+      "fattura",
+      "cliente",
+      "fiscale",
+      "postale",
+      "cap",
+      "telefono",
+      "iban"
+    ]
+  },
+  "sender": {
+    "official": [
+      "it",
+      "italia",
+      "spa",
+      "srl",
+      "s",
+      "p",
+      "a",
+      "assistenza",
+      "cliente",
+      "clienti",
+      "servizio",
+      "servizi",
+      "sicurezza",
+      "notifica",
+      "notifiche",
+      "avviso",
+      "avvisi",
+      "supporto",
+      "area",
+      "di",
+      "il",
+      "ufficiale",
+      "verifica",
+      "pagamenti",
+      "banca"
+    ],
+    "claims": [
+      "banca",
+      "sicurezza",
+      "ufficiale",
+      "verifica",
+      "rimborso"
+    ],
+    "passed_on": [
+      "r:",
+      "i:"
+    ],
+    "on_behalf": [
+      "per conto di"
+    ]
+  }
+}

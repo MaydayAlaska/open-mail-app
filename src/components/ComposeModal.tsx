@@ -220,7 +220,13 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
     editor: editorRef,
     spellcheck: typing.spellcheck,
   });
-  useQuoteLanguage(quote, writing.written, editorRef, pristine);
+  useQuoteLanguage(
+    quote,
+    writing.written,
+    editorRef,
+    { active: markdownMode, text: markdownText, setText: setMarkdownText },
+    pristine
+  );
 
   useEffect(() => {
     if (!openPopover) return;
@@ -331,7 +337,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       bcc !== initialBcc ||
       subject !== initialSubject ||
       attachments.length !== (initialAttachments?.length ?? 0) ||
-      raw.trim() !== (markdownMode ? initialBody.trim() : pristine.current);
+      raw.trim() !== pristine.current;
     // Demo e finestra intatta: si chiude senza domande.
     if (dirty && fromAccount && !fromAccount.demo) setAskDraft(true);
     else onClose();
@@ -406,6 +412,7 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
       setMarkdownPreview(false);
       requestAnimationFrame(() => {
         if (editorRef.current) editorRef.current.innerText = markdownText;
+        setWritten(markdownText);
       });
     }
   };

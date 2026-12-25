@@ -181,7 +181,7 @@ pub async fn fetch(url: &str, username: &str, password: &str) -> Result<Book, St
         .await
         .map_err(fail)?;
     if !response.status().is_success() {
-        return Err(format!("La rubrica ha risposto {}. Controlla indirizzo e credenziali.", response.status()));
+        return Err(tr!("contacts.the_book_answered_check", status = response.status()));
     }
     // La risposta arriva a pezzi: oltre il limite si smette di leggere.
     let mut body = Vec::new();

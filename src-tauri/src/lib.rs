@@ -36,6 +36,7 @@ mod startup;
 mod store;
 mod smtp_limit;
 mod spelling;
+mod words;
 mod sync;
 mod tray;
 mod unsubscribe;
@@ -522,7 +523,7 @@ fn safe_name(name: &str) -> String {
             out = format!("{out}.{ext}");
         }
     }
-    if out.is_empty() { "allegato".into() } else { out }
+    if out.is_empty() { tr!("mail.unnamed_attachment") } else { out }
 }
 
 /// Si aprono solo i documenti comuni; programmi e script si possono soltanto salvare.

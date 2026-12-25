@@ -70,6 +70,42 @@ function frozenIn(path) {
   return lines;
 }
 
+/** I segnaposto di ogni testo italiano: un valore non passato resterebbe scritto fra graffe. */
+const placeholders = new Map();
+for (const file of readdirSync(join(root, 'src/i18n/it')).filter((f) => f.endsWith('.ts') && f !== 'index.ts')) {
+  const source = ts.createSourceFile(file, readFileSync(join(root, 'src/i18n/it', file), 'utf8'), ts.ScriptTarget.Latest, true);
+  const visit = (node) => {
+    if (ts.isPropertyAssignment(node) && ts.isStringLiteralLike(node.name)) {
+      const names = [...node.initializer.getText().matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+      placeholders.set(node.name.text, [...new Set(names)]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+
+/** I `t()` con chiave scritta per intero a cui manca un valore. */
+function unfilledIn(path) {
+  const source = ts.createSourceFile(path, readFileSync(join(root, path), 'utf8'), ts.ScriptTarget.Latest, true);
+  const found = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ['t', 'translate'].includes(node.expression.getText())) {
+      const at = node.expression.getText() === 't' ? 0 : 1;
+      const [key, values] = node.arguments.slice(at);
+      const literal = !values || (ts.isObjectLiteralExpression(values) && !values.properties.some(ts.isSpreadAssignment));
+      if (key && ts.isStringLiteralLike(key) && literal) {
+        const given = values?.properties.map((p) => p.name.getText()) ?? [];
+        const missing = (placeholders.get(key.text) ?? []).filter((name) => !given.includes(name));
+        const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+        if (missing.length) found.push(`${path}:${line}  ${key.text}: manca ${missing.join(', ')}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
 const arg = process.argv[2];
 if (arg && arg !== '--update') {
   for (const { line, text } of textsIn(arg)) console.log(`${arg}:${line}  ${text}`);
@@ -82,6 +118,12 @@ const total = Object.values(counts).reduce((a, b) => a + b, 0);
 const frozen = files.flatMap((f) => frozenIn(f).map((line) => `${f}:${line}`));
 if (frozen.length) {
   console.error(`t() fuori da una funzione:\n${frozen.join('\n')}`);
+  process.exit(1);
+}
+
+const unfilled = files.flatMap(unfilledIn);
+if (unfilled.length) {
+  console.error(`Testi con valori non passati:\n${unfilled.join('\n')}`);
   process.exit(1);
 }
 

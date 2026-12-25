@@ -42,7 +42,7 @@ export const reader = {
   'reader.messageContent': 'Contenuto del messaggio',
   'reader.unsubscribe2': 'Annullare l’iscrizione?',
   'reader.showWithLightBackground': 'Mostra con sfondo chiaro',
-  'reader.subject': 'Oggetto: {clientId}',
+  'reader.subject': 'Oggetto: {query}',
   'reader.organizedBy': 'Organizza {organizer}',
   'reader.unsubscribeFailed': 'Disiscrizione non riuscita',
   'reader.replySent': 'Risposta inviata: {label}.',

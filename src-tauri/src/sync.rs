@@ -16,9 +16,6 @@ use crate::utf7;
 const BATCH: usize = 50;
 /// Oltre questa dimensione si scarica solo l'intestazione. Nei test è piccola, per provarlo.
 const DOWNLOAD_LIMIT: usize = if cfg!(test) { 64 * 1024 } else { crate::pop3::MAX_MESSAGE };
-fn too_big() -> String {
-    tr!("sync.the_message_is_too_large_its")
-}
 /// Oltre questo tempo un singolo comando è considerato bloccato.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
 
@@ -342,8 +339,9 @@ async fn sync_folder(
                 parse_message(raw, account_id, &folder.mailbox, uid, unread, flagged, fallback)
             {
                 if big.contains(&uid) {
-                    m.body = too_big();
-                    m.preview = too_big();
+                    m.too_big = true;
+                    m.body = crate::store::too_big();
+                    m.preview = crate::store::too_big();
                     m.html = None;
                     m.attachments = vec![];
                     // Di questi si è scaricata solo l'intestazione.
@@ -1142,7 +1140,7 @@ mod tests {
         // Oltre il limite arriva solo l'intestazione.
         let huge = format!("Subject: enorme\r\n\r\n{}\r\n", "x".repeat(DOWNLOAD_LIMIT)).into_bytes();
         append(&creds, &store, "sent", Some(&huge), None).await.unwrap();
-        assert_eq!(subject(&store, "sent", "enorme").unwrap().body, too_big());
+        assert_eq!(subject(&store, "sent", "enorme").unwrap().body, crate::store::too_big());
 
         // IDLE: un messaggio nuovo sveglia chi ascolta.
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();

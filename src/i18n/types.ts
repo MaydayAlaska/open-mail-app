@@ -12,6 +12,8 @@ export interface DemoTexts {
   signature: { name: string; content: string };
   messages: Record<string, { fromName: string; subject: string; body: string; preview?: string; html?: string }>;
   statement: { subject: string; body: string };
+  /** I nomi degli allegati finti: i file stanno in `public/demo/<codice>/`. */
+  files: { program: string; agenda: string; photo: string };
 }
 
 /** Quello che `src/i18n/<codice>/index.ts` esporta come `language`. */

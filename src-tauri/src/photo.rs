@@ -112,7 +112,7 @@ async fn download(link: &str) -> Result<Vec<u8>, String> {
             continue;
         }
         if !response.status().is_success() {
-            return Err(format!("Il sito ha risposto {}.", response.status()));
+            return Err(tr!("photo.the_site_answered", status = response.status()));
         }
         let mut body = Vec::new();
         while let Some(chunk) = response.chunk().await.map_err(|_| tr!("photo.download_interrupted"))? {

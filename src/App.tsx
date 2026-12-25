@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from './data/defaults';
 import { attachmentKey, toggleKey } from './utils/collapsedAttachments';
 import { Onboarding, OnboardingResult } from './components/Onboarding';
 import { DEMO_ACCOUNTS, demoMessages, demoSignatures, loadDemoFile } from './data/demoMail';
+import { demoFilePath } from './data/demoTexts';
 import { DEMO_BLOCKED_SENDERS } from './data/demoSuspicious';
 import { loadProfile, Profile, saveProfile, SCHEMA_VERSION } from './utils/storage';
 import { clearPackages } from './utils/packageStore';
@@ -755,7 +756,7 @@ function MailApp({ initial }: { initial: Profile }) {
     runActivity(t('app.downloadingAttachmentEllipsis'), 2);
     const job = acc
       ? openAttachment(acc, msg.id, index, save)
-      : demoAttachment(sample!, save ? 'download' : 'open');
+      : demoAttachment(demoFilePath(sample!), save ? 'download' : 'open');
     job.then(
       (path) => save && setPrompt({
         title: t('app.attachmentSaved'),
@@ -778,7 +779,7 @@ function MailApp({ initial }: { initial: Profile }) {
       const sample = demoMode ? m.attachments?.[index]?.name : undefined;
       const job = acc
         ? saveAttachmentAs(acc, m.id, index)
-        : sample && demoAttachment(sample, 'saveAs');
+        : sample && demoAttachment(demoFilePath(sample), 'saveAs');
       if (job) job.catch((err) => setActionError(errorText(err)));
     },
     load: (m: EmailMessage, index: number) => {

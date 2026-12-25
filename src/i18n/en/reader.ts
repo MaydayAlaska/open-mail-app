@@ -45,7 +45,7 @@ export const reader: Record<keyof typeof reference, Message> = {
   'reader.messageContent': 'Message content',
   'reader.unsubscribe2': 'Unsubscribe?',
   'reader.showWithLightBackground': 'Show with Light Background',
-  'reader.subject': 'Subject: {clientId}',
+  'reader.subject': 'Subject: {query}',
   'reader.organizedBy': 'Organized by {organizer}',
   'reader.unsubscribeFailed': 'Unsubscribe failed',
   'reader.replySent': 'Reply sent: {label}.',

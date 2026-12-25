@@ -1,6 +1,6 @@
 import { EmailMessage } from '../types';
 import { demoSuspiciousMessages } from './demoSuspicious';
-import { demoTexts, withTexts } from './demoTexts';
+import { demoFilePath, demoTexts, withTexts } from './demoTexts';
 import { t } from '../i18n';
 import type { MailAccount } from '../components/AddAccountModal';
 import type { MailSignature } from '../components/SettingsModal';
@@ -48,7 +48,7 @@ const MESSAGES: Sample[] = [
     flagged: true,
     isVip: true,
     threadCount: 2,
-    attachments: [{ name: 'Programma-weekend.pdf', size: '2 KB', type: 'pdf' }],
+    attachments: [{ name: 'program', size: '2 KB', type: 'pdf' }],
   },
   {
     id: 'msg-2',
@@ -61,7 +61,7 @@ const MESSAGES: Sample[] = [
     unread: true,
     flagged: false,
     threadCount: 4,
-    attachments: [{ name: 'squadra.jpg', size: '30 KB', type: 'image' }],
+    attachments: [{ name: 'photo', size: '30 KB', type: 'image' }],
   },
   {
     id: 'msg-3',
@@ -72,7 +72,7 @@ const MESSAGES: Sample[] = [
     date: '2026-12-10T16:08:00',
     unread: false,
     flagged: false,
-    attachments: [{ name: 'Ordine-del-giorno.pdf', size: '2 KB', type: 'pdf' }],
+    attachments: [{ name: 'agenda', size: '2 KB', type: 'pdf' }],
   },
   {
     id: 'msg-4',
@@ -119,7 +119,7 @@ export const demoMessages = (): EmailMessage[] => [...MESSAGES.map(withTexts), .
 
 /** I file di esempio stanno in `public/demo/`: l'anteprima li legge senza bisogno di un account. */
 export async function loadDemoFile(name: string): Promise<ArrayBuffer> {
-  const response = await fetch(new URL(`demo/${encodeURIComponent(name)}`, document.baseURI));
+  const response = await fetch(new URL(`demo/${demoFilePath(name).split('/').map(encodeURIComponent).join('/')}`, document.baseURI));
   if (!response.ok) throw new Error(t('app.sampleFileUnavailable'));
   return response.arrayBuffer();
 }

@@ -61,7 +61,7 @@ async fn propfind(
             continue;
         }
         if !response.status().is_success() {
-            return Err(format!("La rubrica ha risposto {}.", response.status()));
+            return Err(tr!("carddav.the_book_answered", status = response.status()));
         }
         let mut text = Vec::new();
         while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {

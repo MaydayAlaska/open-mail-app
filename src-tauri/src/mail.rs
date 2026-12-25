@@ -95,6 +95,9 @@ pub struct RemoteMessage {
     /// Dimensione del messaggio originale in byte; 0 se non è nota.
     #[serde(default)]
     pub size: usize,
+    /// Scaricata solo l'intestazione: il testo che lo dice si scrive alla lettura.
+    #[serde(default)]
+    pub too_big: bool,
     /// "high" o "low", se il mittente l'ha indicata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priority: Option<String>,
@@ -337,19 +340,22 @@ pub(crate) fn classify_mailbox(name: &str, attrs: &[NameAttribute<'_>]) -> Optio
     }
     let lower = name.to_lowercase();
     let leaf = lower.rsplit(['/', '.']).next().unwrap_or(&lower);
-    match leaf {
-        "sent" | "sent items" | "sent mail" | "inviati" | "posta inviata" => Some("sent"),
-        "drafts" | "bozze" => Some("drafts"),
-        "trash" | "deleted items" | "deleted messages" | "cestino" | "bin" => Some("trash"),
-        "junk" | "spam" | "junk e-mail" | "indesiderata" | "posta indesiderata" => Some("junk"),
-        "archive" | "archivio" => Some("archive"),
-        _ => None,
-    }
+    let folders = &crate::words::words().folders;
+    [
+        ("sent", &folders.sent),
+        ("drafts", &folders.drafts),
+        ("trash", &folders.trash),
+        ("junk", &folders.junk),
+        ("archive", &folders.archive),
+    ]
+    .into_iter()
+    .find(|(_, names)| names.iter().any(|n| n == leaf))
+    .map(|(mailbox, _)| mailbox)
 }
 
 fn human_size(bytes: usize) -> String {
     if bytes >= 1_048_576 {
-        format!("{:.1} MB", bytes as f64 / 1_048_576.0).replace('.', ",")
+        format!("{:.1} MB", bytes as f64 / 1_048_576.0).replace('.', &tr!("format.decimal"))
     } else {
         format!("{} KB", (bytes / 1024).max(1))
     }
@@ -397,7 +403,7 @@ fn content_type(p: &MessagePart<'_>) -> String {
 }
 
 fn part_name(p: &MessagePart<'_>) -> String {
-    p.attachment_name().unwrap_or("allegato").to_string()
+    p.attachment_name().map_or_else(|| tr!("mail.unnamed_attachment"), str::to_string)
 }
 
 /// Il tipo dichiarato dal mittente finisce nell'HTML dopo la pulizia: si accettano solo questi,
@@ -613,6 +619,7 @@ pub fn parse_message(
         priority,
         category: None,
         size: raw.len(),
+        too_big: false,
         unsubscribe,
         one_click,
         unproven,
