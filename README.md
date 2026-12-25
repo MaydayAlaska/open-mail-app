@@ -1,6 +1,28 @@
-# Open Mail App
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="128" alt="Icona di Open Mail App">
+</p>
 
-Replica fedele per **Linux** dell'interfaccia grafica di **macOS Mail.app**, costruita con **Tauri v2 (Rust)**, **React**, **TypeScript** e **Vite**.
+<h1 align="center">Open Mail App</h1>
+
+<p align="center">
+  Replica fedele per <strong>Linux</strong> dell'interfaccia grafica di <strong>macOS Mail.app</strong>,<br>
+  costruita con <strong>Tauri v2 (Rust)</strong>, <strong>React</strong>, <strong>TypeScript</strong> e <strong>Vite</strong>.
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/principale-chiaro.webp" alt="Finestra principale: barra laterale, elenco dei messaggi e lettore con anteprima di un allegato PDF">
+</p>
+
+## Schermate
+Catturate in modalità demo, con dati di esempio.
+
+### Tema scuro
+![Finestra principale con il tema scuro](docs/screenshots/principale-scuro.webp)
+
+### Composizione e impostazioni
+| Composizione | Impostazioni |
+|---|---|
+| ![Nuovo messaggio con barra di formattazione e firma](docs/screenshots/composizione.webp) | ![Impostazioni, scheda Generali](docs/screenshots/impostazioni.webp) |
 
 ## Funzionalità principali
 - **Layout a 3 colonne** (barra laterale, lista messaggi, lettore) fedele a macOS Mail.app, con finestra senza cornice e controlli finestra in stile macOS o standard
