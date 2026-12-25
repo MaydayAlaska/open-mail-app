@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AccountAssistant, MailAccount } from './AddAccountModal';
+import { LanguageSetting } from './settings/LanguageSetting';
 import { MacSelect } from './MacSelect';
 import { MailSettings } from './SettingsModal';
 import { WindowControls } from './WindowControls';
@@ -14,6 +15,8 @@ export interface OnboardingResult {
 interface OnboardingProps {
   theme: MailSettings['theme'];
   onThemeChange: (theme: MailSettings['theme']) => void;
+  language: MailSettings['language'];
+  onLanguageChange: (language: MailSettings['language']) => void;
   onFinish: (result: OnboardingResult) => void;
   /** "Salta per ora": entra nell'app senza account. */
   onSkip: () => void;
@@ -28,6 +31,8 @@ type Step = 'welcome' | 'account' | 'signature' | 'done';
 export const Onboarding: React.FC<OnboardingProps> = ({
   theme,
   onThemeChange,
+  language,
+  onLanguageChange,
   onFinish,
   onSkip,
   onStartDemo,
@@ -58,6 +63,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
             <div className="onboarding-text">
               {t('settings.letsSetUpTheApp')}
             </div>
+            <LanguageSetting value={language} onChange={onLanguageChange} />
             <div className="settings-row">
               <span className="settings-label">{t('settings.appearance')}</span>
               <MacSelect

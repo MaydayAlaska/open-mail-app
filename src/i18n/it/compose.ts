@@ -69,4 +69,8 @@ export const compose = {
   'compose.forwardedMessage': '---------- Messaggio inoltrato ----------',
   'compose.quoteFrom': 'Da: {sender}',
   'compose.quoteSubject': 'Oggetto: {subject}',
+  'compose.spelling': 'Lingua:',
+  'compose.automatic': 'Automatica',
+  'compose.autoLanguage': '{language} (auto)',
+  'compose.noDictionary': 'Dizionario {language} non installato',
 } as const;

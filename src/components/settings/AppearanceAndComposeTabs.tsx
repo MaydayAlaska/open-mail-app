@@ -3,7 +3,9 @@ import { MacSelect } from '../MacSelect';
 import { MailSettings } from '../SettingsModal';
 import { FontSetting } from './FontSetting';
 import { backendsOf, photoSources } from '../../data/photoSources';
-import { t } from '../../i18n';
+import { LANGUAGES, t } from '../../i18n';
+import { useSpellInfo } from '../../hooks/useSpellInfo';
+import { baseLanguage, languageName } from '../../utils/writing';
 
 interface TabProps {
   settings: MailSettings;
@@ -130,6 +132,10 @@ export const FontsTab: React.FC<TabProps> = ({ settings, onChange }) => {
 export const ComposeTab: React.FC<TabProps> = ({ settings, onChange }) => {
   const update = <K extends keyof MailSettings>(key: K, val: MailSettings[K]) =>
     onChange({ ...settings, [key]: val });
+  const spelling = useSpellInfo();
+  const languages = [
+    ...new Set([...Object.keys(LANGUAGES), ...spelling.dictionaries].map(baseLanguage)),
+  ];
 
   return (
     <div className="settings-group">
@@ -145,6 +151,19 @@ export const ComposeTab: React.FC<TabProps> = ({ settings, onChange }) => {
           ]}
         />
       </div>
+      {spelling.supported && (
+        <div className="settings-row">
+          <span className="settings-label">{t('settings.spellingLanguage')}</span>
+          <MacSelect
+            value={settings.spellLanguage}
+            onChange={(v) => update('spellLanguage', v)}
+            options={[
+              { value: 'app', label: t('settings.sameAsApp') },
+              ...languages.map((code) => ({ value: code, label: languageName(code) })),
+            ]}
+          />
+        </div>
+      )}
       <div className="settings-heading gap-above">{t('settings.sending')}</div>
       <div className="settings-row">
         <span className="settings-label">{t('settings.undoSendDelay')}</span>

@@ -469,3 +469,15 @@ export const openMessageWindow = (title: string, data: unknown) =>
 export const speakText = (text: string) => call<void>('speak', { text });
 
 export const stopSpeaking = () => call<void>('stop_speaking', {});
+
+export interface SpellInfo {
+  /** Falso dove il correttore lo gestisce il sistema. */
+  supported: boolean;
+  dictionaries: string[];
+}
+
+export const spellInfo = () => call<SpellInfo>('spell_info', {});
+export const detectLanguage = (text: string, candidates: string[]) =>
+  call<string | null>('detect_language', { text, candidates });
+/** `false` se manca il dizionario; `null` torna al correttore di partenza. */
+export const setSpellLanguage = (code: string | null) => call<boolean>('set_spell_language', { code });

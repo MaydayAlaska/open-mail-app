@@ -1,4 +1,4 @@
-import { locale, t } from '../i18n';
+import { activeLanguage, LANGUAGES, locale, t, translate, type Language } from '../i18n';
 
 const startOfDay = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
@@ -11,8 +11,8 @@ const parse = (iso: string): Date | null => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const time = (d: Date): string =>
-  d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
+const time = (d: Date, code: string = locale()): string =>
+  d.toLocaleTimeString(code, { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** The date column of a message list: the time today, "Ieri" yesterday, else "8 dic" (with the year before this one). */
 export function listLabel(iso: string, now: Date = new Date()): string {
@@ -37,11 +37,12 @@ export function listDateTime(iso: string, now: Date = new Date()): string {
 }
 
 /** The date line of an open message: "10 dicembre 2026 alle 21:42". */
-export function fullDate(iso: string): string {
+export function fullDate(iso: string, language: Language = activeLanguage()): string {
   const d = parse(iso);
   if (!d) return '';
-  const day = d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
-  return t('date.dayAt', { day, time: time(d) });
+  const code = LANGUAGES[language].locale;
+  const day = d.toLocaleDateString(code, { day: 'numeric', month: 'long', year: 'numeric' });
+  return translate(language, 'date.dayAt', { day, time: time(d, code) });
 }
 
 /**

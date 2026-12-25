@@ -267,4 +267,6 @@ export const settings: Record<keyof typeof reference, Message> = {
   'settings.imageExceeds': 'The image exceeds {size}.',
   'settings.iconsOf': '{count} of {total} icons',
   'settings.newRuleName': 'Rule {count}',
+  'settings.spellingLanguage': 'Spelling language:',
+  'settings.sameAsApp': 'Same as the app',
 };

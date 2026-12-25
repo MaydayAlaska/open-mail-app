@@ -49,11 +49,14 @@ export const activeLanguage = () => active;
 /** Il codice per date, numeri, ordinamenti e maiuscole nella lingua attiva. */
 export const locale = () => LANGUAGES[active].locale;
 
-export function t(key: MessageKey, params: Record<string, string | number> = {}): string {
-  const message = LANGUAGES[active].dictionary[key];
+export const t = (key: MessageKey, params?: Record<string, string | number>) => translate(active, key, params);
+
+/** Un testo in una lingua precisa: quella in cui si scrive può non essere quella dell'interfaccia. */
+export function translate(language: Language, key: MessageKey, params: Record<string, string | number> = {}): string {
+  const message = LANGUAGES[language].dictionary[key];
   const text =
     typeof message === 'string'
       ? message
-      : (message[new Intl.PluralRules(locale()).select(Number(params.count))] ?? message.other);
+      : (message[new Intl.PluralRules(LANGUAGES[language].locale).select(Number(params.count))] ?? message.other);
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
 }

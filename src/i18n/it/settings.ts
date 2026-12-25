@@ -264,4 +264,6 @@ export const settings = {
   'settings.imageExceeds': 'L’immagine supera i {size}.',
   'settings.iconsOf': '{count} di {total} icone',
   'settings.newRuleName': 'Regola {count}',
+  'settings.spellingLanguage': 'Lingua del correttore:',
+  'settings.sameAsApp': 'Come l’app',
 } as const;

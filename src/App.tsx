@@ -122,7 +122,7 @@ import { parseMailto } from './utils/mailto';
 import { markTrayNewMail, quitApp, setAutostart } from './utils/appWindow';
 import { useCloseBehavior } from './hooks/useCloseBehavior';
 import { realSubject, subjectLabel } from './utils/subject';
-import { forwardBody, forwardSubject, replyBody, replySubject } from './utils/quoting';
+import { forwardBody, forwardSubject, replyBody, replySubject, type Quote } from './utils/quoting';
 import { t } from './i18n';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -207,6 +207,8 @@ function MailApp({ initial }: { initial: Profile }) {
     /** La firma è già nel testo. */
     signed?: boolean;
     recipientAttachments?: ReplyDraft['recipientAttachments'];
+    /** Il messaggio citato: le sue intestazioni seguono la lingua in cui si scrive. */
+    quote?: Quote;
   }>({ open: false });
   const [pendingUndo, setPendingUndo] = useState<{ id: string; until: number } | null>(null);
   React.useEffect(() => {
@@ -994,6 +996,7 @@ function MailApp({ initial }: { initial: Profile }) {
       cc: everyone?.cc.join(', ') || undefined,
       subject: replySubject(msg),
       body: replyBody(msg),
+      quote: { kind: 'reply' as const, message: msg },
     });
   };
 
@@ -1006,6 +1009,7 @@ function MailApp({ initial }: { initial: Profile }) {
         ...(msg.pgp === 'encrypted' ? { pgp: { sign: true, encrypt: true }, fromEncrypted: true } : {}),
         subject: forwardSubject(msg),
         body: forwardBody(msg),
+        quote: { kind: 'forward', message: msg },
         attachments: [...attachments, ...extra],
       });
     const acc = realAccount(msg.accountId);
@@ -1493,6 +1497,8 @@ function MailApp({ initial }: { initial: Profile }) {
         <Onboarding
           theme={settings.theme}
           onThemeChange={(t) => setSettings((s) => ({ ...s, theme: t }))}
+          language={settings.language}
+          onLanguageChange={(language) => setSettings((s) => ({ ...s, language }))}
           windowControlsStyle={settings.windowControlsStyle}
           onWindowControl={handleWindowControl}
           onFinish={finishOnboarding}
@@ -1805,6 +1811,8 @@ function MailApp({ initial }: { initial: Profile }) {
           fromEncrypted={composeState.fromEncrypted}
           initialBcc={composeState.bcc}
           typing={settings.typing}
+          spellLanguage={settings.spellLanguage}
+          quote={composeState.quote}
           recipientAttachments={composeState.recipientAttachments}
           onSaveDraft={handleSaveDraft}
           onOpenSignaturesSettings={() => {

@@ -98,6 +98,8 @@ export interface MailSettings {
   categoryOverrides: Record<string, Category>;
   priorityFirst: boolean;
   typing: TypingPrefs;
+  /** Lingua del correttore quando non se ne riconosce una: `'app'` (quella dell'app) o un codice. */
+  spellLanguage: string;
   focusMode: boolean;
   /** Criterio di ordinamento dell'elenco; il verso è `newestOnTop`. */
   sortBy: SortKey;

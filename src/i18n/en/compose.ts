@@ -72,4 +72,8 @@ export const compose: Record<keyof typeof reference, Message> = {
   'compose.forwardedMessage': '---------- Forwarded message ----------',
   'compose.quoteFrom': 'From: {sender}',
   'compose.quoteSubject': 'Subject: {subject}',
+  'compose.spelling': 'Language:',
+  'compose.automatic': 'Automatic',
+  'compose.autoLanguage': '{language} (auto)',
+  'compose.noDictionary': '{language} dictionary not installed',
 };

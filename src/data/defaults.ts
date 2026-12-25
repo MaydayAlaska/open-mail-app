@@ -51,6 +51,7 @@ export const DEFAULT_SETTINGS: MailSettings = {
   showCategories: false,
   categoryOverrides: {},
   priorityFirst: false,
+  spellLanguage: 'app',
   typing: { spellcheck: true, quotes: false, dashes: false, links: false, replacements: false, lists: false },
   focusMode: false,
   listDateTime: false,

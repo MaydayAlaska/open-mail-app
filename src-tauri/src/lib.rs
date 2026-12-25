@@ -35,6 +35,7 @@ mod profile;
 mod startup;
 mod store;
 mod smtp_limit;
+mod spelling;
 mod sync;
 mod tray;
 mod unsubscribe;
@@ -752,6 +753,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             mcp::mcp_stdio_tools,
             smtp_limit::mail_size_limit,
+            spelling::detect_language,
+            spelling::spell_info,
+            spelling::set_spell_language,
             mcp::mcp_http_tools,
             updater::update_install_supported,
             updater::update_install,

@@ -22,18 +22,27 @@ pub async fn open_message_window(app: AppHandle, title: String, data: serde_json
 
 /// Il correttore di WebKitGTK va acceso; quali campi controllare lo decide la pagina.
 pub fn enable_spell_checking(window: &WebviewWindow) {
+    // La lingua dell'app, e l'inglese che si mescola spesso.
+    let own = crate::i18n::locale().replace('-', "_");
+    check_spelling_in(window, &[&own, "en_US"]);
+}
+
+/// Accende il correttore con questi dizionari.
+pub fn check_spelling_in<S: AsRef<str>>(window: &WebviewWindow, languages: &[S]) {
     #[cfg(target_os = "linux")]
-    let _ = window.with_webview(|webview| {
-        use webkit2gtk::{WebContextExt, WebViewExt};
-        if let Some(context) = webview.inner().context() {
-            context.set_spell_checking_enabled(true);
-            // La lingua dell'app, e l'inglese che si mescola spesso.
-            let own = crate::i18n::locale().replace('-', "_");
-            context.set_spell_checking_languages(&[own.as_str(), "en_US"]);
-        }
-    });
+    {
+        let languages: Vec<String> = languages.iter().map(|l| l.as_ref().to_string()).collect();
+        let _ = window.with_webview(move |webview| {
+            use webkit2gtk::{WebContextExt, WebViewExt};
+            if let Some(context) = webview.inner().context() {
+                context.set_spell_checking_enabled(true);
+                let names: Vec<&str> = languages.iter().map(String::as_str).collect();
+                context.set_spell_checking_languages(&names);
+            }
+        });
+    }
     #[cfg(not(target_os = "linux"))]
-    let _ = window;
+    let _ = (window, languages);
 }
 
 /// Il correttore segue la lingua dell'app anche nelle finestre già aperte.

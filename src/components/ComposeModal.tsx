@@ -20,7 +20,11 @@ import { adaptSignatureColors, sanitizeSignatureHtml } from '../utils/signatureH
 import { useCleanSignature } from '../hooks/useCleanSignature';
 import { useSubstitutions } from '../hooks/useSubstitutions';
 import type { TypingPrefs } from '../utils/substitutions';
-import { locale, t } from '../i18n';
+import { t } from '../i18n';
+import { useWritingLanguage } from '../hooks/useWritingLanguage';
+import { useQuoteLanguage } from '../hooks/useQuoteLanguage';
+import { SpellLanguageMenu } from './compose/SpellLanguageMenu';
+import type { Quote } from '../utils/quoting';
 
 interface ComposeModalProps {
   accounts: MailAccount[];
@@ -49,6 +53,10 @@ interface ComposeModalProps {
   initialBcc?: string;
   /** Correttore e sostituzioni mentre si scrive. */
   typing: TypingPrefs;
+  /** Lingua del correttore quando non se ne riconosce una: `'app'` o un codice. */
+  spellLanguage: string;
+  /** Il messaggio citato, in risposte e inoltri. */
+  quote?: Quote;
   /** Allegati da aggiungere se si scrive a qualcuno che non c'era. */
   recipientAttachments?: { known: string[]; load: () => Promise<Attachment[]> };
   /** Salva sul server; se torna un messaggio d'errore la finestra resta aperta. */
@@ -116,6 +124,8 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   contacts,
   initialBcc = '',
   typing,
+  spellLanguage,
+  quote,
   recipientAttachments,
   onSaveDraft,
   onOpenSignaturesSettings,
@@ -193,13 +203,24 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
   // Il testo di partenza, com'è nell'editor, per capire se è stato modificato.
   const pristine = useRef('');
+  const [written, setWritten] = useState('');
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
     if (initialHtml) editor.innerHTML = initialHtml;
     else if (initialBody) editor.innerText = initialBody;
     pristine.current = editor.innerText.trim();
+    setWritten(editor.innerText);
   }, [initialBody, initialHtml]);
+
+  const writing = useWritingLanguage({
+    text: markdownMode ? markdownText : written,
+    preferred: spellLanguage,
+    original: quote?.message.body,
+    editor: editorRef,
+    spellcheck: typing.spellcheck,
+  });
+  useQuoteLanguage(quote, writing.written, editorRef, pristine);
 
   useEffect(() => {
     if (!openPopover) return;
@@ -881,6 +902,15 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
               />
             </div>
             <TemplatePicker templates={templates} onPick={insertTemplate} onEdit={onOpenTemplatesSettings} />
+            {writing.supported && typing.spellcheck && (
+              <SpellLanguageMenu
+                language={writing.language}
+                manual={writing.manual}
+                options={writing.options}
+                missing={writing.missing}
+                onChoose={writing.choose}
+              />
+            )}
           </div>
           {showPriority && (
             <MacSelect
@@ -999,8 +1029,9 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
             ref={editorRef}
             className="compose-editor"
             spellCheck={typing.spellcheck}
-            lang={locale()}
+            lang={writing.language}
             contentEditable
+            onInput={(e) => setWritten(e.currentTarget.innerText)}
             onPaste={safePaste.onPaste}
             onDrop={safePaste.onDrop}
             suppressContentEditableWarning
